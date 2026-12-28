@@ -1,12 +1,12 @@
 # Fibril verification ledger
 
-Evidence recorded on the working tree based on `792f297` with the accompanying
+Evidence recorded on the working tree based on `dbdf565` with the accompanying
 source and dependency lock. Re-run on the checked-out revision before relying
 on these results.
 
 Run `blood run workflow.main -- verify` from the workspace root with Blood
 0.0.26. The workflow checks locked dependencies, runs uncached tests and lint,
-builds the executable and exercises it in two child processes. The models call
+builds the executable and exercises it across child processes. The models call
 Fibril directly. All fixtures are invented. Review these claims whenever a
 transition, assumption, toolchain or expected count changes.
 
@@ -69,6 +69,12 @@ and action string. Strict replay checks reject 27 or 29 draws. See the [campaign
 - [Exchange regressions](fibril/exchange_tests.blood) cover selected metadata,
   absent bindings, collision rejection, canonical precedence and stale edits.
   Tag names can themselves disclose information. No live transport is enabled.
+- [Editor tests](fibril/editor_tests.blood) check scoped draft identity,
+  rejected input, retired tags and omission of local bindings after reopen.
+  The [process drill](workflow/editor.blood) discards successful replies,
+  retries registration and a committed edit, checks the stale response
+  and reads back exact metadata. Recovery also checks a busy API call.
+  This exercises Fibril independently of any editor's save implementation.
 - [CLI process check](workflow/main.blood) confirms a final line without a
   newline is submitted at EOF and a second process starts empty. This checks
   ordinary exit in memory-only mode.

@@ -32,7 +32,9 @@ priv fn recovery() -> bool needs { std.sys.Fs, std.sys.Env, std.sys.Process } fa
     let child = std.sys.spawn_io(cmd, .{ own_group: false, reset_sigpipe: false, stdin: .Pipe, stdout: .Capture, stderr: .Capture })?
     let ready = wait_for_edit(mut child) ?? false
     let busy = status("--store", dir) ?? .Unknown
+    let blocked = api(dir, r#"{"version":1,"op":"capabilities"}"#, 1) ?? ""
     std.sys.IoChild.abort(move child)
+    if blocked != error_reply("busy", 0) { return false }
     if !ready || busy != .Code(3) { return false }
     let answer = session("confirm\nremove 1 0 home\nfind home\nquit\n", dir)?
     if !answer.ends_with("rev 2\nerror: no pending edit\nrev 2\nerror: stale revision\nrev 2\n#0 file local - saved [home]\nrev 2\n") {

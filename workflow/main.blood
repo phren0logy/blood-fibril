@@ -18,11 +18,13 @@ priv fn run(move args: Vec<str>, mode: str = "") needs { std.sys.Process, std.sy
     let _ = std.sys.Process.run(cmd)?
 }
 
-// Run the actual compiled executable twice. EOF submits the last line and
-// ending the process discards the catalogue.
 priv fn session(input: str, dir: str = "") -> str needs { std.sys.Process } fails { std.sys.IoError } {
+    invoke(input, if dir.is_empty() { [] } else { ["--store", dir.clone()] }, 0)?
+}
+
+priv fn invoke(input: str, move args: Vec<str>, exit: u8) -> str needs { std.sys.Process } fails { std.sys.IoError } {
     let cmd = std.sys.command("./blood-fibril")
-    if !dir.is_empty() { cmd.args = ["--store", dir.clone()] }
+    cmd.args = move args
     cmd.timeout_ns = 5000000000
     let child = std.sys.spawn_io(cmd, .{ own_group: false, reset_sigpipe: false, stdin: .Pipe, stdout: .Capture, stderr: .Capture })?
     child.write_all(std.bytes.of_str(input)) catch { std.sys.IoError { .. } => {
@@ -31,7 +33,7 @@ priv fn session(input: str, dir: str = "") -> str needs { std.sys.Process } fail
     } }
     child.close_stdin()
     let output = std.sys.IoChild.close(move child)?
-    if output.status != .Code(0) || output.timed_out || !output.stderr.is_empty() { return "" }
+    if output.status != .Code(exit) || output.timed_out || !output.stderr.is_empty() { return "" }
     output.stdout.clone()
 }
 
@@ -69,5 +71,10 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys
         return 1
     }
     std.sys.Stdio.eprintln("ok: exclusive writer, forced termination, reopen and stale edit rejection")
+    if !editor_drill()? {
+        std.sys.Stdio.eprintln("failed editor registration or lost reply reconciliation")
+        return 1
+    }
+    std.sys.Stdio.eprintln("ok: editor retry, stale edit, metadata readback and invalid request")
     0
 }

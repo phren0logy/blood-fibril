@@ -76,6 +76,13 @@ experimental, limited to 16 MiB and has no migration or backup recovery.
 The rename and merge checkpoint uses `fibril-2`. Initialize a fresh,
 disposable directory for it. Older images are refused and left intact.
 
+## Tag a saved draft
+
+After saving in the editor, use `blood-fibril --api DIR` with one JSON
+request on stdin. See the [editor API](docs/editor-api.md) for registration,
+tag IDs and recovery after a lost reply. Retry tagging alone. The editor
+keeps the draft content and native tags.
+
 ## Try scoped passage search
 
 Type `kitchen` for the complete four-step trial in a disposable memory
@@ -137,7 +144,7 @@ bounds, assumptions, sampled results and remaining gaps.
 
 | Command | Scope |
 | --- | --- |
-| `blood run workflow.main -- verify` | Locked dependencies, check, uncached tests including finite proofs and a short Coag campaign, lint, build and two CLI processes |
+| `blood run workflow.main -- verify` | Locked dependencies, check, uncached tests including finite proofs and a short Coag campaign, lint, build, CLI recovery and editor process tests |
 | `blood run workflow.main -- campaign` | 512 sampled histories, seed 42, one worker, local corpus and ledger |
 | `blood run workflow.main -- replay TOKEN` | Strict serial replay of a Coag token from this suite |
 | `blood run workflow.main -- oath` | Separate revision contract proof, certificate replay and a deliberately inverted comparison |

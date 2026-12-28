@@ -22,7 +22,13 @@ ephemeral. Use [local storage](README.md#reopen-a-local-catalogue) to reopen one
 **Scoped search uses the published Avidity library.** Run `kitchen` to
 exercise all four steps through the [lexical adapter](fibril/ranker.blood).
 The dependency is pinned to `d8de9ee6c07ebec362987d040ebb74fe31b2ff50`.
-The next integration is a minimal metadata-only process interface for editors.
+
+**Editors can use the [v1 process interface](docs/editor-api.md).** The CLI
+and editor share catalogue registration and membership changes. The editor
+uses stable IDs and a closed metadata response so it never parses display
+lines or receives local bindings. No store format change was needed.
+Next, exercise the saved-draft flow from Marrow with a disposable profile,
+including a lost reply and a change of selection, then build the picker.
 
 ## Tag identity review
 
@@ -268,7 +274,8 @@ already shared.
 2. **Scoped search (implemented).** Keep the joint acceptance cases in
    the normal workflow when upgrading the Avidity dependency.
 3. **Persistence and app integration.** Local snapshot storage, restart,
-   exclusive ownership, rename and merge are implemented. Use [Heddly's process API](https://github.com/phren0logy/heddly/blob/cf0a18234c72e40829770033c46b265235dfc3d3/docs/app-integration.md)
+   exclusive ownership, rename, merge and the editor API are implemented.
+   Use [Heddly's process API](https://github.com/phren0logy/heddly/blob/cf0a18234c72e40829770033c46b265235dfc3d3/docs/app-integration.md)
    as a behavioral reference. Advertise only supported capabilities. Keep
    paths, URLs and snippets out of reference-only replies.
 4. **Picker.** Reuse the command layer in a keyboard-accessible Linux UI.

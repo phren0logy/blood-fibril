@@ -106,12 +106,17 @@ priv fn interact(move c: Catalogue, path: str) needs { std.sys.Stdio, std.sys.Fs
 pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Random, std.sys.Env }
     fails { std.os.Errno, std.sys.IoError, StoreFailure } {
     let args = std.os.args()
+    if args.len() > 0 && args[0] == "--api" {
+        let reply = if args.len() == 2 { editor_call(args[1]) } else { Reply { code: "invalid_request" } }
+        std.sys.Stdio.write_out("${std.json.encode(reply)}\n")?
+        return if reply.code == "ok" { 0 } else { 1 }
+    }
     if args.is_empty() {
         interact(offline(std.rand.below(18446744073709551615)?), "")?
         return 0
     }
     if args.len() != 2 || (args[0] != "--init" && args[0] != "--store") || !directory(args[1]) {
-        std.sys.Stdio.eprintln("usage: blood-fibril [--init DIR | --store DIR] (existing absolute directory)")
+        std.sys.Stdio.eprintln("usage: blood-fibril [--init DIR | --store DIR | --api DIR] (existing absolute directory)")
         return 2
     }
     let path = std.path.join(args[1], "catalogue.fibril")

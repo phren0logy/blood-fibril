@@ -1,0 +1,69 @@
+namespace fibril
+
+priv fn request(mut c: Catalogue, raw: str) -> Reply {
+    let .Some(req) = editor_request(raw) ?? .None else { return Reply { code: "invalid_request" } }
+    editor(mut c, req)
+}
+
+test "registered draft resolves after lost reply and restart without exposing bindings" {
+    let c = offline(31)
+    let registration = r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"lib-a","key":"d7"}"#
+    let _ = request(mut c, registration)
+    let .Some(restored) = decode_store(encode_store(c)) else { assert false; return }
+    let response = request(mut restored, registration)
+    assert std.json.encode(response) == r#"{"version":1,"code":"ok","revision":1,"objects":[{"id":"31:1","kind":"draft","tags":[]}],"capabilities":[]}"#
+    assert restored == c
+    let new_key = registration.replace("lib-a", "lib-b")
+    assert request(mut restored, new_key).code == "stale"
+    assert request(mut restored, new_key.replace("revision\":0", "revision\":1")).objects[0].id == "31:2"
+}
+
+test "stale editor selections and retired IDs never retarget a write" {
+    let c = trio()
+    let assign = r#"{"version":1,"op":"assign","revision":5,"id":"10:2","tag":"10:3"}"#
+    assert request(mut c, assign).code == "ok"
+    let before = c.clone()
+    assert request(mut c, assign).code == "stale"
+    assert c == before
+    let read = request(mut c, r#"{"version":1,"op":"get","id":"10:2"}"#)
+    assert read.objects[0].tags[0].name == "a" && read.objects[0].tags[0].id == "10:3"
+    let _ = command(mut c, "merge 6 a b")
+    let after = c.clone()
+    assert request(mut c, r#"{"version":1,"op":"remove","revision":7,"id":"10:2","tag":"10:3"}"#).code == "retired_tag"
+    assert request(mut c, r#"{"version":1,"op":"create_tag","revision":7,"id":"10:2","name":"a"}"#).code == "name_taken"
+    assert c == after
+    let removed = request(mut c, r#"{"version":1,"op":"remove","revision":7,"id":"10:2","tag":"10:4"}"#)
+    assert removed.revision == 8 && removed.objects[0].tags.is_empty()
+}
+
+test "editor rejects malformed unknown duplicate and content fields without echo or mutation" {
+    let c = offline(40)
+    let before = c.clone()
+    for raw in [
+        "{", "null", "[]", "{}", r#"{"version":1,"op":"capabilities"}{}"#,
+        r#"{"version":1,"op":"get","id":"40:1","id":"40:2"}"#,
+        r#"{"version":1,"op":"capabilities","body":"sensitive"}"#,
+        r#"{"version":1,"op":"capabilities","op":"capabilities"}"#,
+        r#"{"version":1,"op":"register","app":"marrow","account":"lib","key":"sensitive"}"#,
+        r#"{"version":1,"op":"register","revision":0,"app":"app","account":"lib","key":"/sensitive"}"#,
+        r#"{"version":1,"op":"register","revision":0,"app":"app","account":"lib","key":"d7","body":"sensitive"}"#,
+        r#"{"version":1,"op":"create_tag","revision":4294967296,"id":"40:1","name":"a"}"#,
+        r#"{"version":1,"op":"find","name":"a//b"}"#,
+        r#"{"version":2,"op":"capabilities"}"#
+    ] {
+        let reply = request(mut c, raw)
+        assert reply.code == "invalid_request"
+        assert !std.json.encode(reply).contains("sensitive")
+        assert c == before
+    }
+}
+
+test "reference results omit local URLs paths and accounts even after restart" {
+    let .Some(c) = decode_store(encode_store(example_catalogue())) else { assert false; return }
+    let result = request(mut c, r#"{"version":1,"op":"find","name":"home"}"#)
+    assert result.objects.len() == 3
+    let json = std.json.encode(result)
+    for value in ["unavailable", "supplier", "https", "alice", "saved-draft", "editor"] {
+        assert !json.contains(value)
+    }
+}

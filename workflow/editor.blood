@@ -1,0 +1,33 @@
+namespace workflow
+
+priv fn api(dir: str, input: str, exit: u8 = 0) -> str needs { std.sys.Process } fails { std.sys.IoError } {
+    invoke(input, ["--api", dir.clone()], exit)?
+}
+
+priv fn error_reply(code: str, revision: u32) -> str {
+    "{\"version\":1,\"code\":\"$code\",\"revision\":$revision,\"objects\":[],\"capabilities\":[]}\n"
+}
+
+priv fn first_id(raw: str) -> str fails { std.json.Bad } {
+    std.json.Cursor.new(raw).field("objects")?.index(0)?.field("id")?.as_str()?
+}
+
+priv fn editor_drill() -> bool needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { std.sys.IoError } {
+    let tmp = std.r#test.TempDir.with_prefix("fibril-editor")?
+    defer std.r#test.TempDir.close_quiet(move tmp)
+    let dir = tmp.path().clone()
+    if status("--init", dir)? != .Code(0) { return false }
+    let register = r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"profile-a","key":"opaque-7"}"#
+    if api(dir, register)?.is_empty() { return false }
+    let resolved = api(dir, register)?
+    let id = first_id(resolved) ?? { return false }
+    if resolved != "{\"version\":1,\"code\":\"ok\",\"revision\":1,\"objects\":[{\"id\":\"$id\",\"kind\":\"draft\",\"tags\":[]}],\"capabilities\":[]}\n" {
+        return false
+    }
+    let create = "{\"version\":1,\"op\":\"create_tag\",\"revision\":1,\"id\":\"$id\",\"name\":\"project\"}"
+    if api(dir, create)?.is_empty() || api(dir, create, 1)? != error_reply("stale", 2) { return false }
+    if api(dir, r#"{"version":1,"op":"get","body":"private"}"#, 1)? != error_reply("invalid_request", 0) { return false }
+    let read = api(dir, "{\"version\":1,\"op\":\"get\",\"id\":\"$id\"}")?
+    let tag = id.replace(":1", ":2")
+    read == "{\"version\":1,\"code\":\"ok\",\"revision\":2,\"objects\":[{\"id\":\"$id\",\"kind\":\"draft\",\"tags\":[{\"id\":\"$tag\",\"name\":\"project\"}]}],\"capabilities\":[]}\n"
+}

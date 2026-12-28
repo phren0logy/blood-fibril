@@ -85,6 +85,37 @@ priv fn object_id(c: Catalogue, raw: str) -> Option<u64> {
     if i < c.objects.len() { .Some(i) } else { .None }
 }
 
+priv fn lookup_binding(c: Catalogue, key: ExternalKey) -> Option<u64> {
+    for i in 0..c.objects.len() {
+        if c.objects[i].binding == .Some(key.clone()) { return .Some(i) }
+    }
+    .None
+}
+
+// Both callers check their revision and resolve an existing binding first.
+priv fn register(mut c: Catalogue, move key: ExternalKey) -> u64 {
+    let id = c.objects.len()
+    let uid = next_id(c)
+    record(mut c, Operation { id: uid.clone(), verb: "create", kind: key.kind.clone() })
+    c.objects.push(Object { id: move uid, kind: key.kind.clone(), binding: .Some(move key) })
+    id
+}
+
+priv fn membership(mut c: Catalogue, i: u64, name: str, add: bool) -> bool {
+    let change = Operation { id: next_id(c), verb: if add { "assign" } else { "remove" } }
+    let t = resolve(c, name) ?? c.tags.len()
+    if t == c.tags.len() {
+        if !add { return false }
+        change.name = name.clone()
+        c.tags.push(Tag { ids: [change.id.clone()], name: name.clone() })
+    }
+    change.object = c.objects[i].id.clone()
+    change.tag = c.tags[t].ids[0].clone()
+    if !change_pair(mut c.objects[i], t, add) { return false }
+    record(mut c, move change)
+    true
+}
+
 // Each complete command freezes the target and revision together. Validate
 // before writing. Only a changed catalogue advances the revision.
 priv fn edit(mut c: Catalogue, args: Vec<str>) -> str {
@@ -102,13 +133,8 @@ priv fn edit(mut c: Catalogue, args: Vec<str>) -> str {
             account: args[4].clone()
             key: args[5].clone()
         }
-        for i in 0..c.objects.len() {
-            if c.objects[i].binding == .Some(key.clone()) { return "existing #$i" }
-        }
-        let id = c.objects.len()
-        let uid = next_id(c)
-        record(mut c, Operation { id: uid.clone(), verb: "create", kind: key.kind.clone() })
-        c.objects.push(Object { id: move uid, kind: key.kind.clone(), binding: .Some(move key) })
+        if lookup_binding(c, key) is .Some(i) { return "existing #$i" }
+        let id = register(mut c, move key)
         return "created #$id"
     }
     if args.len() != 4 || !valid(args[3]) { return "error: expected target and tag path" }
@@ -133,15 +159,7 @@ priv fn edit(mut c: Catalogue, args: Vec<str>) -> str {
     } else {
         if op != "assign" && op != "remove" { return "error: unknown command" }
         let .Some(i) = object_id(c, args[2]) else { return "error: unknown object" }
-        let t = resolve(c, name) ?? c.tags.len()
-        if t == c.tags.len() {
-            if op == "remove" { return "unchanged" }
-            change.name = name.clone()
-            c.tags.push(Tag { ids: [change.id.clone()], name: name.clone() })
-        }
-        change.object = c.objects[i].id.clone()
-        change.tag = c.tags[t].ids[0].clone()
-        if !change_pair(mut c.objects[i], t, op == "assign") { return "unchanged" }
+        return if membership(mut c, i, name, op == "assign") { "ok" } else { "unchanged" }
     }
     record(mut c, move change)
     "ok"
