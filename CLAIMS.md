@@ -145,3 +145,14 @@ identity. It rejects a changed sender, destination, order, substitution,
 missing history or digest mismatch. This assumes a trusted current approval
 and independently verified endpoint identity. It supplies neither live
 transport nor an authorization or rollback detection service.
+
+The [festival CLI drill](workflow/festival.blood) uses 25 invented documents
+in R01 through R25 order and Q5 from Avidity 71e9a10. The baseline displayed
+10, 20 and 23 passages. The current check requires every row in order, 10,
+10 and 3 new passages, tied cutoffs twice, the winds passage at 23 and
+exhaustion. This checks display behavior, not scoring cost or relevance.
+
+The private seat drill also sends Enter before selecting, sends two rapid
+Enter presses on the success path and checks the original draft through the
+metadata API. It requires closed stdin, exact status replies, empty stderr,
+one revision change on success and no extra input at the prior window.

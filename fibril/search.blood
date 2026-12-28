@@ -7,6 +7,7 @@ priv struct Input {
     passages: Vec<avidity.Passage> = []
 }
 
+@derive(Eq)
 priv struct Location {
     object: str
     relative: str
@@ -25,6 +26,8 @@ priv fn tagged_objects(c: Catalogue, scope: Scope) -> Vec<u64> {
 
 priv struct Request {
     visible: u64 = 0
+    prior: Vec<Preview> = []
+    expected: Option<avidity.Hit> = .None
     generation: u64
     grant: u64
     revision: u32
@@ -41,7 +44,12 @@ priv struct Deferred {
 priv struct Expansion {
     query: str
     scope: Scope
-    limit: u64
+    next: avidity.Hit
+}
+
+priv struct Preview {
+    location: Location
+    score: u64
 }
 
 priv struct Search {
@@ -52,7 +60,7 @@ priv struct Search {
     generation: u64 = 0
     notes: Vec<Note> = []
     pending: Option<Deferred> = .None
-    previews: Vec<Location> = []
+    previews: Vec<Preview> = []
     preview_revision: u32 = 0
 }
 
@@ -152,6 +160,15 @@ priv fn complete(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<avid
     if r.revision != c.revision { return fallback(c, r.scope, "stale catalogue; search again") }
     let .Some(hits) = reply else { return fallback(c, r.scope, "ranker unavailable") }
     let .Some(indices) = checked(r, hits) else { return fallback(c, r.scope, "invalid response") }
+    let offset = r.prior.len()
+    if r.expected is .Some(next) {
+        if hits.len() <= offset || hits[offset] != next { return "results changed; search again" }
+        for j in 0..offset {
+            if r.prior[j].score != hits[j].score || r.prior[j].location != r.locations[indices[j]] {
+                return "results changed; search again"
+            }
+        }
+    }
     for k in indices {
         if !authorized(s, r.locations[k]) { return fallback(c, r.scope, "stale source; refresh access") }
     }
@@ -162,17 +179,20 @@ priv fn complete(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<avid
         notice = if tied { "Equal lexical score beyond cutoff · type more to compare" }
             else { "More matches · type more" }
         let _ = indices.try_remove(r.visible)
-        s.more = .Some(Expansion { query: r.input.query.clone(), scope: r.scope.clone(), limit: r.visible + 10 })
+        s.more = .Some(Expansion { query: r.input.query.clone(), scope: r.scope.clone(), next: hits[r.visible].clone() })
     }
     let tagged = tagged_objects(c, r.scope)
     let objects: Vec<u64> = []
-    for k in indices {
-        let loc = r.locations[k]
+    for j in offset..indices.len() {
+        let loc = r.locations[indices[j]]
         let .Some(i) = by_id(c, loc.object) else { return fallback(c, r.scope, "stale source; refresh access") }
         if !objects.contains(i) { objects.push(i) }
     }
-    for i in tagged { if !objects.contains(i) { objects.push(i) } }
+    if offset == 0 {
+        for i in tagged { if !objects.contains(i) { objects.push(i) } }
+    }
     let rows: Vec<str> = ["Tagged ${tagged.len()} · Passages ${indices.len()}"]
+    if offset > 0 { rows.push("Showing ${offset + 1}–${indices.len()}") }
     if !notice.is_empty() { rows.push(notice) }
     if !indices.is_empty() { rows.push("Lexical matches only · check the source") }
     if indices.len() > 1 && hits[0].score == hits[1].score {
@@ -181,17 +201,20 @@ priv fn complete(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<avid
     if s.notes.is_empty() { rows.push("no grants") }
     else if r.input.passages.is_empty() { rows.push("empty scope") }
     else if indices.is_empty() { rows.push("no hits") }
+    // Preview numbers follow ranking even when grouping rows by object.
+    for j in 0..indices.len() {
+        s.previews.push(Preview { location: r.locations[indices[j]].clone(), score: hits[j].score })
+    }
     for i in objects {
         let label = if tagged.contains(i) { "Tagged " } else { "" }
         rows.push("$label#$i ${c.objects[i].kind}")
-        for j in 0..indices.len() {
+        for j in offset..indices.len() {
             let loc = r.locations[indices[j]]
             if c.objects[i].id != loc.object { continue }
-            s.previews.push(loc.clone())
             let body = loc.section.text
             let end = if body.len() > 160 { body.floor_char_boundary(160) } else { body.len() }
             let suffix = if end < body.len() { "…" } else { "" }
-            rows.push("  Passage ${s.previews.len()} · lexical ${hits[j].score} · ${body[..end]}$suffix")
+            rows.push("  Passage ${j+1} · lexical ${hits[j].score} · ${body[..end]}$suffix")
         }
     }
     std.text.join(rows, "\n")
@@ -199,7 +222,7 @@ priv fn complete(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<avid
 
 priv fn preview_hit(s: Search, c: Catalogue, number: u64) -> str {
     if number == 0 || number > s.previews.len() || s.preview_revision != c.revision { return "preview unavailable" }
-    let loc = s.previews[number-1]
+    let loc = s.previews[number-1].location
     if !authorized(s, loc) { return "preview unavailable" }
     "${excerpt(loc)}\nSHA-256 ${loc.digest}"
 }

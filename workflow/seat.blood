@@ -50,7 +50,7 @@ priv fn desktop_trial(binary: str) -> bool needs { std.sys.Fs, std.sys.Process, 
     defer std.r#test.TempDir.close_quiet(move temp)
     let dir = temp.path().clone()
     if !binary.starts_with("/") || status("--init", dir)? != .Code(0) { return false }
-    let reg = api(dir, r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"sample","key":"1"}"#)?
+    let reg = api(dir, r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"private-account","key":"private-key"}"#)?
     let id = first_id(reg) ?? { return false }
     let seed = session("create 1 file fs - seed\ncreate-tag 2 1 amber\ncreate-tag 3 1 kitchen/a\ncreate-tag 4 1 kitchen/b\nquit\n", dir)?
     if !seed.ends_with("rev 5\n") { return false }
@@ -68,9 +68,14 @@ priv fn desktop_trial(binary: str) -> bool needs { std.sys.Fs, std.sys.Process, 
         let prior = launch_child(isolated("/usr/bin/foot", dir, display, ["-d", "error", "-a", "fibrilprior", "/usr/bin/tee", control.clone()]))?
         defer std.sys.IoChild.abort(move prior)
         if !mapped(dir, display, ipc, true)? || seat.try_wait()?.is_some() { return false }
-        let app = launch_child(isolated(binary, dir, display, [dir.clone(), id.clone()]))?
+        let app = std.sys.spawn_io(isolated(binary, dir, display, [dir.clone(), id.clone()]), std.sys.SpawnOptions.piped())?
         defer std.sys.IoChild.abort(move app)
+        app.close_stdin()
         if !mapped(dir, display, ipc, false)? { return false }
+        // An Enter left over from launching must not select the first tag.
+        if mode == "cancelled" {
+            let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["-k", "Return"]))?
+        }
         let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["kitchen", "-k", "Down"]))?
         if mode == "stale" {
             let _ = std.sys.Process.run(isolated("/usr/bin/swaymsg", dir, display, ["-s", "$dir/$ipc", "[app_id=fibrilprior] focus"]))?
@@ -78,18 +83,24 @@ priv fn desktop_trial(binary: str) -> bool needs { std.sys.Fs, std.sys.Process, 
             let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["away"]))?
             let _ = std.sys.Process.run(isolated("/usr/bin/swaymsg", dir, display, ["-s", "$dir/$ipc", "[app_id=fibrilpicker] focus"]))?
         }
-        let key = if mode == "cancelled" { "Escape" } else { "Return" }
-        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["-k", key]))?
+        let keys: Vec<str> = if mode == "cancelled" { ["-k", "Escape"] }
+            else if mode == "ok" { ["-k", "Return", "-k", "Return"] }
+            else { ["-k", "Return"] }
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, move keys))?
         let output = std.bytes.Bytes.new()
         while app.read_stdout_within(mut output, 5000000000)? > 0 {}
+        let errors = std.bytes.Bytes.new()
+        if app.read_stderr_within(mut errors, 5000000000)? != 0 { return false }
         let expected: u8 = if mode == "ok" { 0 } else if mode == "stale" { 1 } else { 2 }
         if app.wait_within(5000000000)? != .Some(.Code(expected)) || output.to_str()? != "$mode\n" { return false }
         let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["back", "-k", "Return", "-M", "ctrl", "d", "-m", "ctrl"]))?
         let typed = if mode == "stale" { "awayback\n" } else { "back\n" }
         if prior.wait_within(5000000000)? != .Some(.Code(0)) || std.sys.Fs.read_text(control)? != typed { return false }
-        let read = session("get 0\nquit\n", dir)?
-        let suffix = if mode == "ok" { "[kitchen/b]\nrev 7\n" } else if mode == "stale" { "[]\nrev 6\n" } else { "[]\nrev 5\n" }
-        if !read.ends_with(suffix) { return false }
+        let read = api(dir, "{\"version\":1,\"op\":\"get\",\"id\":\"$id\"}")?
+        let rev: u32 = if mode == "ok" { 7 } else if mode == "stale" { 6 } else { 5 }
+        let tag = id.replace(":1", ":5")
+        let tags = if mode == "ok" { "[{\"id\":\"$tag\",\"name\":\"kitchen/b\"}]" } else { "[]" }
+        if read != "{\"version\":1,\"code\":\"ok\",\"revision\":$rev,\"objects\":[{\"id\":\"$id\",\"kind\":\"draft\",\"tags\":$tags}],\"capabilities\":[]}\n" { return false }
         std.sys.Stdio.eprintln("ok: $mode and keyboard return")
     }
     true

@@ -359,3 +359,11 @@ order. Reject changed or missing operations. A receiver can roll back after
 reporting what it has, so filtering against that report can omit an operation.
 Full selected replay relies on duplicate handling and avoids asking for
 private peer history. This remains a test-only experiment.
+
+## Passage expansion
+
+The CLI and command picker share one expansion path. Recheck the previous
+prefix and the unseen next hit before displaying new rows. Reuse the
+preview locations and scores plus one lookahead hit, without a second
+retained result list. Grouping by object leaves rank-based preview numbers
+stable. The separate desktop tag chooser has no passage pagination.

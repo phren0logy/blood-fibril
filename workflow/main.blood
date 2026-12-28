@@ -67,6 +67,8 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Process, std.sys.Env, std.sys
         return 1
     }
     std.sys.Stdio.eprintln("ok: CLI session isolation and EOF")
+    if !festival()? { std.sys.Stdio.eprintln("failed festival pagination"); return 1 }
+    std.sys.Stdio.eprintln("ok: festival Q5, cutoff ties and winds at rank 23")
     if !recovery()? {
         std.sys.Stdio.eprintln("failed exclusive ownership or post-termination recovery")
         return 1

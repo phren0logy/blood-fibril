@@ -53,9 +53,14 @@ priv fn allow(mut s: Search, c: Catalogue, args: str) -> str needs { std.sys.Fs 
     "allowed #$i · $status"
 }
 
-priv fn page(mut s: Search, c: Catalogue, query: str, scope: Scope, limit: u64) -> bool {
+priv fn page(mut s: Search, c: Catalogue, query: str, scope: Scope, limit: u64, expected: Option<avidity.Hit> = .None) -> bool {
+    let prior = std.mem.take(mut s.previews)
     let .Some(request) = begin(mut s, c, query, scope, limit + 1) else { return false }
     request.visible = limit
+    if expected.is_some() {
+        request.prior = move prior
+        request.expected = expected.clone()
+    }
     let reply = rank(request.input)
     s.pending = .Some(Deferred { request: move request, reply: move reply })
     true
@@ -93,12 +98,13 @@ priv fn picker(mut s: Search, mut session: Session, line: str) -> str needs { st
         return preview_hit(s, session.catalogue, n)
     }
     if line == "more" {
-        let .Some(next) = std.mem.take(mut s.more) else { return "no more matches" }
+        let .Some(expansion) = std.mem.take(mut s.more) else { return "no more matches" }
         if s.preview_revision != session.catalogue.revision {
             invalidate(mut s)
             return "stale catalogue; search again"
         }
-        if !page(mut s, session.catalogue, next.query, next.scope, next.limit) { return "invalid search" }
+        let limit = s.previews.len() + 10
+        if !page(mut s, session.catalogue, expansion.query, expansion.scope, limit, .Some(expansion.next)) { return "invalid search" }
     } else if searching {
         let args = line[verb.len()..].trim()
         let scope: Scope = .All

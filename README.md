@@ -126,7 +126,8 @@ in process. It scores distinct whole query terms with ASCII case folding.
 Only authorized passages within the chosen tag scope reach Avidity.
 Lexical matches can appear even when no source answers the question.
 Shared leaders and ties across the display limit are flagged. Type `more`
-to expand the same scope by ten after rechecking grants and revision.
+to show up to ten new passages after rechecking grants, revision and the
+previous ranking. Earlier passage numbers remain available through `show`.
 
 For a manual trial, use an invented UTF-8 file `quote.md` in a disposable
 directory. Give it a heading `# Kitchen` and the next line

@@ -103,7 +103,11 @@ test "cabinet quote cutoff exposes a tied alternative and more respects revocati
             if clear { revoke(mut s) }
             let expanded = picker(mut s, mut session, "more")
             if clear { assert expanded == "no more matches" }
-            else { assert expanded.contains("Shared highest") && expanded.contains("Cancelled") && expanded.contains("Accepted") }
+            else {
+                assert expanded.contains("Shared highest") && !expanded.contains("Cancelled") && expanded.contains("Accepted")
+                assert picker(mut s, mut session, "show 1").contains("Cancelled")
+                assert picker(mut s, mut session, "show 2").contains("Accepted")
+            }
         }
     }
 }
@@ -137,5 +141,24 @@ test "Q46 lockers are discoverable beyond five and unanswered helmet matches are
         let result = picker(mut s, mut session, "search home How much did the museum pay for the brass diving helmet?")
         assert result.contains("Lexical matches only · check the source")
         assert result.contains("Ottilie") && !result.contains("four pounds")
+    }
+}
+
+test "expansion rejects drift in earlier scores and the unseen next hit" {
+    provide { std.sys.MemFs } {
+        let session = Session { catalogue: notes_catalogue() }
+        let s = Search {}
+        allow_two(mut s, mut session)?
+        for change in ["score", "next", "revision"] {
+            assert page(mut s, session.catalogue, "sink", .All, 1)
+            let _ = picker(mut s, mut session, "finish ${s.generation}")
+            let .Some(next) = std.mem.take(mut s.more) else { assert false; return }
+            if change == "next" { next.next.id = "wrong" }
+            s.more = .Some(move next)
+            if change == "score" { s.previews[0].score += 1 }
+            if change == "revision" { let _ = command(mut session.catalogue, "rename 3 home house") }
+            let result = picker(mut s, mut session, "more")
+            assert result.ends_with("search again") && s.previews.is_empty() && s.more.is_none()
+        }
     }
 }
