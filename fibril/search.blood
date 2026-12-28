@@ -14,11 +14,20 @@ priv struct Location {
     section: Section
 }
 
+priv enum Scope { All, Tagged(str) }
+
+priv fn tagged_objects(c: Catalogue, scope: Scope) -> Vec<u64> {
+    match scope {
+        .All => [],
+        .Tagged(name) => find_objects(c, name),
+    }
+}
+
 priv struct Request {
     generation: u64
     grant: u64
     revision: u32
-    filter: str
+    scope: Scope
     input: Input
     locations: Vec<Location> = []
 }
@@ -30,6 +39,7 @@ priv struct Deferred {
 
 priv struct Search {
     root: str = ""
+    root_id: Option<std.sys.FileId> = .None
     grant: u64 = 0
     generation: u64 = 0
     notes: Vec<Note> = []
@@ -48,17 +58,19 @@ priv fn revoke(mut s: Search) {
     invalidate(mut s)
     s.grant += 1
     s.root = ""
+    s.root_id = .None
     s.notes.clear()
 }
 
-priv fn begin(mut s: Search, c: Catalogue, query: str, filter: str, limit: u64) -> Option<Request> {
+priv fn begin(mut s: Search, c: Catalogue, query: str, scope: Scope, limit: u64) -> Option<Request> {
     invalidate(mut s)
-    if limit == 0 || (!filter.is_empty() && !valid(filter)) { return .None }
+    if limit == 0 || query.trim().is_empty() { return .None }
+    if scope is .Tagged(name) { if !valid(name) { return .None } }
     let r = Request {
-        generation: s.generation, grant: s.grant, revision: c.revision, filter: filter.clone(),
+        generation: s.generation, grant: s.grant, revision: c.revision, scope: scope.clone(),
         input: Input { query: query.clone(), limit }
     }
-    let selected = find_objects(c, filter)
+    let selected = tagged_objects(c, scope)
     let order: u64 = 0
     if !s.root.is_empty() {
         for note in s.notes {
@@ -66,7 +78,7 @@ priv fn begin(mut s: Search, c: Catalogue, query: str, filter: str, limit: u64) 
             let .Some(i) = by_id(c, note.object) else { continue }
             for section in note.sections {
                 order += 1
-                if !filter.is_empty() && !selected.contains(i) { continue }
+                if !(scope is .All) && !selected.contains(i) { continue }
                 r.input.passages.push(avidity.Passage { id: "p$order", text: section.text.clone() })
                 r.locations.push(Location {
                     object: note.object.clone(), relative: note.relative.clone(),
@@ -115,9 +127,9 @@ priv fn excerpt(loc: Location) -> str {
 
 // A ranking fault must leave the current selection editable. Return only
 // catalogue handles and kinds, never bindings, source text or stale hits.
-priv fn fallback(c: Catalogue, filter: str, error: str) -> str {
+priv fn fallback(c: Catalogue, scope: Scope, error: str) -> str {
     let rows: Vec<str> = [error.clone()]
-    for i in find_objects(c, filter) {
+    for i in tagged_objects(c, scope) {
         rows.push("Tagged #$i ${c.objects[i].kind}")
     }
     std.text.join(rows, "\n")
@@ -128,30 +140,36 @@ priv fn fallback(c: Catalogue, filter: str, error: str) -> str {
 priv fn complete(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<avidity.Hit>>) -> str {
     if r.generation != s.generation || r.grant != s.grant { return "discarded" }
     invalidate(mut s)
-    if r.revision != c.revision { return fallback(c, r.filter, "stale catalogue; search again") }
-    let .Some(hits) = reply else { return fallback(c, r.filter, "ranker unavailable") }
-    let .Some(indices) = checked(r, hits) else { return fallback(c, r.filter, "invalid response") }
+    if r.revision != c.revision { return fallback(c, r.scope, "stale catalogue; search again") }
+    let .Some(hits) = reply else { return fallback(c, r.scope, "ranker unavailable") }
+    let .Some(indices) = checked(r, hits) else { return fallback(c, r.scope, "invalid response") }
     for k in indices {
-        if !authorized(s, r.locations[k]) { return fallback(c, r.filter, "stale source; refresh access") }
+        if !authorized(s, r.locations[k]) { return fallback(c, r.scope, "stale source; refresh access") }
     }
     s.preview_revision = c.revision
-    let tagged = find_objects(c, r.filter)
+    let tagged = tagged_objects(c, r.scope)
     let objects: Vec<u64> = []
     for k in indices {
         let loc = r.locations[k]
-        let .Some(i) = by_id(c, loc.object) else { return fallback(c, r.filter, "stale source; refresh access") }
+        let .Some(i) = by_id(c, loc.object) else { return fallback(c, r.scope, "stale source; refresh access") }
         if !objects.contains(i) { objects.push(i) }
     }
     for i in tagged { if !objects.contains(i) { objects.push(i) } }
     let rows: Vec<str> = ["Tagged ${tagged.len()} · Passages ${indices.len()}"]
+    if s.notes.is_empty() { rows.push("no grants") }
+    else if r.input.passages.is_empty() { rows.push("empty scope") }
+    else if indices.is_empty() { rows.push("no hits") }
     for i in objects {
         let label = if tagged.contains(i) { "Tagged " } else { "" }
-        rows.push("$label${describe(c, i)}")
+        rows.push("$label#$i ${c.objects[i].kind}")
         for j in 0..indices.len() {
             let loc = r.locations[indices[j]]
             if c.objects[i].id != loc.object { continue }
             s.previews.push(loc.clone())
-            rows.push("  Passage ${s.previews.len()} · lexical ${hits[j].score} · ${excerpt(loc)}")
+            let body = loc.section.text
+            let end = if body.len() > 160 { body.floor_char_boundary(160) } else { body.len() }
+            let suffix = if end < body.len() { "…" } else { "" }
+            rows.push("  Passage ${s.previews.len()} · lexical ${hits[j].score} · ${body[..end]}$suffix")
         }
     }
     std.text.join(rows, "\n")

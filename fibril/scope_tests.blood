@@ -11,7 +11,7 @@ priv fn scope_matches(path: str) -> bool {
     if command(mut peer, "remove 3 1 home") != "ok" { return false }
     let .Some(removal) = select_ops(peer, ["8:4"]) else { return false }
     let s = selected_notes()
-    let .Some(old) = begin(mut s, c, "tile", "home", 2) else { return false }
+    let .Some(old) = begin(mut s, c, "tile", .Tagged("home"), 2) else { return false }
     let allowed = true
     let member = true
     let fresh_result = true
@@ -28,7 +28,7 @@ priv fn scope_matches(path: str) -> bool {
             if deliver(mut c, removal).is_none() { return false }
             member = false
         } else if action == 's' {
-            let _ = begin(mut s, c, "new", "", 2)
+            let _ = begin(mut s, c, "new", .All, 2)
         } else {
             invalidate(mut s)
         }
@@ -36,7 +36,7 @@ priv fn scope_matches(path: str) -> bool {
     let result = complete(mut s, c, old, .Some([avidity.Hit { reason: .Lexical, id: "p2", score: 1 }]))
     if result.contains("tile") != fresh_result { return false }
     if preview_hit(s, c, 1).contains("tile") != fresh_result { return false }
-    let .Some(next) = begin(mut s, c, "tile", "home", 2) else { return false }
+    let .Some(next) = begin(mut s, c, "tile", .Tagged("home"), 2) else { return false }
     if allowed && member {
         let scoped = next.input.passages
         return scoped.len() == 1 && scoped[0].id == "p2" && scoped[0].text == "tile"
@@ -76,7 +76,7 @@ test "tag edits cannot grant source access or revive previously revoked text" {
     revoke(mut s)
     for line in ["assign 3 0 home", "remove 4 0 home", "assign 5 0 home"] {
         assert command(mut c, line) == "ok"
-        let .Some(r) = begin(mut s, c, "sink", "home", 10) else { assert false; return }
+        let .Some(r) = begin(mut s, c, "sink", .Tagged("home"), 10) else { assert false; return }
         assert r.input.passages.is_empty() && r.locations.is_empty()
     }
 }
@@ -108,7 +108,8 @@ impl verify.Model<str, str> for Ungranted {
                 else { "alias ${c.revision} home house" }
             let _ = command(mut c, line)
         }
-        for filter in ["", "home", "house"] {
+        let scopes: Vec<Scope> = [.All, .Tagged("home"), .Tagged("house")]
+        for filter in scopes {
             if begin(mut s, c, "sink", filter, 2) is .Some(r) {
                 if r.input.passages.is_empty() && r.locations.is_empty() { continue }
             }

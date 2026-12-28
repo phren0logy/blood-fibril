@@ -2,12 +2,37 @@ namespace fibril
 
 // Treat a changed or missing file as a reason to ask for a new grant.
 // Never attach an old reference to a replacement file by path alone.
-priv fn current(s: Search) -> bool needs { std.sys.Fs } {
-    for n in s.notes {
-        let .Some(now) = read_note(s.root, n.object, n.relative, n.identity) else { return false }
-        if now != n { return false }
+priv fn refresh(mut s: Search) -> bool needs { std.sys.Fs } {
+    if s.root.is_empty() { return true }
+    let info = std.sys.Fs.lstat(s.root) ?? { revoke(mut s); return false }
+    if !directory(s.root) || info.file_id() != s.root_id {
+        revoke(mut s)
+        return false
     }
-    true
+    let changed = false
+    let i = s.notes.len()
+    while i > 0 {
+        i -= 1
+        let n = s.notes[i]
+        if read_note(s.root, n.object, n.relative, n.identity) is .Some(now) {
+            if now == n { continue }
+        }
+        let _ = s.notes.try_remove(i)
+        changed = true
+    }
+    if changed { invalidate(mut s); s.grant += 1 }
+    !changed
+}
+
+priv fn cancel(mut s: Search, mut session: Session) -> str {
+    let targets: Vec<str> = []
+    if !session.pending.is_empty() { targets.push("edit") }
+    if s.pending.is_some() { targets.push("search") }
+    if !s.previews.is_empty() { targets.push("passage previews") }
+    session.pending.clear()
+    invalidate(mut s)
+    if targets.is_empty() { return "nothing pending" }
+    "cancelled ${std.text.join(targets, " and ")}"
 }
 
 priv fn allow(mut s: Search, c: Catalogue, args: str) -> str needs { std.sys.Fs } {
@@ -34,51 +59,53 @@ priv fn picker(mut s: Search, mut session: Session, line: str) -> str needs { st
         revoke(mut s)
         return "collection revoked"
     }
-    if line == "abort" {
+    if line == "abort" || line == "cancel" { return cancel(mut s, mut session) }
+    if line == "collection" || line.starts_with("collection ") {
         invalidate(mut s)
-        return "search cancelled"
-    }
-    if line.starts_with("collection ") {
+        if line == "collection" { return "expected absolute directory without links" }
         let root = line[11..].trim()
         if !directory(root) { return "expected absolute directory without links" }
+        let info = std.sys.Fs.lstat(root) ?? { return "collection unavailable" }
         revoke(mut s)
+        s.root_id = info.file_id()
         s.root = move root
         return "collection selected; allow each note separately"
     }
     if line.starts_with("allow ") { return allow(mut s, session.catalogue, line[6..]) }
-    let searching = line.starts_with("search ") || line.starts_with("start ")
+    let verb = line.split(" ")[0]
+    let all = verb == "search-all" || verb == "start-all"
+    let searching = all || verb == "search" || verb == "start"
     if !searching && !line.starts_with("finish ") && !line.starts_with("show ") {
         return submit(mut session, line)
     }
-    if !current(s) {
-        revoke(mut s)
-        return "stale source; collection revoked, select again"
-    }
+    if searching { invalidate(mut s) }
+    if !refresh(mut s) { return "stale source; review collection and allow changed notes again" }
     if line.starts_with("show ") {
         let n = std.num.parse_u64(line[5..]) ?? { return "expected passage number" }
         return preview_hit(s, session.catalogue, n)
     }
     if searching {
-        let args = line[if line.starts_with("start ") { 6 } else { 7 }..].trim()
-        let split = args.find(" ") ?? { return "expected TAG or - followed by query" }
-        let tag = args[..split].clone()
-        let filter = if tag == "-" { "" } else { tag.clone() }
-        let .Some(request) = begin(mut s, session.catalogue, args[split+1..].clone(), filter, 10) else {
-            return "invalid filter"
+        let args = line[verb.len()..].trim()
+        let scope: Scope = .All
+        let query = args.clone()
+        if !all {
+            let split = args.find(" ") ?? { return "expected TAG followed by query" }
+            scope = .Tagged(args[..split].clone())
+            query = args[split+1..].trim()
+        }
+        let .Some(request) = begin(mut s, session.catalogue, query, scope, 10) else {
+            return "invalid scope or empty query"
         }
         let generation = request.generation
         let reply = rank(request.input)
         s.pending = .Some(Deferred { request: move request, reply: move reply })
-        if line.starts_with("start ") { return "pending search $generation" }
+        if verb == "start" || verb == "start-all" { return "pending search $generation" }
     } else {
         let generation = std.num.parse_u64(line[7..]) ?? { return "expected search generation" }
         if generation != s.generation { return "discarded" }
     }
     let .Some(done) = std.mem.take(mut s.pending) else { return "discarded" }
-    if !current(s) {
-        revoke(mut s)
-        return "stale source; collection revoked, select again"
-    }
+    if !refresh(mut s) { return "stale source; review collection and allow changed notes again" }
     complete(mut s, session.catalogue, done.request, done.reply)
 }
 
@@ -92,7 +119,7 @@ priv fn kitchen() -> str {
         let rows: Vec<str> = []
         for line in [
             "find home", "create 8 file local - note", "collection /notes", "allow 4 quote.md",
-            "search - move the sink", "search home/kitchen move the sink", "assign 9 4 home/kitchen",
+            "search-all move the sink", "search home/kitchen move the sink", "assign 9 4 home/kitchen",
             "search home/kitchen move the sink", "show 1", "start home/kitchen move the sink"
         ] {
             rows.push("> $line")

@@ -78,3 +78,20 @@ test "editor assignment follows a live tag ID through rename and agrees with CLI
     assert reply.objects[0].tags[0].id == "10:3" && reply.objects[0].tags[0].name == "kitchen"
     assert c == expected
 }
+
+test "resolve unassigned tag by alias without disclosing a draft or resurrecting a typo" {
+    let c = trio()
+    assert command(mut c, "rename 5 a kitchen") == "ok"
+    assert command(mut c, "remove 6 0 kitchen") == "ok"
+    let before = c.clone()
+    assert command(mut c, "assign 7 1 kitchn") == "error: unknown tag; use create-tag"
+    assert command(mut c, "create-tag 7 1 a") == "error: name taken"
+    assert command(mut c, "find a") == "no matches"
+    let alias = request(mut c, r#"{"version":1,"op":"resolve_tag","name":"a"}"#)
+    let canonical = request(mut c, r#"{"version":1,"op":"resolve_tag","name":"kitchen"}"#)
+    assert std.json.encode(alias) == r#"{"version":1,"code":"ok","revision":7,"objects":[],"capabilities":[],"tag":{"id":"10:3","name":"kitchen"}}"#
+    assert std.json.encode(canonical) == std.json.encode(alias)
+    assert request(mut c, r#"{"version":1,"op":"resolve_tag","name":"kit"}"#).code == "unknown_tag"
+    assert c == before
+    assert request(mut c, r#"{"version":1,"op":"assign","revision":7,"id":"10:2","tag":"10:3"}"#).revision == 8
+}

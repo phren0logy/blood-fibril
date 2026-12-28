@@ -58,9 +58,9 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys
     run(["test", "-k", "seeded catalogue histories", "--engine", "vm", "--seeds", "42:8"])?
     run(["lint"])?
     run(["build", "fibril.main", "-o", "blood-fibril"])?
-    let first = session("create 0 app tasks - item\nassign 1 0 home/kitchen\nfind home")?
+    let first = session("create 0 app tasks - item\ncreate-tag 1 0 home/kitchen\nfind home")?
     let second = session("find home\nquit\n")?
-    if !first.ends_with("#0 app tasks - item [home/kitchen]\nrev 2\n") ||
+    if !first.ends_with("#0 app [home/kitchen]\nrev 2\n") ||
         !second.ends_with("no matches\nrev 0\n") {
         std.sys.Stdio.eprintln("failed CLI session isolation or EOF check")
         return 1
@@ -70,7 +70,7 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys
         std.sys.Stdio.eprintln("failed exclusive ownership or post-termination recovery")
         return 1
     }
-    std.sys.Stdio.eprintln("ok: exclusive writer, forced termination, reopen and stale edit rejection")
+    std.sys.Stdio.eprintln("ok: idle picker, competing writers, forced termination, reopen and stale edit rejection")
     if !editor_drill()? {
         std.sys.Stdio.eprintln("failed editor registration or lost reply reconciliation")
         return 1

@@ -32,6 +32,8 @@ priv struct Reply {
     revision: u32 = 0
     objects: Vec<Reference> = []
     capabilities: Vec<str> = []
+    @std.Json(omit_empty)
+    tag: Option<Label> = .None
 }
 
 priv fn token(value: str) -> bool {
@@ -80,8 +82,8 @@ priv fn editor_request(raw: str) -> Option<EditorRequest> fails { std.json.Bad }
             if !valid_id(req.tag) { return .None }
             expected += 1
         }
-    } else if op != "find" && op != "capabilities" { return .None }
-    if op == "find" || op == "create_tag" {
+    } else if op != "find" && op != "resolve_tag" && op != "capabilities" { return .None }
+    if op == "find" || op == "resolve_tag" || op == "create_tag" {
         req.name = doc.field("name")?.as_str()?
         if !valid(req.name) || req.name.len() > 256 { return .None }
         for b in std.bytes.of_str(req.name) { if b <= 32 || b == 127 { return .None } }
@@ -103,7 +105,12 @@ priv fn reference(c: Catalogue, i: u64) -> Reference {
 priv fn editor(mut c: Catalogue, req: EditorRequest) -> Reply {
     let result = Reply { code: "ok", revision: c.revision }
     if req.op == "capabilities" {
-        result.capabilities = ["register", "get", "find", "create_tag", "assign", "remove"]
+        result.capabilities = ["register", "get", "find", "create_tag", "assign", "remove", "resolve_tag"]
+        return result
+    }
+    if req.op == "resolve_tag" {
+        let .Some(t) = resolve(c, req.name) else { return Reply { code: "unknown_tag", revision: c.revision } }
+        result.tag = .Some(Label { id: c.tags[t].ids[0].clone(), name: c.tags[t].name.clone() })
         return result
     }
     if req.op == "find" {

@@ -1,7 +1,7 @@
 namespace fibril
 
 test "offline demo keeps unavailable references and excludes homework" {
-    assert demo() == "#0 file local - unavailable-contractor.pdf [home/kitchen]\n#1 url web - https://supplier.invalid [home/kitchen]\n#2 draft editor alice saved-draft [home/kitchen]"
+    assert demo() == "#0 file [home/kitchen]\n#1 url [home/kitchen]\n#2 draft [home/kitchen]"
 }
 
 test "identity includes owner account and kind and duplicate creates are harmless" {
@@ -11,21 +11,21 @@ test "identity includes owner account and kind and duplicate creates are harmles
     assert command(mut c, "create 1 draft notes bob doc") == "created #1"
     assert command(mut c, "create 2 draft other alice doc") == "created #2"
     assert command(mut c, "create 3 app notes alice doc") == "created #3"
-    assert command(mut c, "assign 4 0 work") == "ok"
+    assert command(mut c, "create-tag 4 0 work") == "ok"
     assert command(mut c, "get 1") == "#1 draft notes bob doc []"
-    assert command(mut c, "find work") == "#0 draft notes alice doc [work]"
+    assert command(mut c, "find work") == "#0 draft [work]"
 }
 
 test "aliases resolve canonical descendants and results are unique in ID order" {
     let c = Catalogue {}
     let _ = command(mut c, "create 0 file fs - a")
     let _ = command(mut c, "create 1 file fs - b")
-    let _ = command(mut c, "assign 2 1 home/b")
-    let _ = command(mut c, "assign 3 0 home")
-    let _ = command(mut c, "assign 4 0 home/a")
+    let _ = command(mut c, "create-tag 2 1 home/b")
+    let _ = command(mut c, "create-tag 3 0 home")
+    let _ = command(mut c, "create-tag 4 0 home/a")
     assert command(mut c, "alias 5 home house") == "ok"
     assert command(mut c, "assign 6 0 house") == "unchanged"
-    assert command(mut c, "find house") == "#0 file fs - a [home, home/a]\n#1 file fs - b [home/b]"
+    assert command(mut c, "find house") == "#0 file [home, home/a]\n#1 file [home/b]"
     assert command(mut c, "find Home") == "no matches"
     assert command(mut c, "remove 6 0 house") == "ok"
     assert command(mut c, "get 0") == "#0 file fs - a [home/a]"
@@ -85,8 +85,9 @@ priv fn history_matches(path: str, drop_remove: bool) -> bool {
             if op == 's' {
                 if submit(mut session, "assign 0 0 stale") != "error: stale revision" { return false }
             } else {
-                if !submit(mut session, "preview assign $rev 0 extra").starts_with("pending:") { return false }
-                if submit(mut session, "cancel") != "cancelled" { return false }
+                if !submit(mut session, "preview create-tag $rev 0 extra").starts_with("pending:") { return false }
+                let search = Search {}
+                if cancel(mut search, mut session) != "cancelled edit" { return false }
             }
             if session.catalogue != before || !session.pending.is_empty() { return false }
             continue
@@ -94,7 +95,7 @@ priv fn history_matches(path: str, drop_remove: bool) -> bool {
         let first = op == 'a' || op == 'A'
         let add = op == 'a' || op == 'b'
         let tag = if first { "alpha" } else { "beta" }
-        let verb = if add { "assign" } else { "remove" }
+        let verb = if add && resolve(session.catalogue, tag).is_none() { "create-tag" } else if add { "assign" } else { "remove" }
         let was = if first { a } else { b }
         if add || !drop_remove { let _ = submit(mut session, "$verb $rev 0 $tag") }
         if was != add { rev += 1 } else if session.catalogue != before { return false }
@@ -135,12 +136,12 @@ test "confirmation keeps the selected object and refuses an intervening edit" {
     let s = Session {}
     let _ = submit(mut s, "create 0 draft editor alice a")
     let _ = submit(mut s, "create 1 draft editor alice b")
-    assert submit(mut s, "preview assign 2 0 work").starts_with("pending:")
+    assert submit(mut s, "preview create-tag 2 0 work").starts_with("pending:")
     assert submit(mut s, "get 1") == "#1 draft editor alice b []"
     assert submit(mut s, "confirm") == "ok"
-    assert submit(mut s, "find work") == "#0 draft editor alice a [work]"
+    assert submit(mut s, "find work") == "#0 draft [work]"
     let _ = submit(mut s, "preview remove 3 0 work")
-    let _ = submit(mut s, "assign 3 1 other")
+    let _ = submit(mut s, "create-tag 3 1 other")
     let before = s.catalogue.clone()
     assert submit(mut s, "confirm") == "error: stale revision"
     assert submit(mut s, "confirm") == "error: no pending edit"

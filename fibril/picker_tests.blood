@@ -1,0 +1,87 @@
+namespace fibril
+
+priv fn allow_two(mut s: Search, mut session: Session) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all("/notes")?
+    std.sys.write_text("/notes/first.md", "sink outside")?
+    std.sys.write_text("/notes/second.md", "sink inside")?
+    let _ = picker(mut s, mut session, "collection /notes")
+    let _ = picker(mut s, mut session, "allow 0 first.md")
+    let _ = picker(mut s, mut session, "allow 1 second.md")
+}
+
+test "literal dash cannot widen a search and the three empty states differ" {
+    provide { std.sys.MemFs } {
+        let s = Search {}
+        let session = Session { catalogue: notes_catalogue() }
+        assert picker(mut s, mut session, "search-all sink").ends_with("no grants")
+        allow_two(mut s, mut session)?
+        assert picker(mut s, mut session, "search - sink").ends_with("empty scope")
+        assert picker(mut s, mut session, "create-tag 3 1 -") == "ok"
+        let result = picker(mut s, mut session, "search - sink")
+        assert result.contains("sink inside") && !result.contains("outside")
+        assert !result.contains("second.md") && !result.contains("local")
+        assert picker(mut s, mut session, "search - missing").contains("no hits")
+        assert picker(mut s, mut session, "search-all sink").contains("Passages 2")
+    }
+}
+
+test "cancel and abort discard pending confirmations and delayed evidence" {
+    provide { std.sys.MemFs } {
+        let s = Search {}
+        let session = Session { catalogue: notes_catalogue() }
+        allow_two(mut s, mut session)?
+        let before = session.catalogue.clone()
+        let _ = picker(mut s, mut session, "start home sink")
+        let generation = s.generation
+        assert picker(mut s, mut session, "cancel") == "cancelled search"
+        assert picker(mut s, mut session, "finish $generation") == "discarded"
+        let _ = picker(mut s, mut session, "preview remove 3 1 home")
+        assert picker(mut s, mut session, "abort") == "cancelled edit"
+        assert picker(mut s, mut session, "confirm") == "error: no pending edit"
+        assert picker(mut s, mut session, "cancel") == "nothing pending"
+        assert session.catalogue == before
+    }
+}
+
+test "malformed search intent invalidates prior evidence before parsing" {
+    provide { std.sys.MemFs } {
+        let s = Search {}
+        let session = Session { catalogue: notes_catalogue() }
+        allow_two(mut s, mut session)?
+        for line in ["search", "search home", "start-all", "search a//b sink"] {
+            let _ = picker(mut s, mut session, "search home sink")
+            assert picker(mut s, mut session, "show 1").contains("inside")
+            let _ = picker(mut s, mut session, line)
+            assert picker(mut s, mut session, "show 1") == "preview unavailable"
+        }
+    }
+}
+
+test "one changed note clears pending evidence but preserves unrelated grants" {
+    provide { std.sys.MemFs } {
+        let s = Search {}
+        let session = Session { catalogue: notes_catalogue() }
+        allow_two(mut s, mut session)?
+        let _ = picker(mut s, mut session, "start-all sink")
+        std.sys.write_text("/notes/first.md", "sink replacement")?
+        assert picker(mut s, mut session, "finish ${s.generation}").starts_with("stale source")
+        assert s.pending.is_none() && s.previews.is_empty() && s.notes.len() == 1
+        let remaining = picker(mut s, mut session, "search-all sink")
+        assert remaining.contains("inside") && !remaining.contains("replacement")
+        assert picker(mut s, mut session, "allow 0 first.md").starts_with("allowed")
+        assert picker(mut s, mut session, "search-all sink").contains("replacement")
+    }
+}
+
+test "default passage row truncates at a UTF-8 boundary and omits the source binding" {
+    let s = selected_notes()
+    let c = notes_catalogue()
+    let text = "sink "
+    for _ in 0..77 { text.push("é") }
+    text.push("éhidden-tail")
+    s.notes[0] = markdown("7:1", "private.md", text)
+    let .Some(r) = begin(mut s, c, "sink", .All, 2) else { assert false; return }
+    let rows = complete(mut s, c, r, rank(r.input))
+    assert rows.ends_with("é…") && !rows.contains("hidden-tail") && !rows.contains("private.md")
+    assert preview_hit(s, c, 1).contains("hidden-tail")
+}

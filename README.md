@@ -22,7 +22,7 @@ Start with an empty session and enter one command per line.
 create 0 file local - contractor-42
 create 1 url web - https://supplier.invalid
 create 2 draft editor alice draft-7
-assign 3 0 home/kitchen
+create-tag 3 0 home/kitchen
 assign 4 1 home/kitchen
 assign 5 2 home/kitchen
 alias 6 home/kitchen kitchen
@@ -41,10 +41,11 @@ quit
   `app`. Use `-` for no account and a stable owner key for files. The same
   tuple returns the same session ID. Enter the number without the displayed
   `#`. Arguments are space-separated single tokens.
-- `assign REV ID TAG` creates missing tags. `remove REV ID TAG` removes one
+- `create-tag REV ID TAG` creates and attaches a new tag. `assign REV ID TAG`
+  requires an existing tag or alias. `remove REV ID TAG` removes one
   assignment. `alias REV TAG ALIAS` adds a spelling for an existing tag.
   `find PATH` resolves exact aliases and matches case-sensitive canonical
-  paths at slash boundaries. `get ID` lists one reference and its tags.
+  paths at slash boundaries. Use `get ID` to inspect the local binding.
 - `help` lists commands. EOF or `quit` discards the default memory-only session.
 - `rename REV TAG NAME` preserves the ID and old spelling. `merge REV TAG SURVIVOR`
   keeps the survivor's ID and combines assignments. Both accept aliases.
@@ -69,7 +70,9 @@ after reopening. The file contains **plaintext** reference metadata.
 Keep the directory private. Never copy a writer's file to another device
 or remove the lock sentinel while the store is in use.
 
-A second writer exits with code 3. Initialization refuses an existing file,
+Idle sessions leave the writer lock free. Each write reloads under the lock
+and checks its revision. On contention retry after reviewing current state.
+Initialization refuses an existing file,
 and opening refuses a missing or invalid file (code 4). On an uncertain
 save, reopen and check the revision before retrying. The current format is
 experimental, limited to 16 MiB and has no migration or backup recovery.
@@ -103,21 +106,26 @@ below and begin with an empty session.
 create 0 file local - note
 collection /absolute/path/to/notes
 allow 0 quote.md
-search - move the sink
-assign 1 0 home/kitchen
+search-all move the sink
+create-tag 1 0 home/kitchen
 search home move the sink
 show 1
 start home move the sink
 revoke
-finish 7
+finish 11
 find home
 ```
 
 Use the generation printed by `start` for `finish`. This simulates delayed
-delivery. `abort` cancels a search. `show` uses the displayed passage number.
+delivery. `search TAG QUERY` and `start TAG QUERY` always take a literal
+tag, including `-`. Only `search-all QUERY` and `start-all QUERY` search
+all allowed notes. `cancel` and `abort` discard pending edits, searches
+and passage previews and report which were present. Rows show at most
+160 bytes of each passage. Use `show NUMBER` to inspect full local evidence.
 Selecting a directory never scans it. Each `allow` binds one file reference
 and authorizes reading the named note. Use `revoke` before rebinding.
-Changes to a granted note invalidate the collection on the next check.
+Changing a note clears pending evidence and removes that grant on the next
+check. Allow it again explicitly. Losing the collection revokes all grants.
 Use only trusted disposable directories. See [source limits](DESIGN.md#source-and-handoff-rules).
 
 ## Try offline replication

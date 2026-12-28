@@ -45,7 +45,7 @@ test "changed note invalidates pending evidence and preview while preserving tag
         let session = Session {}
         let s = Search {}
         let _ = picker(mut s, mut session, "create 0 file local - a")
-        let _ = picker(mut s, mut session, "assign 1 0 home")
+        let _ = picker(mut s, mut session, "create-tag 1 0 home")
         let before = session.catalogue.clone()
         let _ = picker(mut s, mut session, "collection /notes")
         assert picker(mut s, mut session, "allow 0 a.md") == "allowed #0 · Current"
@@ -56,7 +56,7 @@ test "changed note invalidates pending evidence and preview while preserving tag
         assert s.previews.is_empty() && s.notes.is_empty()
         let _ = picker(mut s, mut session, "collection /notes")
         let _ = picker(mut s, mut session, "allow 0 a.md")
-        let _ = picker(mut s, mut session, "start - changed")
+        let _ = picker(mut s, mut session, "start-all changed")
         std.sys.write_text("/notes/a.md", "new version")?
         assert picker(mut s, mut session, "finish ${s.generation}").starts_with("stale source")
         assert session.catalogue == before

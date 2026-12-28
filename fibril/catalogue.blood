@@ -59,13 +59,14 @@ priv fn find_objects(c: Catalogue, query: str) -> Vec<u64> {
     ids
 }
 
-priv fn describe(c: Catalogue, i: u64) -> str {
+priv fn describe(c: Catalogue, i: u64, details: bool = false) -> str {
     let names: Vec<str> = []
     for t in c.objects[i].tags { names.push(c.tags[t].name.clone()) }
     let .Some(k) = c.objects[i].binding else {
         return "#$i ${c.objects[i].kind} (unbound) [${std.text.join(names, ", ")}]"
     }
-    "#$i ${k.kind} ${k.owner} ${k.account} ${k.key} [${std.text.join(names, ", ")}]"
+    let binding = if details { " ${k.owner} ${k.account} ${k.key}" } else { "" }
+    "#$i ${k.kind}$binding [${std.text.join(names, ", ")}]"
 }
 
 priv fn change_pair(mut obj: Object, tag: u64, add: bool) -> bool {
@@ -162,13 +163,20 @@ priv fn edit(mut c: Catalogue, args: Vec<str>) -> str {
             spell(mut c, t, name, op == "rename")
         }
     } else {
-        if op != "assign" && op != "remove" { return "error: unknown command" }
+        if op != "assign" && op != "remove" && op != "create-tag" { return "error: unknown command" }
         let .Some(i) = object_id(c, args[2]) else { return "error: unknown object" }
         let target: TagTarget = match resolve(c, name) {
-            .Some(slot) => .Existing(slot),
-            .None => .New(name.clone()),
+            .Some(slot) => {
+                if op == "create-tag" { return "error: name taken" }
+                .Existing(slot)
+            },
+            .None => {
+                if op == "remove" { return "unchanged" }
+                if op != "create-tag" { return "error: unknown tag; use create-tag" }
+                .New(name.clone())
+            },
         }
-        return if membership(mut c, i, target, op == "assign") { "ok" } else { "unchanged" }
+        return if membership(mut c, i, target, op != "remove") { "ok" } else { "unchanged" }
     }
     record(mut c, move change)
     "ok"

@@ -17,7 +17,7 @@ current revision before registering a saved draft.
 
 ```json
 {"version":1,"op":"capabilities"}
-{"version":1,"code":"ok","revision":0,"objects":[],"capabilities":["register","get","find","create_tag","assign","remove"]}
+{"version":1,"code":"ok","revision":0,"objects":[],"capabilities":["register","get","find","create_tag","assign","remove","resolve_tag"]}
 ```
 
 Use a persistent, unique, opaque profile token for `account`. Marrow can
@@ -55,6 +55,15 @@ Other request shapes, one per invocation, are
 {"version":1,"op":"assign","revision":3,"id":"31:1","tag":"31:2"}
 ```
 
+To recover a tag after removing its last assignment, resolve its exact
+canonical name or alias. Only this successful operation adds a `tag` field.
+An unknown name returns `unknown_tag`. Creation requires explicit user intent.
+
+```json
+{"version":1,"op":"resolve_tag","name":"home/kitchen"}
+{"version":1,"code":"ok","revision":3,"objects":[],"capabilities":[],"tag":{"id":"31:2","name":"home/kitchen"}}
+```
+
 `find` returns matching references across object kinds, including descendants
 at slash boundaries. Names are nonempty paths of up to 256 bytes with no
 empty components, ASCII whitespace or ASCII controls. Use returned tag IDs
@@ -72,7 +81,7 @@ for existing tags. An unchanged membership leaves the revision unchanged.
   review the current object and tag before submitting a fresh edit.
 - For `name_taken`, `retired_tag`, `unknown_tag` or `unknown_object`, refresh
   the selection. Never substitute a similarly named tag or a different draft.
-  For `busy`, retry later after the other session closes. For `store_error`,
+  For `busy`, retry after the active transaction finishes. For `store_error`,
   check the chosen store. Never reinitialize it automatically.
 - `invalid_request` includes unexpected, missing or duplicate fields.
   Errors have empty arrays. A zero revision on failure can mean no snapshot
@@ -88,7 +97,8 @@ This is the agreed desktop behavior, pending a keyboard-only trial.
 Marrow shows “Saved locally” before launch and keeps the invoking control,
 profile and saved ID. Fibril focuses the query and shows the current scope
 and selection. Arrow keys move the selection. Enter confirms only the
-displayed choice. Escape closes without writing a tag. A changed target or
+displayed choice. Space types normally. Preview is optional. Escape closes
+the innermost action without writing a tag. A changed target or
 revision requires fresh review.
 
 On return, restore the invoking control only if the user has not switched

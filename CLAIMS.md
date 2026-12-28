@@ -1,6 +1,6 @@
 # Fibril verification ledger
 
-Evidence recorded on the working tree based on `f70b198` with the accompanying
+Evidence recorded on the working tree based on `aaa679b` with the accompanying
 source and dependency lock. Re-run on the checked-out revision before relying
 on these results.
 
@@ -72,7 +72,12 @@ and action string. Strict replay checks reject 27 or 29 draws. See the [campaign
   Reopening a fresh writer after selected delivery preserves both `7:2`
   and `8:2`. Automatic fork detection and repair remain unsupported.
   Tag names can themselves disclose information. No live transport is enabled.
-- [Editor tests](fibril/editor_tests.blood) check scoped draft identity,
+- [Picker regressions](fibril/picker_tests.blood) exercise literal dash
+  scope, empty states, both cancellation commands, malformed searches,
+  UTF-8 excerpt bounds and isolated revocation with two approved notes.
+  These tests exercise commands, not graphical focus or keyboard delivery.
+- [Editor tests](fibril/editor_tests.blood) check exact alias lookup after
+  removing the last assignment, typo rejection, scoped draft identity,
   rejected input, retired tags and omission of local bindings after reopen.
   The [process drill](workflow/editor.blood) discards successful replies,
   retries registration and a committed edit, checks the stale response
@@ -82,7 +87,9 @@ and action string. Strict replay checks reject 27 or 29 draws. See the [campaign
   newline is submitted at EOF and a second process starts empty. This checks
   ordinary exit in memory-only mode.
 - [Recovery drill](workflow/recovery.blood) starts real processes in a
-  temporary directory. It refuses reinitialization and a competing writer,
+  temporary directory. It refuses reinitialization, allows API reads and
+  registration alongside an idle picker, rejects a stale second writer
+  and pending confirmation, checks busy under a real lock,
   kills a session after confirmed writes and a pending removal, reopens it,
   rejects a stale edit, reopens a renamed and merged tag through both
   previous names and checks that damaged data is left untouched.

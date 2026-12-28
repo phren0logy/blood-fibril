@@ -40,6 +40,21 @@ the visible selection with Enter. Switch windows during a third attempt
 and check that focus stays there. Record focus separately from CLI results.
 See the [editor interaction agreement](docs/editor-api.md#picker-interaction).
 
+**Review follow-up.** The CLI uses distinct unrestricted and tagged scopes.
+Both cancellation words discard pending work. A failed search invalidates
+old previews. A changed note loses its grant and invalidates pending results.
+Uncertain collection identity revokes all access. Default rows omit bindings
+and bound passage text to 160 UTF-8 bytes. New tags require explicit creation.
+The API resolves exact canonical names and aliases independently of usage.
+Marrow owns the next real caller test for unassigned tags and switching
+drafts before reconciling a lost reply.
+
+For the graphical picker, separate prefix suggestions from exact lookup.
+Keep one input and a removable scope filter. Group matches by stable ID and
+preserve selection by ID on refresh. Use safe local disambiguators and never
+ingest titles automatically. Keep labels out of the API and replay. Recheck
+source access before display and preview, outside the typing path.
+
 ## Tag identity review
 
 [Tag transitions](fibril/tags.blood) apply to both local commands and
@@ -60,13 +75,15 @@ not a user review of conflicting edits.
 
 ## Store design review
 
-The CLI holds the exclusive writer lock from before loading through exit.
+The CLI reloads an atomic snapshot for reads. Writers acquire the exclusive
+lock, reload, check the frozen revision and publish before releasing it.
+Idle input, source reads and normal output do not hold the writer lock.
 The catalogue owns transitions. [Storage](fibril/store.blood) writes one
 image containing Circulation's snapshot and the ordered list of object IDs
 and local bindings. Replay reconstructs assignments and tag identities.
 Persisting arrival order separately preserves local numbers even when
 remote prerequisites arrived late. The log count supplies the revision.
-Only the CLI can open a store. Search has no serialization path.
+The interactive CLI and editor API share the store. Search has no serialization path.
 
 The first-party `bsqlite` API supports prepared queries and transactions.
 The current single-writer CLI reads the whole log and replaces one value.
