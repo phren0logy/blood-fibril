@@ -1,7 +1,7 @@
 namespace fibril
 
 // Append-only tables keep IDs stable. References contain no source capabilities.
-@derive(Eq)
+@derive(Eq, std.Json)
 priv struct ExternalKey {
     kind: str
     owner: str

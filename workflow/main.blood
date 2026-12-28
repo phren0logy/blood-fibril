@@ -20,8 +20,9 @@ priv fn run(move args: Vec<str>, mode: str = "") needs { std.sys.Process, std.sy
 
 // Run the actual compiled executable twice. EOF submits the last line and
 // ending the process discards the catalogue.
-priv fn session(input: str) -> str needs { std.sys.Process } fails { std.sys.IoError } {
+priv fn session(input: str, dir: str = "") -> str needs { std.sys.Process } fails { std.sys.IoError } {
     let cmd = std.sys.command("./blood-fibril")
+    if !dir.is_empty() { cmd.args = ["--store", dir.clone()] }
     cmd.timeout_ns = 5000000000
     let child = std.sys.spawn_io(cmd, .{ own_group: false, reset_sigpipe: false, stdin: .Pipe, stdout: .Capture, stderr: .Capture })?
     child.write_all(std.bytes.of_str(input)) catch { std.sys.IoError { .. } => {
@@ -63,5 +64,10 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys
         return 1
     }
     std.sys.Stdio.eprintln("ok: CLI session isolation and EOF")
+    if !recovery()? {
+        std.sys.Stdio.eprintln("failed exclusive ownership or post-termination recovery")
+        return 1
+    }
+    std.sys.Stdio.eprintln("ok: exclusive writer, forced termination, reopen and stale edit rejection")
     0
 }

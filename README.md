@@ -45,7 +45,30 @@ quit
   assignment. `alias REV TAG ALIAS` adds a spelling for an existing tag.
   `find PATH` resolves exact aliases and matches case-sensitive canonical
   paths at slash boundaries. `get ID` lists one reference and its tags.
-- `help` lists commands. EOF or `quit` discards the entire session.
+- `help` lists commands. EOF or `quit` discards the default memory-only session.
+
+## Reopen a local catalogue
+
+Choose an existing private directory for disposable data. Use an absolute
+path with no symbolic links. After building, initialize once and open it
+with the second command each time.
+
+```sh
+./blood-fibril --init /absolute/path/to/disposable-directory
+./blood-fibril --store /absolute/path/to/disposable-directory
+```
+
+Each changed edit replaces `catalogue.fibril` before reporting success.
+Local handles, bindings, tags and the writer ID survive a restart. Pending
+edits, source grants, excerpts and previews do not. Select notes again
+after reopening. The file contains **plaintext** reference metadata.
+Keep the directory private. Never copy a writer's file to another device
+or remove the lock sentinel while the store is in use.
+
+A second writer exits with code 3. Initialization refuses an existing file,
+and opening refuses a missing or invalid file (code 4). On an uncertain
+save, reopen and check the revision before retrying. The current format is
+experimental, limited to 16 MiB and has no migration or backup recovery.
 
 ## Try scoped passage search
 
@@ -98,7 +121,7 @@ left: #0 file laptop - local-key [home/kitchen, private, quotes]
 right: #1 file (unbound) [home/kitchen, quotes]
 ```
 
-The demo never shares your session. There is no networking or persistence.
+The demo never shares or persists your session. There is no networking.
 See the [replay rules and assumptions](DESIGN.md#circulation-prototype).
 
 ## Verification
@@ -129,8 +152,7 @@ the default workflow and uses a disposable certificate directory.
 ## Roadmap
 
 The [design and implementation handoff](DESIGN.md) describes the next steps
-of testing durable catalogue
-persistence and a keyboard-accessible picker.
+of tag rename and merge, app integration and a keyboard-accessible picker.
 
 ## License
 

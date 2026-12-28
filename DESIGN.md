@@ -5,15 +5,16 @@
 The in-memory catalogue and offline Circulation prototype are complete.
 Run `blood run fibril.main` and enter `demo` for the first scenario below
 or `exchange` for a two-device round trip. Both use isolated fixtures.
-`history` shows operations from the current session. Exiting discards them.
+`history` shows operations from the open catalogue. Default sessions are
+ephemeral. Use [local storage](README.md#reopen-a-local-catalogue) to reopen one.
 
 - [Catalogue](fibril/catalogue.blood) owns identities, aliases, assignments
   and path matching. [CLI](fibril/main.blood) owns previews, confirmation,
   cancellation and standard I/O. Local handles are valid for one session.
 - [Exchange](fibril/exchange.blood) uses Circulation at `b86ec99` for
   explicitly selected batches and deterministic replay. Live transport,
-  persistence, rename and merge remain open.
-- [Verification](CLAIMS.md) covers five finite models, seeded VM
+  rename and merge remain open.
+- [Verification](CLAIMS.md) covers six finite models, seeded VM
   runs and two CLI processes. The extended Coag run sampled 512 histories.
   Oath 0.7.3 embeds Blood 0.0.25, so its revision proof leaves the 0.0.26
   build unproved. Blood also warns about loop vectorization in Clang 23.1.5.
@@ -22,7 +23,29 @@ or `exchange` for a two-device round trip. Both use isolated fixtures.
 **Scoped search uses the published Avidity library.** Run `kitchen` to
 exercise all four steps through the [lexical adapter](fibril/ranker.blood).
 The dependency is pinned to `d8de9ee6c07ebec362987d040ebb74fe31b2ff50`.
-The next checkpoint is opt-in local persistence and recovery with disposable stores.
+The next catalogue work is tag identity across rename and merge.
+
+## Store design review
+
+The CLI holds the exclusive writer lock from before loading through exit.
+The catalogue owns transitions. [Storage](fibril/store.blood) writes one
+image containing Circulation's snapshot and the ordered list of object IDs
+and local bindings. Replay reconstructs assignments and tag identities.
+Persisting arrival order separately preserves local numbers even when
+remote prerequisites arrived late. The log count supplies the revision.
+Only the CLI can open a store. Search has no serialization path.
+
+The first-party `bsqlite` API supports prepared queries and transactions.
+The current single-writer CLI reads the whole log and replaces one value.
+Use Blood's private-mode atomic file with stable flushes for this workload.
+Revisit database indexing if measurements justify partial reads. A format
+change replaces the disposable fixture. No legacy reader or migration.
+
+The digest detects accidental changes. It cannot establish authenticity.
+Malformed images and oversized files fail closed. Any write error ends
+the session. A failed directory flush can follow a successful rename.
+Reopen before retrying. This format assumes one trusted private directory
+and cooperating writers. External rollback or a copied writer can reuse IDs.
 
 ## Predecessor review
 
@@ -117,9 +140,8 @@ stays in the catalogue until explicitly removed. Native tags remain independent.
 
 ## Circulation prototype
 
-Each live CLI session samples a 64-bit writer ID from the OS. Uniqueness
-assumes distinct writers. Before supporting restarts, persist the writer,
-log and revision together and prevent writer reuse across copies. Each edit
+Each new catalogue samples a 64-bit writer ID from the OS. Uniqueness
+assumes distinct writers. Reopen the original file on the same device. Each edit
 gets a Fibril ID composed of writer and post-edit revision. Object and tag
 IDs use the operation that introduced them. CLI numbers remain local handles.
 Search sorts by the stable object ID string. Separate creations on different
@@ -228,8 +250,8 @@ already shared.
    account isolation, slash boundaries, stale edit rejection and cancellation.
 2. **Scoped search (implemented).** Keep the joint acceptance cases in
    the normal workflow when upgrading the Avidity dependency.
-3. **Persistence and app integration.** Evaluate Blood's `bsqlite` with
-   atomic edits, restart, interrupted writes and concurrent clients. Exercise
+3. **Persistence and app integration.** Local snapshot storage, restart
+   and exclusive ownership are implemented. Exercise
    rename and merge across restarts. Use [Heddly's process API](https://github.com/phren0logy/heddly/blob/cf0a18234c72e40829770033c46b265235dfc3d3/docs/app-integration.md)
    as a behavioral reference. Advertise only supported capabilities. Keep
    paths, URLs and snippets out of reference-only replies.
