@@ -10,12 +10,11 @@ ephemeral. Use [local storage](README.md#reopen-a-local-catalogue) to reopen one
 
 - [Catalogue](fibril/catalogue.blood) owns identities, aliases, assignments
   and path matching. [CLI](fibril/main.blood) owns previews, confirmation,
-  cancellation and standard I/O. Local handles are valid for one session.
+  cancellation and standard I/O. Handles are local to one catalogue.
 - [Exchange](fibril/exchange.blood) uses Circulation at `b86ec99` for
-  explicitly selected batches and deterministic replay. Live transport,
-  rename and merge remain open.
-- [Verification](CLAIMS.md) covers six finite models, seeded VM
-  runs and two CLI processes. The extended Coag run sampled 512 histories.
+  explicitly selected batches and deterministic replay. Live transport remains open.
+- [Verification](CLAIMS.md) covers seven finite models, seeded VM
+  runs and process recovery. The extended Coag run sampled 512 histories.
   Oath 0.7.3 embeds Blood 0.0.25, so its revision proof leaves the 0.0.26
   build unproved. Blood also warns about loop vectorization in Clang 23.1.5.
   Use Clang 23.1.8 or newer when available.
@@ -23,7 +22,25 @@ ephemeral. Use [local storage](README.md#reopen-a-local-catalogue) to reopen one
 **Scoped search uses the published Avidity library.** Run `kitchen` to
 exercise all four steps through the [lexical adapter](fibril/ranker.blood).
 The dependency is pinned to `d8de9ee6c07ebec362987d040ebb74fe31b2ff50`.
-The next catalogue work is tag identity across rename and merge.
+The next integration is a minimal metadata-only process interface for editors.
+
+## Tag identity review
+
+[Tag transitions](fibril/tags.blood) apply to both local commands and
+Circulation replay. Rename promotes a spelling while retaining the old one.
+Merge moves every source ID and alias directly onto the survivor and
+deduplicates memberships. Only internal slot numbers change. No subtree
+rewrite is implicit. The current store and operation document are
+`fibril-2` and `fibril.catalogue.v2`. Recreate disposable fixtures.
+
+Replay first collects the available tag definitions. It then processes
+changes in tick and writer order. A missing endpoint defers a merge until
+rebuild. After the first effective merge of a source, competing merges and
+renames through that retired ID cannot retitle or absorb its survivor.
+Assignments and removals still resolve through retired IDs. Each successful
+merge removes one live slot, so cycles terminate. Opposing merges retain
+the first survivor. This is a deterministic policy for trusted experiments,
+not a user review of conflicting edits.
 
 ## Store design review
 
@@ -65,7 +82,7 @@ or stale catalogue. Confirmation still checks the frozen catalogue revision.
 Keep the distinction between stable identity and derived names in
 [Heddly's catalogue](https://github.com/phren0logy/heddly/blob/cf0a182/src/store/catalogue.rs).
 Its [replication tests](https://github.com/phren0logy/heddly/blob/cf0a182/src/store/replication.rs)
-cover offline additions and competing merges. Fibril defers merge redirects
+cover offline additions and competing merges. Fibril uses direct redirects
 and replaces [full-history device sync](https://github.com/phren0logy/heddly/blob/cf0a182/docs/sync.md)
 with a reviewed operation list and an owned Circulation batch frozen together.
 Blood lets the ranker operate on values without filesystem capabilities and
@@ -250,9 +267,8 @@ already shared.
    account isolation, slash boundaries, stale edit rejection and cancellation.
 2. **Scoped search (implemented).** Keep the joint acceptance cases in
    the normal workflow when upgrading the Avidity dependency.
-3. **Persistence and app integration.** Local snapshot storage, restart
-   and exclusive ownership are implemented. Exercise
-   rename and merge across restarts. Use [Heddly's process API](https://github.com/phren0logy/heddly/blob/cf0a18234c72e40829770033c46b265235dfc3d3/docs/app-integration.md)
+3. **Persistence and app integration.** Local snapshot storage, restart,
+   exclusive ownership, rename and merge are implemented. Use [Heddly's process API](https://github.com/phren0logy/heddly/blob/cf0a18234c72e40829770033c46b265235dfc3d3/docs/app-integration.md)
    as a behavioral reference. Advertise only supported capabilities. Keep
    paths, URLs and snippets out of reference-only replies.
 4. **Picker.** Reuse the command layer in a keyboard-accessible Linux UI.

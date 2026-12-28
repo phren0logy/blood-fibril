@@ -1,6 +1,6 @@
 namespace fibril
 
-// Append-only tables keep IDs stable. References contain no source capabilities.
+// Object handles are append-only. Tag slots are internal to the current projection.
 @derive(Eq, std.Json)
 priv struct ExternalKey {
     kind: str
@@ -20,6 +20,7 @@ priv struct Object {
 @derive(Eq)
 priv struct Tag {
     ids: Vec<str>
+    retired: Vec<str> = []
     name: str
     aliases: Vec<str> = []
 }
@@ -113,14 +114,22 @@ priv fn edit(mut c: Catalogue, args: Vec<str>) -> str {
     if args.len() != 4 || !valid(args[3]) { return "error: expected target and tag path" }
     let name = args[3]
     let change = Operation { id: next_id(c), verb: op.clone() }
-    if op == "alias" {
+    if op == "alias" || op == "rename" || op == "merge" {
         let .Some(t) = resolve(c, args[2]) else { return "error: unknown tag" }
-        if resolve(c, name) is .Some(other) {
-            return if t == other { "unchanged" } else { "error: name collision" }
-        }
         change.tag = c.tags[t].ids[0].clone()
-        change.name = name.clone()
-        c.tags[t].aliases.push(name.clone())
+        if op == "merge" {
+            let .Some(target) = resolve(c, name) else { return "error: unknown survivor" }
+            if t == target { return "unchanged" }
+            change.survivor = c.tags[target].ids[0].clone()
+            merge_tags(mut c, t, target)
+        } else {
+            if resolve(c, name) is .Some(other) {
+                if t != other { return "error: name collision" }
+                if op == "alias" || c.tags[t].name == name { return "unchanged" }
+            }
+            change.name = name.clone()
+            spell(mut c, t, name, op == "rename")
+        }
     } else {
         if op != "assign" && op != "remove" { return "error: unknown command" }
         let .Some(i) = object_id(c, args[2]) else { return "error: unknown object" }

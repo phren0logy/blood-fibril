@@ -38,6 +38,12 @@ priv fn recovery() -> bool needs { std.sys.Fs, std.sys.Env, std.sys.Process } fa
     if !answer.ends_with("rev 2\nerror: no pending edit\nrev 2\nerror: stale revision\nrev 2\n#0 file local - saved [home]\nrev 2\n") {
         return false
     }
+    let changed = session("rename 2 home house\nassign 3 0 dwelling\npreview merge 4 house dwelling\nconfirm\nquit\n", dir)?
+    if !changed.ends_with("ok\nrev 5\n") { return false }
+    let again = session("find home\nfind house\nquit\n", dir)?
+    if !again.ends_with("rev 5\n#0 file local - saved [dwelling]\nrev 5\n#0 file local - saved [dwelling]\nrev 5\n") {
+        return false
+    }
     let path = std.path.join(dir, "catalogue.fibril")
     std.sys.write_text(path, "damaged")?
     if status("--store", dir)? != .Code(4) { return false }

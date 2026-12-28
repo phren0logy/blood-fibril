@@ -1,6 +1,6 @@
 namespace fibril
 
-priv const DOCUMENT: str = "fibril.catalogue.v1"
+priv const DOCUMENT: str = "fibril.catalogue.v2"
 
 priv struct Journal {
     replica: circulation.Replica
@@ -18,6 +18,7 @@ priv struct Operation {
     kind: str = ""
     object: str = ""
     tag: str = ""
+    survivor: str = ""
     name: str = ""
 }
 
@@ -48,11 +49,17 @@ priv fn valid_id(id: str) -> bool {
 
 priv fn well_formed(op: Operation) -> bool {
     if !valid_id(op.id) { return false }
+    if op.verb == "merge" {
+        return op.kind.is_empty() && op.object.is_empty() && op.name.is_empty() &&
+            valid_id(op.tag) && valid_id(op.survivor) && op.tag != op.survivor &&
+            op.id != op.tag && op.id != op.survivor
+    }
+    if !op.survivor.is_empty() { return false }
     if op.verb == "create" {
         return known_kind(op.kind) && op.object.is_empty() && op.tag.is_empty() && op.name.is_empty()
     }
     if !op.kind.is_empty() || !valid_id(op.tag) { return false }
-    if op.verb == "alias" {
+    if op.verb == "alias" || op.verb == "rename" {
         return op.object.is_empty() && op.tag != op.id && valid(op.name)
     }
     if !valid_id(op.object) || op.object == op.id || op.object == op.tag { return false }
@@ -108,7 +115,7 @@ priv fn by_id(c: Catalogue, id: str) -> Option<u64> {
 
 priv fn tag_id(c: Catalogue, id: str) -> Option<u64> {
     for t in 0..c.tags.len() {
-        if c.tags[t].ids.contains(id) { return .Some(t) }
+        if c.tags[t].ids.contains(id) || c.tags[t].retired.contains(id) { return .Some(t) }
     }
     .None
 }
@@ -134,8 +141,14 @@ priv fn replay(mut c: Catalogue, ops: Vec<Operation>) {
     for op in ops {
         if op.verb == "create" { continue }
         let .Some(t) = tag_id(c, op.tag) else { continue }
-        if op.verb == "alias" {
-            if resolve(c, op.name).is_none() { c.tags[t].aliases.push(op.name.clone()) }
+        if op.verb == "merge" {
+            if c.tags[t].retired.contains(op.tag) { continue }
+            if tag_id(c, op.survivor) is .Some(target) {
+                if t != target { merge_tags(mut c, t, target) }
+            }
+        } else if op.verb == "alias" || op.verb == "rename" {
+            if c.tags[t].retired.contains(op.tag) { continue }
+            spell(mut c, t, op.name, op.verb == "rename")
         } else if by_id(c, op.object) is .Some(i) {
             let _ = change_pair(mut c.objects[i], t, op.verb == "assign")
         }

@@ -23,14 +23,14 @@ priv fn encode_store(c: Catalogue) -> str {
     }
     let body = std.json.encode(Image { journal: c.journal.replica.snapshot(), handles: move handles })
     let digest = std.enc.hex_32(std.crypto.sha256(std.bytes.of_str(body)))
-    "fibril-1 $digest\n$body"
+    "fibril-2 $digest\n$body"
 }
 
 priv fn decode_store(raw: str) -> Option<Catalogue> {
     let split = raw.find("\n") ?? { return .None }
     let body = raw[split+1..].clone()
     let digest = std.enc.hex_32(std.crypto.sha256(std.bytes.of_str(body)))
-    if raw[..split] != "fibril-1 $digest" { return .None }
+    if raw[..split] != "fibril-2 $digest" { return .None }
     let image = std.json.decode<Image>(body) ?? { return .None }
     let replica = circulation.Replica.restore(image.journal) ?? { return .None }
     let count = replica.entry_count()

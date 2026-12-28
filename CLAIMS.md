@@ -1,6 +1,6 @@
 # Fibril verification ledger
 
-Evidence recorded on the working tree based on `4fc8a51` with the accompanying
+Evidence recorded on the working tree based on `792f297` with the accompanying
 source and dependency lock. Re-run on the checked-out revision before relying
 on these results.
 
@@ -19,6 +19,7 @@ even when different histories reach equivalent catalogues.
 
 | Invariant and executable evidence | Domain and assumptions | States / edges |
 | --- | --- | --- |
+| [Merge orders](fibril/tags_tests.blood) resolve all three IDs to the expected live names and survivors without duplicate membership, including after restart. | Three base tags, two objects, simultaneous A→B, B→C, C→A and one assignment through A. All ordered subsets compared with a hand-written outcome table. | 65 / 64 |
 | [Store codec](fibril/store_tests.blood) preserves membership, writer, object identity and revision. | One reference and tag, all sequences of up to four adds, removals and in-memory encode/decode restarts. No host I/O in this model. | 121 / 120 |
 | [Catalogue edits](fibril/catalogue_tests.blood) preserve unique membership. Only changed assignments advance the revision and log length. Repeated, stale and cancelled edits preserve state. | One created object, two tags, all sequences of zero through four actions. Actions are add or remove either tag, a stale assignment and a cancelled preview. Two independent flags and a counter specify expected results. | 1,555 / 1,554 |
 | [Selected delivery](fibril/exchange_tests.blood) exposes a match exactly when its create and assignment have arrived without the removal. An alias also needs its declaration. Immediate retries preserve the whole catalogue. | One writer, one receiver, one create, assignment, alias and removal. All ordered subsets, including 24 complete orders. Each selected entry travels alone and is immediately retried. | 65 / 64 |
@@ -74,7 +75,8 @@ and action string. Strict replay checks reject 27 or 29 draws. See the [campaign
 - [Recovery drill](workflow/recovery.blood) starts real processes in a
   temporary directory. It refuses reinitialization and a competing writer,
   kills a session after confirmed writes and a pending removal, reopens it,
-  rejects a stale edit and checks that damaged data is left untouched.
+  rejects a stale edit, reopens a renamed and merged tag through both
+  previous names and checks that damaged data is left untouched.
   [Store tests](fibril/store_tests.blood) inject pre-rename and post-rename
   faults, check local numbering with late prerequisites, and demonstrate
   that pending edits and granted passages are absent after restart.

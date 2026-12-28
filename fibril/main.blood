@@ -13,7 +13,7 @@ test "parent tags include descendants at a slash boundary" {
     assert !matches("home", "")
 }
 
-priv const HELP: str = "create REV file|url|draft|app NAMESPACE ACCOUNT KEY\nassign REV ID TAG | remove REV ID TAG | alias REV TAG ALIAS\nget ID | find PATH | demo | kitchen | help | quit\npreview EDIT | confirm | cancel\ncollection ABSOLUTE_DIR | allow ID RELATIVE.md | revoke\nsearch TAG|- QUERY | start TAG|- QUERY | finish GENERATION | abort | show NUMBER"
+priv const HELP: str = "create REV file|url|draft|app NAMESPACE ACCOUNT KEY\nassign REV ID TAG | remove REV ID TAG | alias REV TAG ALIAS\nrename REV TAG NAME | merge REV TAG SURVIVOR\nget ID | find PATH | demo | kitchen | help | quit\npreview EDIT | confirm | cancel\ncollection ABSOLUTE_DIR | allow ID RELATIVE.md | revoke\nsearch TAG|- QUERY | start TAG|- QUERY | finish GENERATION | abort | show NUMBER"
 
 priv fn command(mut c: Catalogue, line: str) -> str {
     let args = line.trim().split(" ").filter { word => !word.is_empty() }

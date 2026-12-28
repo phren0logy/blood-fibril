@@ -46,6 +46,10 @@ quit
   `find PATH` resolves exact aliases and matches case-sensitive canonical
   paths at slash boundaries. `get ID` lists one reference and its tags.
 - `help` lists commands. EOF or `quit` discards the default memory-only session.
+- `rename REV TAG NAME` preserves the ID and old spelling. `merge REV TAG SURVIVOR`
+  keeps the survivor's ID and combines assignments. Both accept aliases.
+  Child paths stay unchanged. Use `preview merge 7 kitchen home` followed
+  by `confirm` or `cancel` when reviewing an edit. Both tags must exist.
 
 ## Reopen a local catalogue
 
@@ -69,6 +73,8 @@ A second writer exits with code 3. Initialization refuses an existing file,
 and opening refuses a missing or invalid file (code 4). On an uncertain
 save, reopen and check the revision before retrying. The current format is
 experimental, limited to 16 MiB and has no migration or backup recovery.
+The rename and merge checkpoint uses `fibril-2`. Initialize a fresh,
+disposable directory for it. Older images are refused and left intact.
 
 ## Try scoped passage search
 
@@ -152,7 +158,7 @@ the default workflow and uses a disposable certificate directory.
 ## Roadmap
 
 The [design and implementation handoff](DESIGN.md) describes the next steps
-of tag rename and merge, app integration and a keyboard-accessible picker.
+of app integration and a keyboard-accessible picker.
 
 ## License
 
