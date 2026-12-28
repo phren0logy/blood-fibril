@@ -1,0 +1,57 @@
+namespace workflow
+
+// Only the verified, unpublished v1 files enter this disposable build.
+// Never execute an arbitrary workspace supplied as the snapshot path.
+priv struct SnapshotDirs { source: str, dest: str }
+
+priv fn snapshot_file(paths: SnapshotDirs, name: str, digest: str) -> bool
+    needs { std.sys.Fs } fails { std.sys.IoError } {
+    let bytes = std.sys.Fs.read_regular_bounded_nofollow(std.path.join(paths.source, name), 1048576)?
+    if std.enc.hex_32(std.crypto.sha256(bytes.view_of())) != digest { return false }
+    std.sys.Fs.write(std.path.join(paths.dest, name), std.bytes.Bytes.into_vec(move bytes))?
+    true
+}
+
+priv fn joint(dir: str) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio }
+    fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+    let temp = std.r#test.TempDir.with_prefix("fibril-joint")?
+    defer std.r#test.TempDir.close_quiet(move temp)
+    let root = temp.path().clone()
+    let dest = "$root/avidity"
+    std.sys.Fs.make_dir_all(dest)?
+    let paths = SnapshotDirs { source: dir.clone(), dest: dest.clone() }
+    if !snapshot_file(paths, "package.blood", "27cdd9e73f83473b822331da396d0724ff79a1e76c1896a8d3d09d65b5c54ef1")? ||
+        !snapshot_file(paths, "lib.blood", "bef594085b3a0c4483849ac0932a463057e996d9d8e5ae258481dc3a0f6096f4")? ||
+        !snapshot_file(paths, "lexical_tests.blood", "07914747cb6d88ff8d286e0b83a19ccaa2acc5b1d25a72c796ef0169beb24626")? {
+        std.sys.Stdio.eprintln("Avidity snapshot differs from the verified lexical v1 handoff")
+        return 1
+    }
+    for pkg in ["fibril", "workflow"] {
+        std.sys.Fs.make_dir_all("$root/$pkg")?
+        for entry in std.sys.Fs.list(pkg)? {
+            if entry.kind == .File && entry.name.ends_with(".blood") {
+                let path = "$pkg/${entry.name}"
+                let _ = std.sys.Fs.copy_file(path, "$root/$path")?
+            }
+        }
+    }
+    let workspace = std.sys.Fs.read_text("workspace.blood")?
+    let package_text = std.sys.Fs.read_text("fibril/package.blood")?
+    let members = workspace.replace("\"workflow\"]", "\"workflow\", \"avidity\"]")
+    let deps = package_text.replace("\n    deps: [", "\n    deps: [Dep { name: \"avidity\" }, ")
+    if workspace == members || package_text == deps { return 1 }
+    std.sys.write_text("$root/workspace.blood", members)?
+    std.sys.write_text("$root/fibril/package.blood", deps)?
+    let _ = std.sys.Fs.copy_file("package.lock", "$root/package.lock")?
+    let _ = std.sys.Fs.copy_file("integration/avidity.blood", "$root/fibril/ranker.blood")?
+    let cmd = std.sys.command("blood")
+    cmd.args = ["run", "workflow.main", "--", "verify"]
+    cmd.cwd = root.clone()
+    cmd.stdout = .Inherit
+    cmd.stderr = .Inherit
+    let _ = std.sys.Process.run(cmd)?
+    std.sys.Fs.make_dir_all(".blood")?
+    let _ = std.sys.Fs.copy_file("$root/blood-fibril", ".blood/fibril-avidity")?
+    std.sys.Stdio.eprintln("Verified joint build: .blood/fibril-avidity")
+    0
+}

@@ -1,0 +1,64 @@
+namespace fibril
+
+test "duplicate headings preserve original UTF-8 byte offsets including CRLF" {
+    let note = markdown("x", "a.md", "# Sink\r\né\r\n# Sink\r\n  tile  \r\n")
+    assert note.sections.len() == 2
+    assert note.sections[0] == Section { heading: "Sink", start: 8, end: 10, text: "é" }
+    assert note.sections[1] == Section { heading: "Sink", start: 22, end: 26, text: "tile" }
+    assert markdown("x", "a.md", "abc").digest == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+}
+
+test "unmarked proposals conflicts drafts and malformed metadata never supply evidence" {
+    assert markdown("x", "Proposals/a.md", "sink").lifecycle == "Review"
+    assert markdown("x", "a (conflict copy).md", "sink").lifecycle == "Review"
+    assert markdown("x", "a.md", "---\nstatus: superseded\n---\nsink").lifecycle == "Superseded"
+    assert markdown("x", "Proposals/a.md", "---\nstatus: approved\n---\nsink").sections.len() == 1
+    for raw in ["---\nstatus: draft\n---\nsink", "---\nstatus: current\nsink", "---\n???\n---\nsink"] {
+        let n = markdown("x", "a.md", raw)
+        assert n.lifecycle == "Review" && n.sections.is_empty()
+    }
+}
+
+test "an explicit collection refuses traversal private trees and symbolic links" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.with_prefix("fibril-markdown")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = std.path.join(tmp.path(), "notes")
+        std.sys.Fs.make_dir_all("$root/Private")?
+        std.sys.Fs.make_dir_all("$root/sub")?
+        std.sys.write_text("$root/sub/ok.md", "tile")?
+        std.sys.write_text("$root/Private/hide.md", "secret")?
+        std.sys.write_text("${tmp.path()}/outside.md", "secret")?
+        std.sys.Fs.symlink(tmp.path(), "$root/escape")?
+        std.sys.Fs.symlink("${tmp.path()}/outside.md", "$root/link.md")?
+        assert read_note(root, "a", "sub/ok.md").is_some()
+        for path in ["../outside.md", "Private/hide.md", "escape/outside.md", "link.md", "/outside.md", ".hidden/a.md"] {
+            assert read_note(root, "a", path).is_none()
+        }
+    }
+}
+
+test "changed note invalidates pending evidence and preview while preserving tags" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/notes")?
+        std.sys.write_text("/notes/a.md", "sink")?
+        let session = Session {}
+        let s = Search {}
+        let _ = picker(mut s, mut session, "create 0 file local - a")
+        let _ = picker(mut s, mut session, "assign 1 0 home")
+        let before = session.catalogue.clone()
+        let _ = picker(mut s, mut session, "collection /notes")
+        assert picker(mut s, mut session, "allow 0 a.md") == "allowed #0 · Current"
+        assert picker(mut s, mut session, "search home sink").contains("Passages 1")
+        assert picker(mut s, mut session, "show 1").contains("sink")
+        std.sys.write_text("/notes/a.md", "changed")?
+        assert picker(mut s, mut session, "show 1").starts_with("stale source")
+        assert s.previews.is_empty() && s.notes.is_empty()
+        let _ = picker(mut s, mut session, "collection /notes")
+        let _ = picker(mut s, mut session, "allow 0 a.md")
+        let _ = picker(mut s, mut session, "start - changed")
+        std.sys.write_text("/notes/a.md", "new version")?
+        assert picker(mut s, mut session, "finish ${s.generation}").starts_with("stale source")
+        assert session.catalogue == before
+    }
+}

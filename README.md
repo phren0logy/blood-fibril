@@ -13,8 +13,8 @@ planned integrations. Fibril already uses Circulation in its offline demo.
 From the workspace root with Blood 0.0.26 and Clang, run `blood run fibril.main`.
 Type `demo` to search an isolated fixture for `home`. The unavailable PDF,
 supplier URL and saved draft appear once each. The app object tagged
-`homework` stays out. The executable uses standard I/O and OS randomness
-for the session writer ID.
+`homework` stays out. The executable uses standard I/O, OS randomness
+for the session writer ID and filesystem access for explicitly selected notes.
 
 Start with an empty session and enter one command per line.
 
@@ -47,6 +47,53 @@ quit
   paths at slash boundaries. `get ID` lists one reference and its tags.
 - `help` lists commands. EOF or `quit` discards the entire session.
 
+## Try scoped passage search
+
+Type `kitchen` for the complete four-step trial in a disposable memory
+filesystem. The contractor note first matches without a tag. The kitchen
+filter excludes it until assignment. Revoking access discards a delayed
+reply and closes the preview. All four references remain tagged.
+
+The standalone build uses a [scripted ranker](fibril/ranker.blood) for
+known fixtures. It reports an unavailable ranker for unsupported inputs.
+For actual lexical search, use the verified Avidity snapshot package
+directory with the same compiler. From the workspace root run
+
+```sh
+blood run workflow.main -- joint ../blood-avidity/.blood/lexical-v1/avidity
+.blood/fibril-avidity
+```
+
+The joint workflow checks three file hashes, builds and tests in a temporary
+workspace and keeps only the verified binary. The snapshot is unpublished.
+The default workspace has no local Avidity dependency.
+
+For a manual trial, use an invented UTF-8 file `quote.md` in a disposable
+directory. Give it a heading `# Kitchen` and the next line
+`The contractor pays to move the sink.` Substitute the absolute directory
+below and begin with an empty session.
+
+```text
+create 0 file local - note
+collection /absolute/path/to/notes
+allow 0 quote.md
+search - move the sink
+assign 1 0 home/kitchen
+search home move the sink
+show 1
+start home move the sink
+revoke
+finish 7
+find home
+```
+
+Use the generation printed by `start` for `finish`. This simulates delayed
+delivery. `abort` cancels a search. `show` uses the displayed passage number.
+Selecting a directory never scans it. Each `allow` binds one file reference
+and authorizes reading the named note. Use `revoke` before rebinding.
+Changes to a granted note invalidate the collection on the next check.
+Use only trusted disposable directories. See [source limits](DESIGN.md#source-and-handoff-rules).
+
 ## Try offline replication
 
 Type `history` to inspect the current session's operations. Type `exchange`
@@ -76,13 +123,13 @@ bounds, assumptions, sampled results and remaining gaps.
 | `blood run workflow.main -- replay TOKEN` | Strict serial replay of a Coag token from this suite |
 | `blood run workflow.main -- oath` | Separate revision contract proof, certificate replay and a deliberately inverted comparison |
 
-The extended campaign stores disposable data in `.coag/fibril-history-v1/`.
+The extended campaign stores disposable data in `.coag/fibril-history-v2/`.
 Keep the seed, token, failure identity, action string, source revision,
 compiler and lock together. Replay before minimizing. Add a named regression
 using the shortest reproducer and independent expected results. Use a new
 suite name and corpus after changing the model or action encoding.
 For a passing replay example, run
-`blood run workflow.main -- replay bt1_17_fibril-history-v1_42_z16`.
+`blood run workflow.main -- replay bt1_17_fibril-history-v2_42_z28`.
 
 The optional Oath command requires [Blood Oath](https://github.com/komplexkonjugat/blood-oath)
 on PATH. Version 0.7.3 embeds Blood 0.0.25. Its result leaves the pinned
@@ -92,7 +139,7 @@ the default workflow and uses a disposable certificate directory.
 ## Roadmap
 
 The [design and implementation handoff](DESIGN.md) describes the next steps
-of scoped passage search with a scripted ranker, Avidity integration,
+of pinning a published Avidity revision, testing durable catalogue
 persistence and a keyboard-accessible picker.
 
 ## License

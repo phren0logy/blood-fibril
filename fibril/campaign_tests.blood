@@ -1,6 +1,6 @@
 namespace fibril
 
-priv const SUITE: str = "fibril-history-v1"
+priv const SUITE: str = "fibril-history-v2"
 
 // Project-owned action alphabet. Coverage counts adjacent command kinds,
 // including a separate start slot. It does not measure code coverage.
@@ -18,6 +18,19 @@ priv fn trial(mut tape: std.Tape, broken: bool) -> coag.campaign.Coverage {
     if !history_matches(path, broken) {
         return coag.campaign.Coverage.fail(
             verify.FailureId.in_suite(SUITE, "catalogue", .Custom("membership or revision")), path)
+    }
+    let events: Vec<str> = ["d", "r", "m", "s", "c"]
+    let schedule = ""
+    previous = 5
+    for _ in 0..12 {
+        let next = tape.pick(5)
+        schedule.push(events[next])
+        edges.push(coag.corpus.EdgeBucket { slot: (42 + 5 * previous + next).to_u32(), bucket: 1 })
+        previous = next
+    }
+    if !scope_matches(schedule) {
+        return coag.campaign.Coverage.fail(
+            verify.FailureId.in_suite(SUITE, "scope", .Custom("late evidence or invalid scope")), schedule)
     }
     coag.campaign.Coverage.hit(move edges)
 }
@@ -104,11 +117,11 @@ test "Coag catalogue histories" {
 
 test "strict campaign replay rejects a missing or surplus command" {
     let opts = options(".", 1)
-    let exact = coag.campaign.replay<Edits>(opts, "bt1_17_fibril-history-v1_42_z16")
+    let exact = coag.campaign.replay<Edits>(opts, "bt1_17_fibril-history-v2_42_z28")
     assert exact.stats.drifts == 0
     assert exact.proof is .Sampled { accepted: 1, rejected: 0, .. }
-    for count in [15u64, 17u64] {
-        let replay = coag.campaign.replay<Edits>(opts, "bt1_17_fibril-history-v1_42_z$count")
+    for count in [27u64, 29u64] {
+        let replay = coag.campaign.replay<Edits>(opts, "bt1_17_fibril-history-v2_42_z$count")
         assert replay.stats.drifts == 1
         assert replay.proof is .Unknown { reason: .DriftedReplay, .. }
     }

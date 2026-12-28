@@ -13,18 +13,43 @@ or `exchange` for a two-device round trip. Both use isolated fixtures.
 - [Exchange](fibril/exchange.blood) uses Circulation at `b86ec99` for
   explicitly selected batches and deterministic replay. Live transport,
   persistence, rename and merge remain open.
-- [Verification](CLAIMS.md) covers 20 tests, three finite models, seeded VM
+- [Verification](CLAIMS.md) covers five finite models, seeded VM
   runs and two CLI processes. The extended Coag run sampled 512 histories.
   Oath 0.7.3 embeds Blood 0.0.25, so its revision proof leaves the 0.0.26
   build unproved. Blood also warns about loop vectorization in Clang 23.1.5.
   Use Clang 23.1.8 or newer when available.
 
-**Next milestone — scoped search.** Start with the scripted ranker and
-invented passages. Record which IDs reach the ranker and implement the
-[shared acceptance examples](#shared-acceptance-examples). Complete steps
-2–4 below, including revocation while a request is pending. Keep the
-catalogue usable on ranking failure. Defer filesystem access until the
-in-memory permission checks pass. Avidity can be integrated independently.
+**Scoped search is ready for a published dependency.** Run `kitchen` to
+exercise all four steps with scripted hits. The [joint workflow](workflow/joint.blood)
+also runs them against Avidity's verified lexical v1 snapshot. Once the tested
+API is reachable in Git, pin that revision and the `avidity/` package, verify
+frozen fetch in a fresh checkout and repeat the joint tests. Retain the
+scripted failure cases. Keep live libraries disconnected.
+
+## Predecessor review
+
+Heddly is the direct predecessor. At revision
+[cf0a182](https://github.com/phren0logy/heddly/tree/cf0a18234c72e40829770033c46b265235dfc3d3),
+its [product](https://github.com/phren0logy/heddly/blob/cf0a182/docs/product.md),
+[process API](https://github.com/phren0logy/heddly/blob/cf0a182/docs/app-integration.md)
+and [guarded edit test](https://github.com/phren0logy/heddly/blob/cf0a182/tests/api.rs)
+establish a useful rule. A failed suggestion cannot repeat a save, retarget
+an edit or silently accept a stale name. Dashtext is the host integration.
+Its [actions](https://github.com/phren0logy/heddly/tree/cf0a182/integrations/dashtext)
+pass a saved UUID, and the [metadata reader and tests](https://github.com/phren0logy/heddly/blob/cf0a182/src/dashtext.rs)
+preserve the editor's identity and native tags. Keep that separation.
+Fibril now returns current handles and kinds on a filtered ranking fault
+or stale catalogue. Confirmation still checks the frozen catalogue revision.
+
+Keep the distinction between stable identity and derived names in
+[Heddly's catalogue](https://github.com/phren0logy/heddly/blob/cf0a182/src/store/catalogue.rs).
+Its [replication tests](https://github.com/phren0logy/heddly/blob/cf0a182/src/store/replication.rs)
+cover offline additions and competing merges. Fibril defers merge redirects
+and replaces [full-history device sync](https://github.com/phren0logy/heddly/blob/cf0a182/docs/sync.md)
+with a reviewed operation list and an owned Circulation batch frozen together.
+Blood lets the ranker operate on values without filesystem capabilities and
+lets the finite models exercise replay and the permission checks directly.
+Circulation and Avidity are collaborators, not predecessor applications.
 
 ## Product goal
 
@@ -166,6 +191,22 @@ embeddings until measured against lexical search on fixed questions.
 
 ## Source and handoff rules
 
+The current [reader](fibril/markdown.blood) accepts explicitly allowed
+relative `.md` files up to 1 MiB under one absolute collection root. It
+rejects dot segments, hidden and Private subtrees, symlinks and known
+multiple hard links. It checks parent directories, the opened descriptor
+and the original bytes on refresh. Parent checks are path-based. Do not
+use directories subject to hostile concurrent replacements. The root and
+grant generation identify the session-local collection.
+
+Each nonblank body line is a passage under the most recent ATX heading.
+This is a small Markdown subset. Recognized front matter consists of
+three lines with a single status between `---` delimiters. Current and
+approved notes are eligible. Superseded notes stay separate. Other marked
+notes, conflict filenames and unmarked proposals stay in Review. A changed
+source requires a new grant. The CLI displays local excerpts only. Gather
+and external disclosure remain future work.
+
 Begin with one explicitly selected Markdown collection. Exclude private
 subtrees and refuse links escaping the selected root. Retain collection ID,
 relative path, SHA-256 of the original bytes and a precise byte range for each
@@ -190,10 +231,8 @@ already shared.
 1. **In-memory catalogue (implemented).** Step 1 runs with no external
    state. Preserve the four reference kinds, duplicate handling, aliases,
    account isolation, slash boundaries, stale edit rejection and cancellation.
-2. **Scoped search.** Add the scripted ranker and remaining session steps,
-   then a disposable Markdown collection. Test duplicate headings, excluded
-   paths, changed files and a proposal missing its marker. Integrate Avidity
-   when ready. Catalogue work can continue independently.
+2. **Scoped search (implemented with a disposable joint build).** Keep
+   the snapshot and standalone cases green through dependency publication.
 3. **Persistence and app integration.** Evaluate Blood's `bsqlite` with
    atomic edits, restart, interrupted writes and concurrent clients. Exercise
    rename and merge across restarts. Use [Heddly's process API](https://github.com/phren0logy/heddly/blob/cf0a18234c72e40829770033c46b265235dfc3d3/docs/app-integration.md)

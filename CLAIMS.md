@@ -1,6 +1,6 @@
 # Fibril verification ledger
 
-Evidence recorded on the working tree based on `4961d81` with the accompanying
+Evidence recorded on the working tree based on `d6b0216` with the accompanying
 source and dependency lock. Re-run on the checked-out revision before relying
 on these results.
 
@@ -22,6 +22,8 @@ even when different histories reach equivalent catalogues.
 | [Catalogue edits](fibril/catalogue_tests.blood) preserve unique membership. Only changed assignments advance the revision and log length. Repeated, stale and cancelled edits preserve state. | One created object, two tags, all sequences of zero through four actions. Actions are add or remove either tag, a stale assignment and a cancelled preview. Two independent flags and a counter specify expected results. | 1,555 / 1,554 |
 | [Selected delivery](fibril/exchange_tests.blood) exposes a match exactly when its create and assignment have arrived without the removal. An alias also needs its declaration. Immediate retries preserve the whole catalogue. | One writer, one receiver, one create, assignment, alias and removal. All ordered subsets, including 24 complete orders. Each selected entry travels alone and is immediately retried. | 65 / 64 |
 | [Concurrent delivery](fibril/exchange_tests.blood) produces the expected canonical and alias membership and revision for each delivered subset. | Two writers share a fixed create and assignment. Writer 10 adds an alias then removes. Writer 20 removes then reassigns. A third replica receives every ordered subset. The higher writer wins a tick tie. | 65 / 64 |
+| [Delayed evidence](fibril/scope_tests.blood) can display and preview only after a history consisting entirely of retries. Fresh scope requires both grant and membership. | One pending tagged request, a fixed peer removal and all histories of up to three retries, removals, revocations, cancellations or superseding searches. | 156 / 155 |
+| [Tag edits cannot grant access](fibril/scope_tests.blood). No text or location enters an unrestricted, canonical or alias request. | Two initial states (never granted and revoked), up to three assignments, removals or aliases on a fixed catalogue. | 80 / 78 |
 
 These claims assume distinct, honest writers, valid immutable operations and
 an in-memory catalogue. They do not cover arbitrary schedules, malformed
@@ -36,16 +38,31 @@ history. The verification workflow explicitly runs VM seeds 42 through 49
 in addition to the normal test suite. Reproduce a case with
 `blood test -k "seeded catalogue histories" --engine vm --seed 42`.
 
-[Coag](fibril/campaign_tests.blood) uses suite `fibril-history-v1`, seed 42,
-one worker and 16 commands per history. Each normal verification runs 16
+[Coag](fibril/campaign_tests.blood) uses suite `fibril-history-v2`, seed 42,
+one worker, 16 commands and 12 scope events per trial. Each normal verification runs 16
 disposable trials. The extended campaign ran 512 accepted trials with zero
-drift on Blood 0.0.26. It reached all 42 defined slots (six starting actions
-and 36 adjacent action pairs). This measures choices in generated input.
+drift on Blood 0.0.26. It reached all 72 defined slots (42 catalogue and
+30 scope starts and adjacent pairs). This measures choices in generated input.
 It says nothing about instruction coverage or longer-history exhaustiveness.
 A separate injected removal defect must replay with the same failure ID
-and action string. Strict replay checks reject 15 or 17 draws. See the [campaign instructions](README.md#verification).
+and action string. Strict replay checks reject 27 or 29 draws. See the [campaign instructions](README.md#verification).
 
 ## Observed behavior
+
+- [Scoped search](fibril/search_tests.blood) checks a filtered-out ID,
+  malformed batches, reused IDs in both arrival orders, stale edits, peer
+  removal and safe fallback for a saved draft. The [Markdown tests](fibril/markdown_tests.blood)
+  cover SHA-256, UTF-8 offsets, changed files, lifecycle and static link
+  exclusions. No claim covers hostile path races or general Markdown parsing.
+- [Reviewed exports](fibril/exchange_tests.blood) preserve the approved
+  bytes across same-length log replacement and retries. Selecting a lone
+  assignment never implicitly exports its prerequisite or a source binding.
+- [Joint adapter](integration/avidity.blood) uses the unpublished lexical
+  v1 snapshot (SHA-256 of its SHA256SUMS file
+  `e1ee691327269e4767996998765d0b389388b53521049d4eb8a3a9836ebf8035`).
+  The disposable workspace runs the kitchen trial, literal lexical fixtures
+  and peer removal with the real API. The standalone scripted trial checks
+  control flow only. Publication and clean Git dependency verification remain open.
 
 - [Named catalogue regressions](fibril/catalogue_tests.blood) cover account
   isolation, path validation, aliases, unavailable targets and stale previews.

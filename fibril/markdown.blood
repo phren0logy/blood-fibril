@@ -1,0 +1,104 @@
+namespace fibril
+
+// Local evidence only. Offsets are half-open byte ranges in the original UTF-8.
+@derive(Eq)
+priv struct Section {
+    heading: str
+    start: u64
+    end: u64
+    text: str
+}
+
+@derive(Eq)
+priv struct Note {
+    object: str
+    relative: str
+    digest: str
+    identity: Option<std.sys.FileId> = .None
+    lifecycle: str
+    sections: Vec<Section> = []
+}
+
+// Accept a deliberately small front matter grammar. Ambiguous notes never
+// supply current evidence. Ordinary notes require no project-specific syntax.
+priv fn markdown(object: str, relative: str, raw: str) -> Note {
+    let note = Note {
+        object: object.clone(), relative: relative.clone(),
+        digest: std.enc.hex_32(std.crypto.sha256(std.bytes.of_str(raw))),
+        lifecycle: "Review"
+    }
+    let path = std.text.ascii_lower_str(relative)
+    if path.contains("conflict") || raw.starts_with("﻿") { return note }
+    let lines = raw.split("\n")
+    let first: u64 = 0
+    if !lines.is_empty() && lines[0].trim() == "---" {
+        if lines.len() < 3 || lines[2].trim() != "---" { return note }
+        let status = lines[1].trim()
+        if status == "status: superseded" {
+            note.lifecycle = "Superseded"
+            return note
+        }
+        if status != "status: current" && status != "status: approved" { return note }
+        first = 3
+    } else if "/$path".contains("/proposals/") { return note }
+    note.lifecycle = "Current"
+    let heading = "(unheaded)"
+    let offset: u64 = 0
+    for i in 0..lines.len() {
+        let line = lines[i]
+        let start = offset
+        offset += line.len() + 1
+        let text = line.trim()
+        if i < first || text.is_empty() { continue }
+        let level: u64 = 0
+        while level < text.len() && text.byte(level) == 35 { level += 1 }
+        if level > 0 && level <= 6 && level < text.len() && text.byte(level) == 32 {
+            heading = text[level..].trim()
+            continue
+        }
+        let at = start + (line.find(text) ?? 0)
+        note.sections.push(Section { heading: heading.clone(), start: at, end: at + text.len(), text: text.clone() })
+    }
+    note
+}
+
+priv fn directory(path: str) -> bool needs { std.sys.Fs } {
+    if !path.starts_with("/") || path == "/" || path.contains("//") { return false }
+    let current = ""
+    for part in path[1..].clone().split("/") {
+        if part.is_empty() || part == "." || part == ".." { return false }
+        current.push("/$part")
+        let info = std.sys.Fs.lstat(current) ?? { return false }
+        if info.kind != .Dir { return false }
+    }
+    true
+}
+
+priv fn permitted_path(relative: str) -> bool {
+    if !valid(relative) || !relative.ends_with(".md") || relative.contains("\\") { return false }
+    for part in relative.split("/") {
+        if part.starts_with(".") || std.text.ascii_lower_str(part) == "private" { return false }
+    }
+    true
+}
+
+priv fn read_note(root: str, object: str, relative: str, expected: Option<std.sys.FileId> = .None) -> Option<Note> needs { std.sys.Fs } {
+    if !permitted_path(relative) || !directory(root) { return .None }
+    let path = std.path.join(root, relative)
+    let parent = std.path.parent(path) ?? { return .None }
+    if !directory(parent) { return .None }
+    let before = std.sys.Fs.lstat(path) ?? { return .None }
+    if before.kind != .File || before.nlink > 1 { return .None }
+    if expected.is_some() && before.file_id() != expected { return .None }
+    let fd = std.sys.Fs.open(path, .ReadNonBlockNoFollow) ?? { return .None }
+    defer std.sys.Fs.close_quiet(move fd)
+    let opened = std.sys.Fs.stat_fd(fd) ?? { return .None }
+    if opened != before { return .None }
+    let data = std.sys.Fs.read_regular_bounded_fd(fd, 1048576) ?? { return .None }
+    let after = std.sys.Fs.lstat(path) ?? { return .None }
+    if before != after || !directory(parent) { return .None }
+    let raw = data.to_str() ?? { return .None }
+    let note = markdown(object, relative, raw)
+    note.identity = before.file_id()
+    .Some(move note)
+}

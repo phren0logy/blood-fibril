@@ -185,3 +185,49 @@ test "a received operation invalidates a preview while a retry preserves it" {
         assert submit(mut s, "get 0") == "#0 url (unbound) [home]"
     }
 }
+
+test "confirmed export and retry retain reviewed bytes after equal length log replacement" {
+    let source = offline(42)
+    let _ = command(mut source, "create 0 file local - secret")
+    let _ = command(mut source, "assign 1 0 kitchen")
+    let _ = command(mut source, "assign 2 0 private")
+    let .Some(frozen) = prepare_export(source, ["42:1", "42:2"]) else { assert false; return }
+    let approved: Vec<Operation> = [
+        Operation { id: "42:1", verb: "create", kind: "file" },
+        Operation { id: "42:2", verb: "assign", object: "42:1", tag: "42:2", name: "kitchen" }
+    ]
+    assert frozen.review == approved
+    // Simulate an erroneous restore reusing the same writer and operation IDs.
+    source = offline(42)
+    let _ = command(mut source, "create 0 file local - replacement")
+    let _ = command(mut source, "assign 1 0 private")
+    let _ = command(mut source, "assign 2 0 kitchen")
+    assert source.journal.replica.entry_count() == 3
+    let .Some(live) = prepare_export(source, ["42:1", "42:2"]) else { assert false; return }
+    assert live.review != approved
+    let target = offline(99)
+    assert deliver(mut target, frozen.batch) == .Some(2)
+    assert deliver(mut target, frozen.batch) == .Some(0)
+    assert history(target) == .Some(approved)
+    assert command(mut target, "find kitchen") == "#0 file (unbound) [kitchen]"
+    assert command(mut target, "find private") == "no matches"
+}
+
+test "a reviewed assignment travels alone with no implicit prerequisite" {
+    let c = offline(10)
+    let _ = command(mut c, "create 0 file local - note")
+    let _ = command(mut c, "assign 1 0 amber")
+    let _ = command(mut c, "assign 2 0 secret")
+    let .Some(only) = prepare_export(c, ["10:2"]) else { assert false; return }
+    let expected: Vec<Operation> = [
+        Operation { id: "10:2", verb: "assign", object: "10:1", tag: "10:2", name: "amber" }
+    ]
+    assert only.review == expected && only.batch.len() == 1
+    let peer = offline(20)
+    assert deliver(mut peer, only.batch) == .Some(1)
+    let snapshot = peer.journal.replica.snapshot()
+    assert history(peer) == .Some(expected)
+    assert peer.objects.is_empty()
+    assert deliver(mut peer, only.batch) == .Some(0)
+    assert peer.journal.replica.snapshot() == snapshot
+}

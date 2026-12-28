@@ -73,18 +73,30 @@ priv fn history(c: Catalogue) -> Option<Vec<Operation>> {
     .Some(move ops)
 }
 
-// Select by immutable ID so incoming entries cannot shift a user's selection.
-priv fn select_ops(c: Catalogue, ids: Vec<str>) -> Option<circulation.Batch> {
+// Freeze the review text and owned delivery together under one read borrow.
+// A confirmation or retry uses this batch even if the live log was replaced.
+priv struct Export {
+    review: Vec<Operation>
+    batch: circulation.Batch
+}
+
+priv fn prepare_export(c: Catalogue, ids: Vec<str>) -> Option<Export> {
     let .Some(ops) = history(c) else { return .None }
     let mask: Vec<bool> = []
-    let count: u64 = 0
+    let review: Vec<Operation> = []
     for op in ops {
         let keep = ids.contains(op.id)
-        if keep { count += 1 }
+        if keep { review.push(op.clone()) }
         mask.push(keep)
     }
-    if count != ids.len() { return .None }
-    .Some(c.journal.replica.selected(mask) ?? { return .None })
+    if review.len() != ids.len() { return .None }
+    let batch = c.journal.replica.selected(mask) ?? { return .None }
+    .Some(Export { review: move review, batch: move batch })
+}
+
+priv fn select_ops(c: Catalogue, ids: Vec<str>) -> Option<circulation.Batch> {
+    let .Some(frozen) = prepare_export(c, ids) else { return .None }
+    .Some(frozen.batch.clone())
 }
 
 priv fn by_id(c: Catalogue, id: str) -> Option<u64> {

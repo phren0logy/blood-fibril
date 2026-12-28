@@ -1,0 +1,20 @@
+namespace fibril
+
+priv const ENGINE: str = "scripted ranking"
+// Scripted acceptance fixtures only. Unknown inputs fail closed until the
+// independently verified Avidity package can be pinned.
+priv fn rank(input: Input) -> Option<Vec<Hit>> {
+    if input.limit == 0 { return .None }
+    if input.passages.is_empty() { return .Some([]) }
+    if input.query == "move the sink" && input.passages.len() == 1 &&
+        input.passages[0].text == "The contractor pays to move the sink." {
+        return .Some([Hit { id: input.passages[0].id.clone(), score: 3 }])
+    }
+    if input.query == "sink" {
+        if input.passages.len() == 1 && input.passages[0].text == "tile" { return .Some([]) }
+        if input.passages.len() == 1 && input.passages[0].text == "sink" {
+            return .Some([Hit { id: input.passages[0].id.clone(), score: 1 }])
+        }
+    }
+    .None
+}
