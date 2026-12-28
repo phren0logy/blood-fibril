@@ -1,6 +1,6 @@
 # Fibril verification ledger
 
-Evidence recorded on the working tree based on `dbdf565` with the accompanying
+Evidence recorded on the working tree based on `f70b198` with the accompanying
 source and dependency lock. Re-run on the checked-out revision before relying
 on these results.
 
@@ -59,8 +59,8 @@ and action string. Strict replay checks reject 27 or 29 draws. See the [campaign
 - [Reviewed exports](fibril/exchange_tests.blood) preserve the approved
   bytes across same-length log replacement and retries. Selecting a lone
   assignment never implicitly exports its prerequisite or a source binding.
-- [Lexical adapter](fibril/ranker.blood) uses published Avidity revision
-  `d8de9ee6c07ebec362987d040ebb74fe31b2ff50`. The normal workflow covers
+- [Lexical ranking](fibril/ranker.blood) uses published Avidity revision
+  `a85528dc6e678cfe4cb8fa8415ec89e31e698b8f`. The normal workflow covers
   the kitchen trial, literal lexical fixtures and remote removal with the
   real API. Scripted replies exercise failures independently.
 
@@ -68,6 +68,9 @@ and action string. Strict replay checks reject 27 or 29 draws. See the [campaign
   isolation, path validation, aliases, unavailable targets and stale previews.
 - [Exchange regressions](fibril/exchange_tests.blood) cover selected metadata,
   absent bindings, collision rejection, canonical precedence and stale edits.
+  Two copies of writer 7 collapse different drafts at `7:2` into a retry.
+  Reopening a fresh writer after selected delivery preserves both `7:2`
+  and `8:2`. Automatic fork detection and repair remain unsupported.
   Tag names can themselves disclose information. No live transport is enabled.
 - [Editor tests](fibril/editor_tests.blood) check scoped draft identity,
   rejected input, retired tags and omission of local bindings after reopen.

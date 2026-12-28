@@ -20,15 +20,25 @@ ephemeral. Use [local storage](README.md#reopen-a-local-catalogue) to reopen one
   Use Clang 23.1.8 or newer when available.
 
 **Scoped search uses the published Avidity library.** Run `kitchen` to
-exercise all four steps through the [lexical adapter](fibril/ranker.blood).
-The dependency is pinned to `d8de9ee6c07ebec362987d040ebb74fe31b2ff50`.
+exercise all four steps through the [lexical call](fibril/ranker.blood).
+The dependency is pinned to `a85528dc6e678cfe4cb8fa8415ec89e31e698b8f`.
+Scoped requests and responses use Avidity's passage and hit types directly.
+Fibril checks the reason, IDs, ordering and scope before showing evidence.
 
 **Editors can use the [v1 process interface](docs/editor-api.md).** The CLI
 and editor share catalogue registration and membership changes. The editor
 uses stable IDs and a closed metadata response so it never parses display
 lines or receives local bindings. No store format change was needed.
-Next, exercise the saved-draft flow from Marrow with a disposable profile,
-including a lost reply and a change of selection, then build the picker.
+Both routes resolve a tag once and pass its slot to the same membership edit.
+Marrow owns the two-process integration test. Its first CLI trial against
+`f70b198` recovered both lost replies after one local save.
+
+**Next desktop trial.** In a disposable session, save a draft once, launch
+the picker, narrow to two similarly named tags, move with the arrow keys
+and cancel with Escape. Check unchanged membership. Repeat and confirm
+the visible selection with Enter. Switch windows during a third attempt
+and check that focus stays there. Record focus separately from CLI results.
+See the [editor interaction agreement](docs/editor-api.md#picker-interaction).
 
 ## Tag identity review
 
@@ -168,7 +178,11 @@ assumes distinct writers. Reopen the original file on the same device. Each edit
 gets a Fibril ID composed of writer and post-edit revision. Object and tag
 IDs use the operation that introduced them. CLI numbers remain local handles.
 Search sorts by the stable object ID string. Separate creations on different
-devices stay distinct even when the local keys happen to match.
+devices with distinct writers stay distinct even when the local keys match.
+Two writable restores of one file can give different drafts the same ID
+and identical wire metadata. Delivery treats that as a retry. The private
+keys cannot disambiguate it. Use a fresh writer and selected delivery for
+a new peer. A restart of the original store retains its writer.
 
 Use a dedicated single-document replica. Select exact operation IDs against
 the complete ordered log, including received entries. Missing or duplicate

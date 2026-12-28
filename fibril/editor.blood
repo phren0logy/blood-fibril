@@ -130,12 +130,11 @@ priv fn editor(mut c: Catalogue, req: EditorRequest) -> Reply {
             }
             if req.op == "create_tag" {
                 if resolve(c, req.name).is_some() { return Reply { code: "name_taken", revision: c.revision } }
-                let _ = membership(mut c, i, req.name, true)
+                let _ = membership(mut c, i, .New(req.name.clone()), true)
             } else {
                 let .Some(t) = tag_id(c, req.tag) else { return Reply { code: "unknown_tag", revision: c.revision } }
                 if c.tags[t].retired.contains(req.tag) { return Reply { code: "retired_tag", revision: c.revision } }
-                let name = c.tags[t].name.clone()
-                let _ = membership(mut c, i, name, req.op == "assign")
+                let _ = membership(mut c, i, .Existing(t), req.op == "assign")
             }
         }
         result.objects.push(reference(c, i))

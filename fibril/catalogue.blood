@@ -101,13 +101,18 @@ priv fn register(mut c: Catalogue, move key: ExternalKey) -> u64 {
     id
 }
 
-priv fn membership(mut c: Catalogue, i: u64, name: str, add: bool) -> bool {
+priv enum TagTarget { Existing(u64), New(str) }
+
+priv fn membership(mut c: Catalogue, i: u64, target: TagTarget, add: bool) -> bool {
     let change = Operation { id: next_id(c), verb: if add { "assign" } else { "remove" } }
-    let t = resolve(c, name) ?? c.tags.len()
-    if t == c.tags.len() {
-        if !add { return false }
-        change.name = name.clone()
-        c.tags.push(Tag { ids: [change.id.clone()], name: name.clone() })
+    let t = match target {
+        .Existing(slot) => slot,
+        .New(name) => {
+            if !add { return false }
+            change.name = name.clone()
+            c.tags.push(Tag { ids: [change.id.clone()], name: name.clone() })
+            c.tags.len() - 1
+        },
     }
     change.object = c.objects[i].id.clone()
     change.tag = c.tags[t].ids[0].clone()
@@ -159,7 +164,11 @@ priv fn edit(mut c: Catalogue, args: Vec<str>) -> str {
     } else {
         if op != "assign" && op != "remove" { return "error: unknown command" }
         let .Some(i) = object_id(c, args[2]) else { return "error: unknown object" }
-        return if membership(mut c, i, name, op == "assign") { "ok" } else { "unchanged" }
+        let target: TagTarget = match resolve(c, name) {
+            .Some(slot) => .Existing(slot),
+            .None => .New(name.clone()),
+        }
+        return if membership(mut c, i, target, op == "assign") { "ok" } else { "unchanged" }
     }
     record(mut c, move change)
     "ok"

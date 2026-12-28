@@ -81,3 +81,17 @@ for existing tags. An unchanged membership leaves the revision unchanged.
   Bindings persist locally in plaintext. Replies expose only catalogue IDs,
   kinds and tag metadata. Tag names themselves can be sensitive. This
   interface assumes a trusted local caller with access to the whole store.
+
+## Picker interaction
+
+This is the agreed desktop behavior, pending a keyboard-only trial.
+Marrow shows “Saved locally” before launch and keeps the invoking control,
+profile and saved ID. Fibril focuses the query and shows the current scope
+and selection. Arrow keys move the selection. Enter confirms only the
+displayed choice. Escape closes without writing a tag. A changed target or
+revision requires fresh review.
+
+On return, restore the invoking control only if the user has not switched
+elsewhere. Show “Saved locally · Tagging cancelled” or “Saved locally ·
+Tagging failed” as appropriate. Offer a tagging retry after failure and
+reconcile uncertain results first. Never target whichever draft now has focus.

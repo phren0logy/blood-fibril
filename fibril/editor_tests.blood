@@ -67,3 +67,14 @@ test "reference results omit local URLs paths and accounts even after restart" {
         assert !json.contains(value)
     }
 }
+
+test "editor assignment follows a live tag ID through rename and agrees with CLI alias" {
+    let c = trio()
+    assert command(mut c, "rename 5 a kitchen") == "ok"
+    let expected = c.clone()
+    assert command(mut expected, "assign 6 1 a") == "ok"
+    let reply = request(mut c, r#"{"version":1,"op":"assign","revision":6,"id":"10:2","tag":"10:3"}"#)
+    assert reply.code == "ok" && reply.revision == 7
+    assert reply.objects[0].tags[0].id == "10:3" && reply.objects[0].tags[0].name == "kitchen"
+    assert c == expected
+}

@@ -1,27 +1,10 @@
 namespace fibril
 
 // Only Input and hits cross the ranker boundary.
-@derive(Eq)
-priv struct Passage {
-    id: str
-    text: str
-}
-
-@derive(Eq)
 priv struct Input {
     query: str
     limit: u64
-    passages: Vec<Passage> = []
-}
-
-@derive(Eq, Copy)
-priv enum Reason { Lexical }
-
-@derive(Eq)
-priv struct Hit {
-    id: str
-    score: u64
-    reason: Reason = .Lexical
+    passages: Vec<avidity.Passage> = []
 }
 
 priv struct Location {
@@ -42,7 +25,7 @@ priv struct Request {
 
 priv struct Deferred {
     request: Request
-    reply: Option<Vec<Hit>>
+    reply: Option<Vec<avidity.Hit>>
 }
 
 priv struct Search {
@@ -84,7 +67,7 @@ priv fn begin(mut s: Search, c: Catalogue, query: str, filter: str, limit: u64) 
             for section in note.sections {
                 order += 1
                 if !filter.is_empty() && !selected.contains(i) { continue }
-                r.input.passages.push(Passage { id: "p$order", text: section.text.clone() })
+                r.input.passages.push(avidity.Passage { id: "p$order", text: section.text.clone() })
                 r.locations.push(Location {
                     object: note.object.clone(), relative: note.relative.clone(),
                     digest: note.digest.clone(), section: section.clone()
@@ -104,12 +87,12 @@ priv fn authorized(s: Search, loc: Location) -> bool {
     false
 }
 
-priv fn checked(r: Request, hits: Vec<Hit>) -> Option<Vec<u64>> {
+priv fn checked(r: Request, hits: Vec<avidity.Hit>) -> Option<Vec<u64>> {
     if hits.len() > r.input.limit { return .None }
     let indices: Vec<u64> = []
     for j in 0..hits.len() {
         let h = hits[j]
-        if h.score == 0 { return .None }
+        if h.reason != .Lexical || h.score == 0 { return .None }
         if j > 0 {
             let prev = hits[j-1]
             if prev.score < h.score || (prev.score == h.score && prev.id >= h.id) { return .None }
@@ -142,7 +125,7 @@ priv fn fallback(c: Catalogue, filter: str, error: str) -> str {
 
 // Callers refresh the local sources immediately before display and preview.
 // Consume a generation once. An older completion cannot erase a newer result.
-priv fn complete(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<Hit>>) -> str {
+priv fn complete(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<avidity.Hit>>) -> str {
     if r.generation != s.generation || r.grant != s.grant { return "discarded" }
     invalidate(mut s)
     if r.revision != c.revision { return fallback(c, r.filter, "stale catalogue; search again") }

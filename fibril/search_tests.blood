@@ -2,10 +2,10 @@ namespace fibril
 
 priv struct Script {
     calls: Vec<Input> = []
-    reply: Option<Vec<Hit>> = .None
+    reply: Option<Vec<avidity.Hit>> = .None
 }
 
-priv fn scripted(mut script: Script, input: Input) -> Option<Vec<Hit>> {
+priv fn scripted(mut script: Script, input: Input) -> Option<Vec<avidity.Hit>> {
     script.calls.push(input.clone())
     script.reply.clone()
 }
@@ -28,11 +28,13 @@ priv fn selected_notes() -> Search {
 test "script records only approved passages and rejects a hit outside the tag scope" {
     let c = notes_catalogue()
     let s = selected_notes()
-    let script = Script { reply: .Some([Hit { id: "p1", score: 1 }]) }
+    let script = Script { reply: .Some([avidity.Hit { reason: .Lexical, id: "p1", score: 1 }]) }
     let .Some(r) = begin(mut s, c, "sink", "home", 2) else { assert false; return }
     let reply = scripted(mut script, r.input)
     assert script.calls.len() == 1
-    assert script.calls[0] == Input { query: "sink", limit: 2, passages: [Passage { id: "p2", text: "tile" }] }
+    let call = script.calls[0]
+    assert call.query == "sink" && call.limit == 2 && call.passages.len() == 1
+    assert call.passages[0].id == "p2" && call.passages[0].text == "tile"
     assert complete(mut s, c, r, reply) == "invalid response\nTagged #1 file"
     assert s.previews.is_empty()
     let .Some(empty) = begin(mut s, c, "sink", "home", 2) else { assert false; return }
@@ -45,14 +47,14 @@ test "script records only approved passages and rejects a hit outside the tag sc
 test "unknown duplicate unordered zero and excess hits fail the whole batch" {
     let c = notes_catalogue()
     let s = selected_notes()
-    let a = Hit { id: "p1", score: 2 }
-    let b = Hit { id: "p2", score: 2 }
-    let bad: Vec<Vec<Hit>> = [
-        [a.clone(), Hit { id: "outside", score: 1 }],
-        [a.clone(), Hit { id: "p1", score: 1 }],
+    let a = avidity.Hit { reason: .Lexical, id: "p1", score: 2 }
+    let b = avidity.Hit { reason: .Lexical, id: "p2", score: 2 }
+    let bad: Vec<Vec<avidity.Hit>> = [
+        [a.clone(), avidity.Hit { reason: .Lexical, id: "outside", score: 1 }],
+        [a.clone(), avidity.Hit { reason: .Lexical, id: "p1", score: 1 }],
         [b.clone(), a.clone()],
-        [a.clone(), Hit { id: "p2", score: 3 }],
-        [Hit { id: "p1", score: 0 }]
+        [a.clone(), avidity.Hit { reason: .Lexical, id: "p2", score: 3 }],
+        [avidity.Hit { reason: .Lexical, id: "p1", score: 0 }]
     ]
     for batch in bad {
         let .Some(r) = begin(mut s, c, "sink", "", 2) else { assert false; return }
@@ -72,7 +74,7 @@ test "late results cannot overwrite a new preview even after local ID reuse" {
     s.root = "/other"
     s.notes.push(markdown("7:2", "other.md", "tile"))
     let .Some(newer) = begin(mut s, c, "tile", "", 2) else { assert false; return }
-    let reply: Option<Vec<Hit>> = .Some([Hit { id: "p1", score: 1 }])
+    let reply: Option<Vec<avidity.Hit>> = .Some([avidity.Hit { reason: .Lexical, id: "p1", score: 1 }])
     assert complete(mut s, c, newer, reply).contains("tile")
     assert complete(mut s, c, old, reply) == "discarded"
     assert preview_hit(s, c, 1).contains("tile")
@@ -87,9 +89,9 @@ test "applied catalogue replay invalidates a pending request and stale preview" 
     let .Some(batch) = select_ops(peer, ["10:1"]) else { assert false; return }
     let .Some(r) = begin(mut s, c, "sink", "", 2) else { assert false; return }
     assert deliver(mut c, batch) == .Some(1)
-    assert complete(mut s, c, r, .Some([Hit { id: "p1", score: 1 }])).starts_with("stale catalogue")
+    assert complete(mut s, c, r, .Some([avidity.Hit { reason: .Lexical, id: "p1", score: 1 }])).starts_with("stale catalogue")
     let .Some(next) = begin(mut s, c, "sink", "", 2) else { assert false; return }
-    assert complete(mut s, c, next, .Some([Hit { id: "p1", score: 1 }])).contains("sink")
+    assert complete(mut s, c, next, .Some([avidity.Hit { reason: .Lexical, id: "p1", score: 1 }])).contains("sink")
     let .Some(second) = select_ops(peer, ["10:2"]) else { assert false; return }
     assert deliver(mut c, second) == .Some(1)
     assert preview_hit(s, c, 1) == "preview unavailable"
@@ -117,7 +119,7 @@ test "remote removal drops late hits without exporting the note or granting the 
     assert empty.input.passages.is_empty()
     let .Some(old) = begin(mut s, a, "sink", "home", 2) else { assert false; return }
     let reply = rank(old.input)
-    assert reply == .Some([Hit { id: "p1", score: 1 }])
+    assert reply == .Some([avidity.Hit { reason: .Lexical, id: "p1", score: 1 }])
     assert command(mut b, "remove 2 0 home") == "ok"
     let .Some(removal) = select_ops(b, ["22:3"]) else { assert false; return }
     assert deliver(mut a, removal) == .Some(1)
@@ -157,7 +159,7 @@ test "an old completion arriving first leaves the regranted request pending" {
     s.root = "/new"
     s.notes.push(markdown("7:1", "two.md", "new birch"))
     let .Some(b) = begin(mut s, c, "birch", "", 1) else { assert false; return }
-    let hits: Option<Vec<Hit>> = .Some([Hit { id: "p1", score: 1 }])
+    let hits: Option<Vec<avidity.Hit>> = .Some([avidity.Hit { reason: .Lexical, id: "p1", score: 1 }])
     s.pending = .Some(Deferred { request: move b, reply: hits.clone() })
     assert complete(mut s, c, a, hits) == "discarded"
     assert s.previews.is_empty()
@@ -198,7 +200,7 @@ test "stale filtered search refreshes only current handles and never confirms an
     let _ = submit(mut session, "preview assign 3 1 urgent")
     let .Some(r) = begin(mut s, session.catalogue, "tile", "home", 2) else { assert false; return }
     let _ = submit(mut session, "assign 3 0 home")
-    let result = complete(mut s, session.catalogue, r, .Some([Hit { id: "p2", score: 1 }]))
+    let result = complete(mut s, session.catalogue, r, .Some([avidity.Hit { reason: .Lexical, id: "p2", score: 1 }]))
     assert result == "stale catalogue; search again\nTagged #0 file\nTagged #1 file"
     assert s.previews.is_empty()
     assert submit(mut session, "confirm") == "error: stale revision"

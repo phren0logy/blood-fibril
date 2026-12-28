@@ -43,6 +43,14 @@ pins together, then verify the new contract end to end. At handoff, note
 what was simplified or why the current design still earns its place.
 Apply these rules to delegated work as well.
 
+At each shared milestone, coordinate directly with affected peers before
+implementation and again at verified handoff. Show the real caller and a
+concrete failure, agree on the simplest contract and name one owner per
+change. Test across repositories with disposable fixtures. Share verified
+revisions, reproduction commands, decisions and remaining gaps. Avoid
+acknowledgement loops. Prefer a rewrite when it simplifies reasoning and
+delete superseded APIs and adapters in the same change.
+
 ## Everyday verification
 
 Before handoff or release, refresh [the shared overview](docs/blood-ecosystem.md)

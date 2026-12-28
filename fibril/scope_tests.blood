@@ -33,12 +33,13 @@ priv fn scope_matches(path: str) -> bool {
             invalidate(mut s)
         }
     }
-    let result = complete(mut s, c, old, .Some([Hit { id: "p2", score: 1 }]))
+    let result = complete(mut s, c, old, .Some([avidity.Hit { reason: .Lexical, id: "p2", score: 1 }]))
     if result.contains("tile") != fresh_result { return false }
     if preview_hit(s, c, 1).contains("tile") != fresh_result { return false }
     let .Some(next) = begin(mut s, c, "tile", "home", 2) else { return false }
     if allowed && member {
-        return next.input.passages == [Passage { id: "p2", text: "tile" }]
+        let scoped = next.input.passages
+        return scoped.len() == 1 && scoped[0].id == "p2" && scoped[0].text == "tile"
     }
     next.input.passages.is_empty()
 }

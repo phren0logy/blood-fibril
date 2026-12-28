@@ -90,7 +90,7 @@ filesystem. The contractor note first matches without a tag. The kitchen
 filter excludes it until assignment. Revoking access discards a delayed
 reply and closes the preview. All four references remain tagged.
 
-The [ranker](fibril/ranker.blood) calls the pinned [Avidity lexical library](https://github.com/phren0logy/blood-avidity/tree/d8de9ee6c07ebec362987d040ebb74fe31b2ff50/avidity)
+The [ranker](fibril/ranker.blood) calls the pinned [Avidity lexical library](https://github.com/phren0logy/blood-avidity/tree/a85528dc6e678cfe4cb8fa8415ec89e31e698b8f/avidity)
 in process. It scores distinct whole query terms with ASCII case folding.
 Only authorized passages within the chosen tag scope reach Avidity.
 

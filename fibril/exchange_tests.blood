@@ -231,3 +231,41 @@ test "a reviewed assignment travels alone with no implicit prerequisite" {
     assert deliver(mut peer, only.batch) == .Some(0)
     assert peer.journal.replica.snapshot() == snapshot
 }
+
+// A file copy is the same writer. Private bindings are deliberately absent
+// from the journal, so a second writable copy cannot be detected on receipt.
+test "two writable restores collapse distinct local draft bindings at one writer tick" {
+    let base = offline(7)
+    let _ = command(mut base, "create 0 file fs - seed")
+    let image = encode_store(base)
+    let .Some(a) = decode_store(image) else { assert false; return }
+    let .Some(b) = decode_store(image) else { assert false; return }
+    assert command(mut a, "create 1 draft marrow profile 11") == "created #1"
+    assert command(mut b, "create 1 draft marrow profile 12") == "created #1"
+    assert a.objects[1].binding != b.objects[1].binding
+    assert a.objects[1].id == "7:2" && b.objects[1].id == "7:2"
+    let .Some(batch) = select_ops(b, ["7:2"]) else { assert false; return }
+    let before = a.clone()
+    assert deliver(mut a, batch) == .Some(0)
+    assert a == before
+}
+
+test "fresh writer receives selected history before independent draft registration" {
+    let a = offline(7)
+    let _ = command(mut a, "create 0 file fs - seed")
+    let b = offline(8)
+    let .Some(seed) = select_ops(a, ["7:1"]) else { assert false; return }
+    assert deliver(mut b, seed) == .Some(1)
+    let .Some(restored) = decode_store(encode_store(b)) else { assert false; return }
+    assert restored.objects[0].binding.is_none()
+    let _ = command(mut a, "create 1 draft marrow profile 11")
+    let _ = command(mut restored, "create 1 draft marrow profile 12")
+    let .Some(left) = select_ops(a, ["7:2"]) else { assert false; return }
+    let .Some(right) = select_ops(restored, ["8:2"]) else { assert false; return }
+    assert deliver(mut a, right) == .Some(1)
+    assert deliver(mut restored, left) == .Some(1)
+    assert history(a) == history(restored)
+    assert a.objects.len() == 3 && restored.objects.len() == 3
+    assert a.objects[1].id == "7:2" && restored.objects[1].id == "8:2"
+    assert a.objects[2].binding.is_none() && restored.objects[2].binding.is_none()
+}
