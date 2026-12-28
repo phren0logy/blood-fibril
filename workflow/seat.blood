@@ -45,24 +45,64 @@ priv fn mapped(dir: str, display: str, ipc: str, prior: bool) -> bool needs { st
     false
 }
 
-priv fn picker_reply(mut app: std.sys.IoChild, mode: str) -> bool fails { std.sys.IoError, std.Malformed } {
+priv fn checked_reply(mut app: std.sys.IoChild) -> str fails { std.sys.IoError, std.Malformed } {
     let output = std.bytes.Bytes.new()
     while app.read_stdout_within(mut output, 5000000000)? > 0 {}
     let errors = std.bytes.Bytes.new()
-    if app.read_stderr_within(mut errors, 5000000000)? != 0 { return false }
+    if app.read_stderr_within(mut errors, 5000000000)? != 0 { return "" }
+    let mode = output.to_str()?.trim().clone()
+    if mode != "ok" && mode != "stale" && mode != "cancelled" { return "" }
     let expected: u8 = if mode == "ok" { 0 } else if mode == "stale" { 1 } else { 2 }
-    app.wait_within(5000000000)? == .Some(.Code(expected)) && output.to_str()? == "$mode\n"
+    if app.wait_within(5000000000)? == .Some(.Code(expected)) && output.to_str()? == "$mode\n" { mode } else { "" }
 }
 
-priv fn desktop_trial(binary: str) -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+priv struct Seat {
+    dir: str
+    display: str
+    ipc: str
+}
+
+@derive(Copy)
+priv enum Trial { Existing, MissingChord, ImmediateChord }
+
+priv fn first_key(seat: Seat, binary: str, trial: Trial) -> bool
+    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
+    fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+    let dir = std.path.join(seat.dir, "first-key")
+    std.sys.Fs.make_dir_all(dir)?
+    if status("--init", dir)? != .Code(0) { return false }
+    let reg = api(dir, r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"isolated","key":"first"}"#)?
+    let id = first_id(reg) ?? { return false }
+    let seed = session("create 1 file fs - seed\ncreate-tag 2 1 afé/Δ\ncreate-tag 3 1 café/Δ\ncreate-tag 4 1 café/A\nquit\n", dir)?
+    if !seed.ends_with("rev 5\n") { return false }
+    let app = std.sys.spawn_io(isolated(binary, seat.dir, seat.display, [dir.clone(), id]), std.sys.SpawnOptions.piped())?
+    defer std.sys.IoChild.abort(move app)
+    app.close_stdin()
+    if !mapped(seat.dir, seat.display, seat.ipc, false)? { return false }
+    if trial is .Existing {
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", seat.dir, seat.display, ["-M", "ctrl", "k", "-m", "ctrl", "café"]))?
+        for action in ["move scratchpad", "scratchpad show"] {
+            let _ = std.sys.Process.run(isolated("/usr/bin/swaymsg", seat.dir, seat.display, ["-s", "${seat.dir}/${seat.ipc}", action.clone()]))?
+        }
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", seat.dir, seat.display, ["/Δ", "-k", "Down", "-k", "Return"]))?
+    } else if trial is .ImmediateChord {
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", seat.dir, seat.display, ["-M", "ctrl", "k", "-m", "ctrl", "café/Δ", "-k", "Down", "-k", "Return", "-k", "Escape"]))?
+    } else {
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", seat.dir, seat.display, ["café/Δ", "-k", "Down", "-k", "Return", "-k", "Return", "-k", "Escape"]))?
+    }
+    let reply = checked_reply(mut app)?
+    let read = session("get 0\nquit\n", dir)?
+    if reply == "cancelled" { return !(trial is .Existing) && read.ends_with("[]\nrev 5\n") }
+    if reply != "ok" || trial is .MissingChord || !read.ends_with("[café/Δ]\nrev 6\n") { return false }
+    std.sys.Stdio.eprintln("ok: café/Δ selected")
+    true
+}
+
+priv fn desktop_trial(binary: str, trial: Trial) -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+    if !binary.starts_with("/") { return false }
     let temp = std.r#test.TempDir.with_prefix("fibril-seat")?
     defer std.r#test.TempDir.close_quiet(move temp)
     let dir = temp.path().clone()
-    if !binary.starts_with("/") || status("--init", dir)? != .Code(0) { return false }
-    let reg = api(dir, r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"private-account","key":"private-key"}"#)?
-    let id = first_id(reg) ?? { return false }
-    let seed = session("create 1 file fs - seed\ncreate-tag 2 1 amber\ncreate-tag 3 1 kitchen/a\ncreate-tag 4 1 kitchen/b\nquit\n", dir)?
-    if !seed.ends_with("rev 5\n") { return false }
     let config = temp.join("config")?
     std.sys.write_text(config, "xwayland disable\nfocus_follows_mouse no\nfor_window [app_id=\"fibrilpicker\"] floating enable\n")?
     let sway = launch_child(isolated("/usr/bin/sway", dir, "", ["-c", config]))?
@@ -70,6 +110,14 @@ priv fn desktop_trial(binary: str) -> bool needs { std.sys.Fs, std.sys.Process, 
     let display = socket(dir, "wayland-", "")?
     let ipc = socket(dir, "sway-ipc.", ".sock")?
     if display.is_empty() || ipc.is_empty() { return false }
+    let host = Seat { dir: dir.clone(), display: display.clone(), ipc: ipc.clone() }
+    if !(trial is .Existing) { return first_key(host, binary, trial)? }
+
+    if status("--init", dir)? != .Code(0) { return false }
+    let reg = api(dir, r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"private-account","key":"private-key"}"#)?
+    let id = first_id(reg) ?? { return false }
+    let seed = session("create 1 file fs - seed\ncreate-tag 2 1 amber\ncreate-tag 3 1 kitchen/a\ncreate-tag 4 1 kitchen/b\nquit\n", dir)?
+    if !seed.ends_with("rev 5\n") { return false }
     let seat = launch_child(isolated("/usr/bin/wtype", dir, display, ["-s", "60000"]))?
     defer std.sys.IoChild.abort(move seat)
     for mode in ["cancelled", "stale", "ok"] {
@@ -85,7 +133,7 @@ priv fn desktop_trial(binary: str) -> bool needs { std.sys.Fs, std.sys.Process, 
         if mode == "cancelled" {
             let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["-k", "Return"]))?
         }
-        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["kitchen", "-k", "Down"]))?
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["-M", "ctrl", "k", "-m", "ctrl", "kitchen", "-k", "Down", "-k", "Down"]))?
         if mode == "stale" {
             let _ = std.sys.Process.run(isolated("/usr/bin/swaymsg", dir, display, ["-s", "$dir/$ipc", "[app_id=fibrilprior] focus"]))?
             if !session("rename 5 amber orange\nquit\n", dir)?.ends_with("rev 6\n") { return false }
@@ -96,7 +144,7 @@ priv fn desktop_trial(binary: str) -> bool needs { std.sys.Fs, std.sys.Process, 
             else if mode == "ok" { ["-k", "Return", "-k", "Return"] }
             else { ["-k", "Return"] }
         let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, move keys))?
-        if !picker_reply(mut app, mode)? { return false }
+        if checked_reply(mut app)? != mode { return false }
         let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["back", "-k", "Return", "-M", "ctrl", "d", "-m", "ctrl"]))?
         let typed = if mode == "stale" { "awayback\n" } else { "back\n" }
         if prior.wait_within(5000000000)? != .Some(.Code(0)) || std.sys.Fs.read_text(control)? != typed { return false }
@@ -107,17 +155,22 @@ priv fn desktop_trial(binary: str) -> bool needs { std.sys.Fs, std.sys.Process, 
         if read != "{\"version\":1,\"code\":\"ok\",\"revision\":$rev,\"objects\":[{\"id\":\"$id\",\"kind\":\"draft\",\"tags\":$tags}],\"capabilities\":[]}\n" { return false }
         std.sys.Stdio.eprintln("ok: $mode and keyboard return")
     }
+    if !first_key(host, binary, .Existing)? { return false }
     let seed_more = "alias 7 orange kitchen\n"
     for i in 0..8 { seed_more.push("create-tag ${8+i} 1 shelf/$i\n") }
     if !session(seed_more, dir)?.ends_with("rev 16\n") { return false }
     let cases: Vec<Vec<str>> = [
-        ["missing", "-k", "Return", "-k", "Escape"],
-        ["kitchen", "-k", "Return"],
-        ["shelf", "-k", "Page_Down", "/", "-k", "Return"],
-        ["shelf", "-M", "ctrl", "-k", "Page_Down", "-m", "ctrl", "-k", "Return"],
-        ["shelf", "-k", "Page_Down", "-M", "ctrl", "-k", "Page_Up", "-m", "ctrl", "-k", "Return"]
+        ["-M", "ctrl", "k", "-m", "ctrl", "missing", "-k", "Return", "-k", "Escape"],
+        ["-M", "ctrl", "k", "-m", "ctrl", "kitchen", "-k", "Return", "-k", "Return", "-k", "Escape"],
+        ["-M", "ctrl", "k", "-m", "ctrl", "kit", "-k", "Down", "chen", "-k", "Return", "-k", "Return", "-k", "Escape"],
+        ["-M", "ctrl", "k", "-m", "ctrl", "kitchen", "-k", "Down", "-k", "Return"],
+        ["-M", "ctrl", "k", "-m", "ctrl", "shelf", "-k", "Page_Down", "/", "-k", "Return", "-k", "Down", "-k", "Return"],
+        ["-M", "ctrl", "k", "-m", "ctrl", "shelf", "-M", "ctrl", "-k", "Page_Down", "-m", "ctrl", "-k", "Return"],
+        ["-M", "ctrl", "k", "-m", "ctrl", "shelf", "-k", "Page_Down", "-M", "ctrl", "-k", "Page_Up", "-m", "ctrl", "-k", "Return"]
     ]
     let expected = [
+        "[kitchen/b]\nrev 16\n",
+        "[kitchen/b]\nrev 16\n",
         "[kitchen/b]\nrev 16\n",
         "[kitchen/b, orange]\nrev 17\n",
         "[kitchen/b, orange, shelf/6]\nrev 18\n",
@@ -130,7 +183,8 @@ priv fn desktop_trial(binary: str) -> bool needs { std.sys.Fs, std.sys.Process, 
         app.close_stdin()
         if !mapped(dir, display, ipc, false)? { return false }
         let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, cases[i].clone()))?
-        if !picker_reply(mut app, if i == 0 { "cancelled" } else { "ok" })? { return false }
+        let expected_code = if i < 3 { "cancelled" } else { "ok" }
+        if checked_reply(mut app)? != expected_code { return false }
         let read = session("get 0\nquit\n", dir)?
         if !read.ends_with(expected[i]) { return false }
         std.sys.Stdio.eprintln("ok: picker navigation case ${i+1}")

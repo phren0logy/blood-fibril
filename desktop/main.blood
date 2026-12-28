@@ -9,6 +9,7 @@ priv struct Picker {
     query: str = ""
     matches: Vec<u64> = []
     cursor: u64 = 0
+    active: bool = false
     armed: bool = false
     navigated: bool = false
     chosen: Option<u64> = .None
@@ -39,7 +40,8 @@ priv fn filter_rows(mut p: Picker) {
         }
     }
     if !p.navigated && exact is .Some(index) { p.cursor = index }
-    p.armed = !p.query.is_empty() && !p.matches.is_empty()
+    // A newly attached keyboard can drop the leading character before focus.
+    p.armed = false
 }
 
 priv fn navigate(mut p: Picker, msg: Message) {
@@ -61,12 +63,19 @@ priv fn navigate(mut p: Picker, msg: Message) {
 priv fn draw(p: Picker, mut v: ui.View<Message>) {
     v.col("picker", ui.Box { gap: 12.0 }.with_pad_all(20.0)) { mut v =>
         v.text("heading", "Add a tag to saved draft #${p.source.handle}", ui.StyleId.none())
+        v.key(.Escape, ui.Mods {}, .Dismiss)
+        if !p.active {
+            v.text("start", "Ctrl+K  Start choosing a tag", ui.StyleId.none())
+            v.text("help", "Wait for the search field before typing.     Esc  Cancel", ui.StyleId.none())
+            v.key(.Char { ch: 'k' }, ui.Mods { cmd: true }, .Focus)
+            return
+        }
         v.field("query", "Tag name or alias", p.query, ui.FieldSpec {}) { move text => .Changed(move text) }
         let start = p.cursor / PAGE * PAGE
         let count = p.matches.len()
         let status = if p.source.choices.is_empty() { "No unassigned tags available" }
             else if count == 0 { "No matching tags · shorten the query" }
-            else if !p.armed { "$count tags · type or select" }
+            else if !p.armed { "${p.cursor + 1} of $count · check name, then ↓ to select" }
             else { "${p.cursor + 1} of $count tags" }
         v.text("count", status, ui.StyleId.none())
         for j in start..start+PAGE {
@@ -78,11 +87,11 @@ priv fn draw(p: Picker, mut v: ui.View<Message>) {
                     if alias.starts_with(p.query) { hint = "  ·  alias $alias"; break }
                 }
             }
-            let marker = if p.armed && j == p.cursor { "▶  " } else { "    " }
+            let marker = if j != p.cursor { "    " } else if p.armed { "▶  " } else { "▷  " }
             v.text("row$j", "$marker${tag.name}$hint", ui.StyleId.none())
         }
-        v.text("help", "↑ ↓  Select     PgUp/PgDn  Jump     Enter  Attach     Esc  Cancel", ui.StyleId.none())
-        v.key(.Escape, ui.Mods {}, .Dismiss)
+        let help = if p.armed { "Enter  Attach     ↑ ↓  Move     Esc  Cancel" } else { "↓  Select     PgUp/PgDn  Jump     Esc  Cancel" }
+        v.text("help", help, ui.StyleId.none())
         v.key(.Down, ui.Mods {}, .Down)
         v.key(.Up, ui.Mods {}, .Up)
         v.key(.PageUp, ui.Mods {}, .Previous)
@@ -96,7 +105,7 @@ priv fn draw(p: Picker, mut v: ui.View<Message>) {
 priv fn update(mut p: Picker, move msg: Message, move cmds: ui.Cmds<Message>) -> ui.Cmds<Message> {
     if p.closed { return cmds }
     match move msg {
-        .Focus => cmds.focus(ui.key("picker").child("query")),
+        .Focus => { p.active = true; cmds.focus(ui.key("picker").child("query")) },
         .Changed(text) => { p.query = move text; filter_rows(mut p) },
         .Accept => {
             if p.cursor < p.matches.len() && p.armed {
@@ -124,7 +133,6 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { std
         let scene = ui.Scene.new<Message>(540.0, 380.0)
         let kind = scene.step_with(p, mut sh, ui.OutlineText {}, draw)
         let _ = sh.present(mut scene, kind, true)
-        ui.dispatch_with(mut scene, mut p, Message.Focus, draw, update)
         sh.run_with(mut scene, mut p, 16, draw, update)
     }
     let .Some(i) = p.chosen else { std.sys.Stdio.write_out("cancelled\n")?; return 2 }

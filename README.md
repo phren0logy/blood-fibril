@@ -104,10 +104,15 @@ keeps the draft content and native tags.
 With Blood UI's native headers, wgpu-native and a Wayland renderer available,
 build `blood build desktop.main -o fibril-picker`. Run
 `./fibril-picker DIR DRAFT_ID` using the absolute store directory and the
-catalogue ID returned by registration. Type a case-sensitive prefix of a tag
-or alias. Exact matches take priority until you navigate. The selected
-tag stays selected as you narrow the query if it still matches. The row
-shows the canonical name and any alias responsible for a match.
+catalogue ID returned by registration. Press Ctrl+K and wait for the search
+field. If the start prompt stays visible, press Ctrl+K again. A keyboard
+that first connects after the window opens can lose its first keystroke.
+The picker ignores typing and navigation until it receives Ctrl+K.
+
+Type a case-sensitive prefix of a tag or alias. Check the canonical name
+beside ▷ and press Down to select it (▶). Exact matches take priority
+until you navigate. Editing keeps the highlighted tag if it still matches,
+but always requires a fresh selection, even for an exact name or alias.
 
 Use arrows to select, Page Up and Page Down to move six rows, or Ctrl
 with Page Up or Page Down to jump to the first or last match. Enter
@@ -120,6 +125,8 @@ After the normal verification workflow builds the CLI, run
 `blood run workflow.main -- desktop "$PWD/fibril-picker"` on Linux with
 Sway, wtype, Foot and the renderer available. The trial creates a private
 headless compositor, keyboard and catalogue. It uses no global shortcuts.
+Run `blood run workflow.main -- hotplug "$PWD/fibril-picker"` to test ten
+pairs of new keyboards with and without the activation shortcut.
 
 ## Try scoped passage search
 

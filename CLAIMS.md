@@ -1,6 +1,6 @@
 # Fibril verification ledger
 
-Evidence recorded on the working tree based on `4dccae9` with the accompanying
+Evidence recorded on the working tree based on `8a5b169` with the accompanying
 source and dependency lock. Re-run on the checked-out revision before relying
 on these results.
 
@@ -118,26 +118,42 @@ The [private seat drill](workflow/seat.blood) exercised three cold picker
 windows on Linux with Blood 0.0.26, headless Sway, pixman, Mesa lavapipe,
 wgpu-native 29.0.1.1, Foot and a persistent wtype keyboard. See the
 [commands](README.md#keyboard-tag-picker-on-linux). A missing swaybg
-produced a wallpaper warning. No click was used. Typing kitchen and Down
+produced a wallpaper warning. No click was used. Ctrl+K, kitchen and Down twice
 then Escape left revision 5 unchanged. One unrelated rename during a focus
 switch caused one stale rejection in one attempt at revision 6. Foot
 received input while away and after close. Enter on a fresh selection
 attached kitchen/b at revision 7. This is observed behavior on one setup.
-Keyboard hotplug, physical seats and other compositors remain untested here.
+Seven more launches check no matches, repeated Enter on an exact alias
+before selection and after editing a selection, choosing that alias over a
+prefix, retaining a highlighted tag across edits and both page shortcuts.
+Hiding and revealing the picker between café and /Δ selected café/Δ.
+The trial checks the saved tag list and revision after every close.
 
-Five more launches check empty search plus Enter then Escape, an exact
-alias competing with a prefix, retaining a manually selected tag while
-typing, and the final and initial page shortcuts. The trial checks the
-saved tag list and revision after every close.
+On `8a5b169`, typing café/Δ and Return with the first virtual keyboard
+connected after map attached afé/Δ in 2 of 10 fresh sessions. The new
+`hotplug` drill checks two independent stores per pair. Without Ctrl+K,
+café/Δ, Down, repeated Return and Escape must leave revision 5 unchanged.
+With immediate Ctrl+K, café/Δ, Down, Return and Escape, only cancellation
+at revision 5 or exactly café/Δ at revision 6 is acceptable. Ten pairs
+passed, with ten cancellations without activation and ten correct writes
+with activation. This samples initial keyboard arrival. It cannot recover
+lost text or establish behavior after disconnection mid-query, with physical
+keyboards, input methods or other compositors.
 
-The integrated trial ran in a disposable checkout of Marrow
-`7f715060c370f1ca61f649ca1f18ad4c0acfff5d`. With the two Fibril binaries
+The integrated trial ran in a disposable snapshot of Marrow's in-progress
+desktop changes based on `7f715060c370f1ca61f649ca1f18ad4c0acfff5d`.
+Use its updated Ctrl+K trial. With the two Fibril binaries
 on absolute paths in `MARROW_FIBRIL` and `MARROW_PICKER`, run
 `BLOOD_NO_VERDICT_CACHE=1 blood test -k 'private editor launches Fibril' --show-output`
 there under the same renderer setup. Single and rapid repeated input
 exercised local save, Escape, retry, external rename, stale selection,
 retry and attachment. Both profiles ended with one unchanged Inbox draft
 and catalogue revision 6. Foot received keyboard input after the editor closed.
+After kitchen/a became revised, its alias still matched kitchen but sorted
+after kitchen/b. Repeating the same row offset failed the saved-tag check.
+Typing kitchen/b and selecting it with Down passed both runs. Ten integrated
+keyboard replacement cases also checked cancellation or the intended tag,
+retrying cancellations with a keyboard already present.
 
 The [picker tests](fibril/picker_tests.blood) use the pinned lexical library
 with invented fixtures from Avidity. The cabinet example exposes a tie at

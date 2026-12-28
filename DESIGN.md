@@ -46,8 +46,10 @@ ID. It filters a sorted snapshot without file I/O while typing and submits
 the selected ID once through the shared editor transaction. This keeps
 native UI dependencies out of the CLI executable. See [desktop checks](CLAIMS.md#desktop-and-retrieval-evidence)
 and the [editor agreement](docs/editor-api.md#picker-interaction). Marrow
-launches this same chooser after saving. The chooser keeps the manually
-selected tag when the matching set narrows. The next desktop work is
+launches this same chooser after saving. Its launch key cannot establish
+keyboard delivery in a new window. Ctrl+K opens the field locally so a
+lost first key leaves the chooser inactive. Edits preserve the highlighted
+identity when possible and always require a fresh selection. The next desktop work is
 grouped tagged and passage results. No global shortcuts or external data
 are required.
 

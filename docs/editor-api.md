@@ -106,9 +106,11 @@ on failure (exit 1). Dismissal prints `cancelled` (exit 2). Invalid arguments
 also exit 2 without that reply. An unavailable draft or window exits 3.
 Treat missing replies after launch as uncertain.
 Marrow shows “Saved locally” before launch and keeps the invoking control,
-profile and saved ID. Fibril focuses the query and shows the current scope
-and selection. Arrow keys move the selection. Enter confirms only the
-displayed choice. Space types normally. Preview is optional. Escape closes
+profile and saved ID. The chooser waits for Ctrl+K in its own window
+before focusing the query. Never synthesize activation in the launcher.
+Down selects the suggested canonical tag. Further arrows move the selection.
+Any edit clears confirmation, including an exact alias. Enter attaches only
+an explicitly selected row. Space types normally in the field. Escape closes
 the innermost action without writing a tag. A changed target or
 revision requires fresh review.
 
