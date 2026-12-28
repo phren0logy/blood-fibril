@@ -3,7 +3,9 @@ Run `blood guide` for syntax/laws, `blood guide std` for typed stdlib signatures
 Run `blood check` and `blood test` after edits (both auto-sync disk).
 
 Use Blood for all new code, tests, dependencies and automation. Start packages
-with `blood new`. Read the pinned compiler's Blood skill before editing code.
+with `blood new`. Read the pinned compiler's [Blood skill](.agents/skills/blood/SKILL.md)
+before editing code. Refresh it from the compiler's `share/skill` directory
+and include its license when changing the toolchain pin.
 Check the standard library and first-party packages first. Consult
 `blood guide upgrading` before changing the toolchain pin.
 

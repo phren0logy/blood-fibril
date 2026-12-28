@@ -26,6 +26,9 @@ blood run workflow.main -- verify
 
 ## Roadmap
 
+See the [design and implementation handoff](DESIGN.md) for the first CLI session,
+the Avidity interface and acceptance tests.
+
 1. Associate tags with stable references to files, URLs, drafts and app objects.
 2. Add Avidity, an internal Blood library for searching explicitly selected
    Markdown collections. Tagging a reference alone must never grant read access.
