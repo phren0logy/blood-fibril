@@ -28,6 +28,10 @@ and `blood guide testing`. Check signatures with `blood map --sig` and
 
 ## Everyday verification
 
+Before handoff or release, refresh [the shared overview](docs/blood-ecosystem.md)
+verbatim from the same path in the `blood-language-experiments` working tree
+on `experiment/next`. Verify the copies match byte for byte.
+
 Run focused native tests while iterating. Run `blood check` and `blood test`
 after edits. Both auto-sync disk. Test observable behavior against independent
 expectations. Include boundaries, invalid inputs and unchanged state after

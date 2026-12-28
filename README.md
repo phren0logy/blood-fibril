@@ -5,6 +5,9 @@ Fibril is an experimental local tag catalogue and search tool written in
 files, links and drafts in one picker while their original apps keep control
 of the content.
 
+See [how the phren0logy Blood projects fit together](docs/blood-ecosystem.md) for the
+planned integrations. Fibril already uses Circulation in its offline demo.
+
 ## Try the in-memory catalogue
 
 From the workspace root with Blood 0.0.26 and Clang, run `blood run fibril.main`.
