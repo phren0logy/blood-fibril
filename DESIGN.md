@@ -13,7 +13,7 @@ ephemeral. Use [local storage](README.md#reopen-a-local-catalogue) to reopen one
   cancellation and standard I/O. Handles are local to one catalogue.
 - [Exchange](fibril/exchange.blood) uses Circulation at `b86ec99` for
   explicitly selected batches and deterministic replay. Live transport remains open.
-- [Verification](CLAIMS.md) covers seven finite models, seeded VM
+- [Verification](CLAIMS.md) covers eight finite models, seeded VM
   runs and process recovery. The extended Coag run sampled 512 histories.
   Oath 0.7.3 embeds Blood 0.0.25, so its revision proof leaves the 0.0.26
   build unproved. Blood also warns about loop vectorization in Clang 23.1.5.
@@ -209,6 +209,12 @@ carries just the ID and reference kind. A first assignment introduces a tag
 name. Later changes use IDs, with new spellings carried by alias operations.
 Tag names and relationship metadata can be sensitive. Review them before
 any disclosure. Bindings, accounts and owner keys stay local.
+
+After interrupted publication, reopen the latest receiver image before
+retrying the frozen batch. Reusing the original candidate can erase edits
+made after the interruption. The [two-peer model](fibril/peer_recovery_tests.blood)
+checks this rule using the existing selection, delivery and storage functions.
+It introduces no transport or second recovery format.
 
 On receipt, apply to a copy and rebuild from the union ordered by Circulation
 tick then writer. Each new entry advances the revision once. A retry leaves

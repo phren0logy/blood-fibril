@@ -1,6 +1,6 @@
 # Fibril verification ledger
 
-Evidence recorded on the working tree based on `ca7463d` with the accompanying
+Evidence recorded on the working tree based on `cbeadd4` with the accompanying
 source and dependency lock. Re-run on the checked-out revision before relying
 on these results.
 
@@ -19,6 +19,7 @@ even when different histories reach equivalent catalogues.
 
 | Invariant and executable evidence | Domain and assumptions | States / edges |
 | --- | --- | --- |
+| [Two-peer publication](fibril/peer_recovery_tests.blood) preserves both local edits and selected memberships without copying private bindings or tags. Duplicate delivery leaves the reopened catalogue unchanged. | Two distinct writers freeze one draft and one assignment each. Either receiver goes first. Each direction fails before rename or at directory flush in MemFs, then reopens, edits locally, retries and delivers a duplicate. Each direction runs at most once as a complete sequence. | 13 / 12 |
 | [Merge orders](fibril/tags_tests.blood) resolve all three IDs to the expected live names and survivors without duplicate membership, including after restart. | Three base tags, two objects, simultaneous A→B, B→C, C→A and one assignment through A. All ordered subsets compared with a hand-written outcome table. | 65 / 64 |
 | [Store codec](fibril/store_tests.blood) preserves membership, writer, object identity and revision. | One reference and tag, all sequences of up to four adds, removals and in-memory encode/decode restarts. No host I/O in this model. | 121 / 120 |
 | [Catalogue edits](fibril/catalogue_tests.blood) preserve unique membership. Only changed assignments advance the revision and log length. Repeated, stale and cancelled edits preserve state. | One created object, two tags, all sequences of zero through four actions. Actions are add or remove either tag, a stale assignment and a cancelled preview. Two independent flags and a counter specify expected results. | 1,555 / 1,554 |
@@ -28,7 +29,9 @@ even when different histories reach equivalent catalogues.
 | [Tag edits cannot grant access](fibril/scope_tests.blood). No text or location enters an unrestricted, canonical or alias request. | Two initial states (never granted and revoked), up to three assignments, removals or aliases on a fixed catalogue. | 80 / 78 |
 
 These claims assume distinct, honest writers, valid immutable operations and
-an in-memory catalogue. They do not cover arbitrary schedules, malformed
+an in-memory catalogue or simulated filesystem. The publication negative
+control writes the stale candidate and observes the missing local tag at
+revision 5 instead of 6. These checks do not cover arbitrary schedules, malformed
 peers, persistent recovery or liveness. The catalogue negative control
 drops removals and requires a violation. A three-state cutoff must report
 `Bounded` without exhaustion. The minimal lost-removal example is `aA`.
