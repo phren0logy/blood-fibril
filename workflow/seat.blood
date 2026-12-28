@@ -1,0 +1,96 @@
+namespace workflow
+
+// Private seat setup adapted from Marrow's MIT-licensed desktop trial.
+
+priv fn isolated(binary: str, dir: str, display: str, move args: Vec<str>) -> std.sys.Command {
+    let cmd = std.sys.command(binary)
+    cmd.args = move args
+    cmd.cwd = dir.clone()
+    cmd.stderr = .Inherit
+    cmd.timeout_ns = 5000000000
+    cmd.env = .Some([
+        "HOME=$dir", "XDG_RUNTIME_DIR=$dir", "PATH=/usr/bin", "LANG=C.UTF-8",
+        "LD_LIBRARY_PATH=/usr/local/lib",
+        "WLR_BACKENDS=headless", "WLR_HEADLESS_OUTPUTS=1", "WLR_RENDERER=pixman",
+        "WLR_LIBINPUT_NO_DEVICES=1", "WAYLAND_DISPLAY=$display",
+    ])
+    cmd
+}
+
+priv fn launch_child(cmd: std.sys.Command) -> std.sys.IoChild needs { std.sys.Process } fails { std.sys.IoError } {
+    let options = std.sys.SpawnOptions.piped()
+    options.stderr = .Inherit
+    std.sys.spawn_io(cmd, options)?
+}
+
+priv fn socket(dir: str, prefix: str, suffix: str) -> str needs { std.sys.Fs, std.sys.Clock } fails { std.sys.IoError } {
+    for _ in 0..250 {
+        for entry in std.sys.Fs.list(dir)? {
+            if entry.name.starts_with(prefix) && entry.name.ends_with(suffix) && !entry.name.ends_with(".lock") {
+                return entry.name.clone()
+            }
+        }
+        std.sys.Clock.sleep(std.time.millis(20))
+    }
+    ""
+}
+
+priv fn mapped(dir: str, display: str, ipc: str, prior: bool) -> bool needs { std.sys.Process, std.sys.Clock } fails { std.sys.IoError, std.sys.Nonzero } {
+    for _ in 0..200 {
+        let tree = std.sys.Process.run(isolated("/usr/bin/swaymsg", dir, display, ["-s", "$dir/$ipc", "-r", "-t", "get_tree"]))?
+        let name = if prior { "fibrilprior" } else { "fibrilpicker" }
+        if tree.stdout.contains(name) { return true }
+        std.sys.Clock.sleep(std.time.millis(20))
+    }
+    false
+}
+
+priv fn desktop_trial(binary: str) -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+    let temp = std.r#test.TempDir.with_prefix("fibril-seat")?
+    defer std.r#test.TempDir.close_quiet(move temp)
+    let dir = temp.path().clone()
+    if !binary.starts_with("/") || status("--init", dir)? != .Code(0) { return false }
+    let reg = api(dir, r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"sample","key":"1"}"#)?
+    let id = first_id(reg) ?? { return false }
+    let seed = session("create 1 file fs - seed\ncreate-tag 2 1 amber\ncreate-tag 3 1 kitchen/a\ncreate-tag 4 1 kitchen/b\nquit\n", dir)?
+    if !seed.ends_with("rev 5\n") { return false }
+    let config = temp.join("config")?
+    std.sys.write_text(config, "xwayland disable\nfocus_follows_mouse no\nfor_window [app_id=\"fibrilpicker\"] floating enable\n")?
+    let sway = launch_child(isolated("/usr/bin/sway", dir, "", ["-c", config]))?
+    defer std.sys.IoChild.abort(move sway)
+    let display = socket(dir, "wayland-", "")?
+    let ipc = socket(dir, "sway-ipc.", ".sock")?
+    if display.is_empty() || ipc.is_empty() { return false }
+    let seat = launch_child(isolated("/usr/bin/wtype", dir, display, ["-s", "60000"]))?
+    defer std.sys.IoChild.abort(move seat)
+    for mode in ["cancelled", "stale", "ok"] {
+        let control = temp.join(mode)?
+        let prior = launch_child(isolated("/usr/bin/foot", dir, display, ["-d", "error", "-a", "fibrilprior", "/usr/bin/tee", control.clone()]))?
+        defer std.sys.IoChild.abort(move prior)
+        if !mapped(dir, display, ipc, true)? || seat.try_wait()?.is_some() { return false }
+        let app = launch_child(isolated(binary, dir, display, [dir.clone(), id.clone()]))?
+        defer std.sys.IoChild.abort(move app)
+        if !mapped(dir, display, ipc, false)? { return false }
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["kitchen", "-k", "Down"]))?
+        if mode == "stale" {
+            let _ = std.sys.Process.run(isolated("/usr/bin/swaymsg", dir, display, ["-s", "$dir/$ipc", "[app_id=fibrilprior] focus"]))?
+            if !session("rename 5 amber orange\nquit\n", dir)?.ends_with("rev 6\n") { return false }
+            let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["away"]))?
+            let _ = std.sys.Process.run(isolated("/usr/bin/swaymsg", dir, display, ["-s", "$dir/$ipc", "[app_id=fibrilpicker] focus"]))?
+        }
+        let key = if mode == "cancelled" { "Escape" } else { "Return" }
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["-k", key]))?
+        let output = std.bytes.Bytes.new()
+        while app.read_stdout_within(mut output, 5000000000)? > 0 {}
+        let expected: u8 = if mode == "ok" { 0 } else if mode == "stale" { 1 } else { 2 }
+        if app.wait_within(5000000000)? != .Some(.Code(expected)) || output.to_str()? != "$mode\n" { return false }
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["back", "-k", "Return", "-M", "ctrl", "d", "-m", "ctrl"]))?
+        let typed = if mode == "stale" { "awayback\n" } else { "back\n" }
+        if prior.wait_within(5000000000)? != .Some(.Code(0)) || std.sys.Fs.read_text(control)? != typed { return false }
+        let read = session("get 0\nquit\n", dir)?
+        let suffix = if mode == "ok" { "[kitchen/b]\nrev 7\n" } else if mode == "stale" { "[]\nrev 6\n" } else { "[]\nrev 5\n" }
+        if !read.ends_with(suffix) { return false }
+        std.sys.Stdio.eprintln("ok: $mode and keyboard return")
+    }
+    true
+}

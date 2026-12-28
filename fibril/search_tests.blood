@@ -99,9 +99,9 @@ test "applied catalogue replay invalidates a pending request and stale preview" 
 
 test "kitchen session keeps four references and discards revoked completion" {
     let output = kitchen()
-    assert output.contains("Tagged 0 · Passages 1\n#4 file")
+    assert output.contains("Tagged 0 · Passages 1\nLexical matches only · check the source\n#4 file")
     assert output.contains("Tagged 3 · Passages 0")
-    assert output.contains("Tagged 4 · Passages 1\nTagged #4 file\n  Passage 1 · lexical 3 · The contractor pays to move the sink.")
+    assert output.contains("Tagged 4 · Passages 1\nLexical matches only · check the source\nTagged #4 file\n  Passage 1 · lexical 3 · The contractor pays to move the sink.")
     assert output.contains("discarded\n> show 1\npreview unavailable")
     assert output.ends_with("> find home\n#0 file [home/kitchen]\n#1 url [home/kitchen]\n#2 draft [home/kitchen]\n#4 file [home/kitchen]")
 }

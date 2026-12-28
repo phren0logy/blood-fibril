@@ -85,3 +85,57 @@ test "default passage row truncates at a UTF-8 boundary and omits the source bin
     assert rows.ends_with("é…") && !rows.contains("hidden-tail") && !rows.contains("private.md")
     assert preview_hit(s, c, 1).contains("hidden-tail")
 }
+
+test "cabinet quote cutoff exposes a tied alternative and more respects revocation" {
+    provide { std.sys.MemFs } {
+        let session = Session { catalogue: notes_catalogue() }
+        let s = Search {}
+        std.sys.Fs.make_dir_all("/notes")?
+        std.sys.write_text("/notes/k1.md", "Marlow Joinery cabinet quote, oak fronts, £4,200. Cancelled after the site visit. Do not order.")?
+        std.sys.write_text("/notes/k2.md", "Penn Workshop cabinet quote, birch ply fronts, £3,650. Accepted; deposit paid.")?
+        let _ = picker(mut s, mut session, "collection /notes")
+        let _ = picker(mut s, mut session, "allow 0 k1.md")
+        let _ = picker(mut s, mut session, "allow 1 k2.md")
+        for clear in [false, true] {
+            assert page(mut s, session.catalogue, "Which cabinet quote did we accept?", .All, 1)
+            let first = picker(mut s, mut session, "finish ${s.generation}")
+            assert first.contains("Equal lexical score beyond cutoff") && first.contains("Cancelled") && !first.contains("Accepted")
+            if clear { revoke(mut s) }
+            let expanded = picker(mut s, mut session, "more")
+            if clear { assert expanded == "no more matches" }
+            else { assert expanded.contains("Shared highest") && expanded.contains("Cancelled") && expanded.contains("Accepted") }
+        }
+    }
+}
+
+// Avidity 71e9a10 Q46. Retain the seven tied passages in their original
+// ID order so Fibril's request-local p1..p7 preserve the same tie break.
+test "Q46 lockers are discoverable beyond five and unanswered helmet matches are evidence only" {
+    provide { std.sys.MemFs } {
+        let session = Session { catalogue: notes_catalogue() }
+        let s = Search {}
+        std.sys.Fs.make_dir_all("/notes")?
+        let lines: Vec<str> = [
+            "Tents may be pitched in Bracken Meadow from noon on Thursday, but the dune strip to the west is closed to campers to protect nesting terns.",
+            "Power for both main stages comes from a solar array on the boathouse roof, backed by two generators burning recycled cooking oil.",
+            "Lost belongings are logged at the post office counter during the festival and afterwards sent to the Caddow library, where they are held for six weeks.",
+            "Rubbish is sorted into three colours of sack and shipped off the island every Monday on the returning supply barge.",
+            "Mobile reception is patchy, so staff coordinate on handheld radios, with channel 4 reserved for emergencies.",
+            "Lockers with phone charging sockets are rented by the day from the lifeboat shed for four pounds.",
+            "Passes can be transferred to another person through the ticket portal until ten days before opening, after which the name on the booking is fixed."
+        ]
+        std.sys.write_text("/notes/festival.md", std.text.join(lines, "\n"))?
+        let _ = picker(mut s, mut session, "collection /notes")
+        let _ = picker(mut s, mut session, "allow 0 festival.md")
+        assert page(mut s, session.catalogue, "What is the daily charge for secure storage?", .All, 5)
+        let first = picker(mut s, mut session, "finish ${s.generation}")
+        assert first.contains("Equal lexical score beyond cutoff") && !first.contains("Lockers")
+        let all = picker(mut s, mut session, "more")
+        assert all.contains("Passages 7") && all.contains("Passage 6 · lexical 2 · Lockers")
+        std.sys.write_text("/notes/museum.md", "The brass diving helmet in the Harbor Room belonged to Ottilie Brannock, who used it to recover lost anchors from Wrenmouth Bay.")?
+        let _ = picker(mut s, mut session, "allow 1 museum.md")
+        let result = picker(mut s, mut session, "search home How much did the museum pay for the brass diving helmet?")
+        assert result.contains("Lexical matches only · check the source")
+        assert result.contains("Ottilie") && !result.contains("four pounds")
+    }
+}

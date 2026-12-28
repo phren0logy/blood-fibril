@@ -95,3 +95,42 @@ test "resolve unassigned tag by alias without disclosing a draft or resurrecting
     assert c == before
     assert request(mut c, r#"{"version":1,"op":"assign","revision":7,"id":"10:2","tag":"10:3"}"#).revision == 8
 }
+
+test "lost assign and remove acknowledgements never replay across undo or unrelated writes" {
+    let c = trio()
+    let add = r#"{"version":1,"op":"assign","revision":5,"id":"10:2","tag":"10:3"}"#
+    let remove = r#"{"version":1,"op":"remove","revision":7,"id":"10:2","tag":"10:3"}"#
+    assert request(mut c, add).code == "ok"
+    assert command(mut c, "rename 6 c unrelated") == "ok"
+    let assigned = c.clone()
+    assert request(mut c, add).code == "stale" && c == assigned
+    assert request(mut c, remove).code == "ok"
+    let removed = c.clone()
+    assert request(mut c, add).code == "stale" && c == removed
+    assert command(mut c, "assign 8 1 a") == "ok"
+    let restored = c.clone()
+    assert request(mut c, remove).code == "stale" && c == restored
+    assert request(mut c, remove.replace("7", "99")).code == "stale" && c == restored
+    c.revision = std.u32.MAX
+    let exhausted = c.clone()
+    assert request(mut c, remove.replace("7", "4294967295")).code == "revision_exhausted"
+    assert c == exhausted
+}
+
+test "lost creation cannot retarget a renamed or merged tag through its former spelling" {
+    let c = trio()
+    let create = r#"{"version":1,"op":"create_tag","revision":5,"id":"10:2","name":"garden"}"#
+    assert request(mut c, create).code == "ok"
+    assert command(mut c, "rename 6 garden yard") == "ok"
+    assert command(mut c, "merge 7 yard a") == "ok"
+    let before = c.clone()
+    assert request(mut c, create).code == "stale"
+    assert request(mut c, create.replace("5", "8")).code == "name_taken"
+    let read = request(mut c, r#"{"version":1,"op":"get","id":"10:2"}"#)
+    assert read.objects[0].tags[0].id == "10:3" && c == before
+    let other = trio()
+    assert command(mut other, "rename 5 a garden") == "ok"
+    let snapshot = other.clone()
+    assert request(mut other, create).code == "stale" && other == snapshot
+    assert other.objects[1].tags.is_empty()
+}

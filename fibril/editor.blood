@@ -124,17 +124,19 @@ priv fn editor(mut c: Catalogue, req: EditorRequest) -> Reply {
             result.objects.push(reference(c, i))
             return result
         }
-        if !fresh(c.revision, req.revision) || c.revision == std.u32.MAX {
+        if !fresh(c.revision, req.revision) {
             return Reply { code: "stale", revision: c.revision }
         }
+        if c.revision == std.u32.MAX { return Reply { code: "revision_exhausted", revision: c.revision } }
         let i = register(mut c, move key)
         result.objects.push(reference(c, i))
     } else {
         let .Some(i) = by_id(c, req.id) else { return Reply { code: "unknown_object", revision: c.revision } }
         if req.op != "get" {
-            if !fresh(c.revision, req.revision) || c.revision == std.u32.MAX {
+            if !fresh(c.revision, req.revision) {
                 return Reply { code: "stale", revision: c.revision }
             }
+            if c.revision == std.u32.MAX { return Reply { code: "revision_exhausted", revision: c.revision } }
             if req.op == "create_tag" {
                 if resolve(c, req.name).is_some() { return Reply { code: "name_taken", revision: c.revision } }
                 let _ = membership(mut c, i, .New(req.name.clone()), true)
@@ -156,6 +158,10 @@ priv fn editor_call(dir: str) -> Reply needs { std.sys.Stdio, std.sys.Fs } {
     let bytes = std.sys.Stdio.read_all_bytes(16384) ?? { return Reply { code: "invalid_request" } }
     let raw = bytes.to_str() ?? { return Reply { code: "invalid_request" } }
     let .Some(req) = editor_request(raw) ?? .None else { return Reply { code: "invalid_request" } }
+    transact(dir, req)
+}
+
+priv fn transact(dir: str, req: EditorRequest) -> Reply needs { std.sys.Fs } {
     if !directory(dir) { return Reply { code: "store_error" } }
     let path = std.path.join(dir, "catalogue.fibril")
     let guard = std.sys.Fs.try_lock_path(path) ?? { return Reply { code: "store_error" } }

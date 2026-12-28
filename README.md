@@ -8,9 +8,22 @@ of the content.
 See [how the phren0logy Blood projects fit together](docs/blood-ecosystem.md) for the
 planned integrations. Fibril already uses Circulation in its offline demo.
 
+## First checkout
+
+Populate the Blood 0.0.26 package cache and verify the tracked lock.
+A fresh checkout can reuse cached provenance receipts. With an empty cache,
+an ordinary fetch collects the receipts needed by frozen verification.
+
+```sh
+blood pkg fetch
+git diff --exit-code HEAD -- package.lock
+blood pkg fetch --frozen
+blood check --offline
+```
+
 ## Try the in-memory catalogue
 
-From the workspace root with Blood 0.0.26 and Clang, run `blood run fibril.main`.
+From the workspace root with Blood 0.0.26 and Clang, run `blood run cli.main`.
 Type `demo` to search an isolated fixture for `home`. The unavailable PDF,
 supplier URL and saved draft appear once each. The app object tagged
 `homework` stays out. The executable uses standard I/O, OS randomness
@@ -86,6 +99,21 @@ request on stdin. See the [editor API](docs/editor-api.md) for registration,
 tag IDs and recovery after a lost reply. Retry tagging alone. The editor
 keeps the draft content and native tags.
 
+## Keyboard tag picker on Linux
+
+With Blood UI's native headers, wgpu-native and a Wayland renderer available,
+build `blood build desktop.main -o fibril-picker`. Run
+`./fibril-picker DIR DRAFT_ID` using the absolute store directory and the
+catalogue ID returned by registration. Type a case-sensitive prefix of a tag
+or alias. Arrows select an existing tag, Enter attaches it and Escape cancels.
+Only unassigned tags appear. A changed catalogue requires a new selection.
+The CLI continues to work without a window or native graphics runtime.
+
+After the normal verification workflow builds the CLI, run
+`blood run workflow.main -- desktop "$PWD/fibril-picker"` on Linux with
+Sway, wtype, Foot and the renderer available. The trial creates a private
+headless compositor, keyboard and catalogue. It uses no global shortcuts.
+
 ## Try scoped passage search
 
 Type `kitchen` for the complete four-step trial in a disposable memory
@@ -96,6 +124,9 @@ reply and closes the preview. All four references remain tagged.
 The [ranker](fibril/ranker.blood) calls the pinned [Avidity lexical library](https://github.com/phren0logy/blood-avidity/tree/a85528dc6e678cfe4cb8fa8415ec89e31e698b8f/avidity)
 in process. It scores distinct whole query terms with ASCII case folding.
 Only authorized passages within the chosen tag scope reach Avidity.
+Lexical matches can appear even when no source answers the question.
+Shared leaders and ties across the display limit are flagged. Type `more`
+to expand the same scope by ten after rechecking grants and revision.
 
 For a manual trial, use an invented UTF-8 file `quote.md` in a disposable
 directory. Give it a heading `# Kitchen` and the next line

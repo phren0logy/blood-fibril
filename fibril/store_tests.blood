@@ -134,3 +134,26 @@ test "verify restart schedules preserve revisions writer identity and membership
     assert result.space.states_len() == 121
     assert result.space.generated_edges() == 120
 }
+
+test "selected recovery reopens a separate writer and leaves the original private draft intact" {
+    provide { std.sys.MemFs } {
+        let original = offline(7)
+        let _ = command(mut original, "create 0 draft marrow profile-a 11")
+        let _ = command(mut original, "create-tag 1 0 garden")
+        let _ = command(mut original, "create-tag 2 0 private")
+        assert publish("original", original) == .Saved
+        let .Some(batch) = select_ops(original, ["7:1", "7:2"]) else { assert false; return }
+        let fresh = offline(8)
+        assert deliver(mut fresh, batch) == .Some(2)
+        assert publish("fresh", fresh) == .Saved
+        let .Some(reopened) = open_store("fresh") else { assert false; return }
+        assert reopened.objects[0].binding.is_none()
+        assert command(mut reopened, "find garden") == "#0 draft (unbound) [garden]"
+        assert command(mut reopened, "find private") == "no matches"
+        assert command(mut reopened, "create 2 draft marrow profile-b 11") == "created #1"
+        assert reopened.objects[1].id == "8:3"
+        assert publish("fresh", reopened) == .Saved
+        assert open_store("original") == .Some(original)
+        assert open_store("fresh") == .Some(reopened)
+    }
+}

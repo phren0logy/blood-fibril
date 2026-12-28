@@ -1,7 +1,6 @@
 Package {
     name: "fibril"
     version: "0.1.0"
-    entry: "fibril.main"
     caps: [.Stdio, .Random, .Fs, .Env]
     test_caps: [.Clock, .Scheduler, .Fs, .Env]
     test_deps: [

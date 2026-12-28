@@ -16,7 +16,8 @@ and `blood guide testing`. Check signatures with `blood map --sig` and
   replaceable layers.
 - Pin external sources and commit `package.lock` with dependency changes.
   Keep durable formats, action encodings and regression fixtures under
-  Fibril's control. Check `blood pkg fetch --frozen` in a fresh checkout
+  Fibril's control. In a fresh checkout run `blood pkg fetch`, verify the tracked
+  lock is unchanged, then run `blood pkg fetch --frozen` and `blood check --offline`
   after dependency changes.
 - Read `blood guide upgrading` before changing the compiler pin. Refresh
   the complete local skill from the new compiler's `share/skill` and include

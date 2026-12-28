@@ -3,7 +3,7 @@
 ## Handoff · 2026-12-28
 
 The in-memory catalogue and offline Circulation prototype are complete.
-Run `blood run fibril.main` and enter `demo` for the first scenario below
+Run `blood run cli.main` and enter `demo` for the first scenario below
 or `exchange` for a two-device round trip. Both use isolated fixtures.
 `history` shows operations from the open catalogue. Default sessions are
 ephemeral. Use [local storage](README.md#reopen-a-local-catalogue) to reopen one.
@@ -33,12 +33,13 @@ Both routes resolve a tag once and pass its slot to the same membership edit.
 Marrow owns the two-process integration test. Its first CLI trial against
 `f70b198` recovered both lost replies after one local save.
 
-**Next desktop trial.** In a disposable session, save a draft once, launch
-the picker, narrow to two similarly named tags, move with the arrow keys
-and cancel with Escape. Check unchanged membership. Repeat and confirm
-the visible selection with Enter. Switch windows during a third attempt
-and check that focus stays there. Record focus separately from CLI results.
-See the [editor interaction agreement](docs/editor-api.md#picker-interaction).
+**Desktop handoff.** The [picker](desktop/main.blood) takes one local draft
+ID. It filters a sorted snapshot without file I/O while typing and submits
+the selected ID once through the shared editor transaction. This keeps
+native UI dependencies out of the CLI executable. See [desktop checks](CLAIMS.md#desktop-and-retrieval-evidence)
+and the [editor agreement](docs/editor-api.md#picker-interaction). Next,
+exercise the actual editor launcher and add grouped tagged and passage
+results. No global shortcuts or external data are required.
 
 **Review follow-up.** The CLI uses distinct unrestricted and tagged scopes.
 Both cancellation words discard pending work. A failed search invalidates
@@ -46,8 +47,8 @@ old previews. A changed note loses its grant and invalidates pending results.
 Uncertain collection identity revokes all access. Default rows omit bindings
 and bound passage text to 160 UTF-8 bytes. New tags require explicit creation.
 The API resolves exact canonical names and aliases independently of usage.
-Marrow owns the next real caller test for unassigned tags and switching
-drafts before reconciling a lost reply.
+Marrow reported its 3ea2a9c caller passed against ca7463d for unassigned tags,
+idle access and switching drafts before reconciliation.
 
 For the graphical picker, separate prefix suggestions from exact lookup.
 Keep one input and a removable scope filter. Group matches by stable ID and

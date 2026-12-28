@@ -53,6 +53,14 @@ priv fn allow(mut s: Search, c: Catalogue, args: str) -> str needs { std.sys.Fs 
     "allowed #$i · $status"
 }
 
+priv fn page(mut s: Search, c: Catalogue, query: str, scope: Scope, limit: u64) -> bool {
+    let .Some(request) = begin(mut s, c, query, scope, limit + 1) else { return false }
+    request.visible = limit
+    let reply = rank(request.input)
+    s.pending = .Some(Deferred { request: move request, reply: move reply })
+    true
+}
+
 priv fn picker(mut s: Search, mut session: Session, line: str) -> str needs { std.sys.Fs } {
     if line == "kitchen" { return kitchen() }
     if line == "revoke" {
@@ -75,7 +83,7 @@ priv fn picker(mut s: Search, mut session: Session, line: str) -> str needs { st
     let verb = line.split(" ")[0]
     let all = verb == "search-all" || verb == "start-all"
     let searching = all || verb == "search" || verb == "start"
-    if !searching && !line.starts_with("finish ") && !line.starts_with("show ") {
+    if !searching && line != "more" && !line.starts_with("finish ") && !line.starts_with("show ") {
         return submit(mut session, line)
     }
     if searching { invalidate(mut s) }
@@ -84,7 +92,14 @@ priv fn picker(mut s: Search, mut session: Session, line: str) -> str needs { st
         let n = std.num.parse_u64(line[5..]) ?? { return "expected passage number" }
         return preview_hit(s, session.catalogue, n)
     }
-    if searching {
+    if line == "more" {
+        let .Some(next) = std.mem.take(mut s.more) else { return "no more matches" }
+        if s.preview_revision != session.catalogue.revision {
+            invalidate(mut s)
+            return "stale catalogue; search again"
+        }
+        if !page(mut s, session.catalogue, next.query, next.scope, next.limit) { return "invalid search" }
+    } else if searching {
         let args = line[verb.len()..].trim()
         let scope: Scope = .All
         let query = args.clone()
@@ -93,13 +108,10 @@ priv fn picker(mut s: Search, mut session: Session, line: str) -> str needs { st
             scope = .Tagged(args[..split].clone())
             query = args[split+1..].trim()
         }
-        let .Some(request) = begin(mut s, session.catalogue, query, scope, 10) else {
+        if !page(mut s, session.catalogue, query, scope, 10) {
             return "invalid scope or empty query"
         }
-        let generation = request.generation
-        let reply = rank(request.input)
-        s.pending = .Some(Deferred { request: move request, reply: move reply })
-        if verb == "start" || verb == "start-all" { return "pending search $generation" }
+        if verb == "start" || verb == "start-all" { return "pending search ${s.generation}" }
     } else {
         let generation = std.num.parse_u64(line[7..]) ?? { return "expected search generation" }
         if generation != s.generation { return "discarded" }

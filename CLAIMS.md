@@ -1,6 +1,6 @@
 # Fibril verification ledger
 
-Evidence recorded on the working tree based on `aaa679b` with the accompanying
+Evidence recorded on the working tree based on `ca7463d` with the accompanying
 source and dependency lock. Re-run on the checked-out revision before relying
 on these results.
 
@@ -108,3 +108,27 @@ and action string. Strict replay checks reject 27 or 29 draws. See the [campaign
 copy produced `REFUTED` with an ensures violation at (0, 0). This is an
 experiment on a different compiler. The 0.0.26 contract remains unproved
 by Oath. Rerun when the verifier supports the project pin.
+
+## Desktop and retrieval evidence
+
+The [private seat drill](workflow/seat.blood) exercised three cold picker
+windows on Linux with Blood 0.0.26, headless Sway, pixman, Mesa lavapipe,
+wgpu-native 29.0.1.1, Foot and a persistent wtype keyboard. See the
+[commands](README.md#keyboard-tag-picker-on-linux). A missing swaybg
+produced a wallpaper warning. No click was used. Typing kitchen and Down
+then Escape left revision 5 unchanged. One unrelated rename during a focus
+switch caused one stale rejection in one attempt at revision 6. Foot
+received input while away and after close. Enter on a fresh selection
+attached kitchen/b at revision 7. This is observed behavior on one setup.
+Keyboard hotplug, physical seats, editor launch and other compositors remain
+untested here.
+
+The [picker tests](fibril/picker_tests.blood) use the pinned lexical library
+with invented fixtures from Avidity. The cabinet example exposes a tie at
+one. The seven tied Q46 rows in their original relative order recover the
+lockers passage at six after expanding five. The museum price question
+matches text that does not supply a price. None establishes semantic relevance.
+The [editor regressions](fibril/editor_tests.blood) check membership after
+lost replies, undo, unrelated edits, rename and merge. [Storage tests](fibril/store_tests.blood)
+reopen an independently provisioned writer with reviewed metadata and no
+private bindings. They assume distinct reserved writer IDs.

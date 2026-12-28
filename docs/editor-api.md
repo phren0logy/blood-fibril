@@ -75,10 +75,18 @@ for existing tags. An unchanged membership leaves the revision unchanged.
   An existing binding resolves without a write even at an old revision.
   New registrations and all tag edits require the current store revision
   (an unsigned 32-bit integer).
-- For `stale`, `read_back`, `write_failed` or uncertain delivery, resolve the
-  original reference or use `get`. If the intended membership is present
-  after adding or absent after removing, finish. Otherwise have the user
-  review the current object and tag before submitting a fresh edit.
+- A past or future edit revision returns `stale`. An exact revision at the
+  unsigned maximum returns `revision_exhausted`. Stop editing that store.
+  Even an unrelated change invalidates the selection.
+- `write_failed` means replacement was refused before publication.
+  `read_back` means replacement occurred but durability is uncertain.
+  For a lost reply or uncertain outcome, read the original object by ID.
+  For assignment or removal compare the exact tag ID. This establishes
+  current membership only. Another writer could have changed it or undone
+  the edit. Never replay automatically with a newer revision.
+- After a lost creation reply, `resolve_tag` can find a candidate. A name
+  alone cannot establish identity or authorship. Review the ID and current
+  membership before any new edit, especially after a merge or rename.
 - For `name_taken`, `retired_tag`, `unknown_tag` or `unknown_object`, refresh
   the selection. Never substitute a similarly named tag or a different draft.
   For `busy`, retry after the active transaction finishes. For `store_error`,
@@ -93,7 +101,10 @@ for existing tags. An unchanged membership leaves the revision unchanged.
 
 ## Picker interaction
 
-This is the agreed desktop behavior, pending a keyboard-only trial.
+The separate picker prints `ok` on success (exit 0) or a transaction code
+on failure (exit 1). Dismissal prints `cancelled` (exit 2). Invalid arguments
+also exit 2 without that reply. An unavailable draft or window exits 3.
+Treat missing replies after launch as uncertain.
 Marrow shows “Saved locally” before launch and keeps the invoking control,
 profile and saved ID. Fibril focuses the query and shows the current scope
 and selection. Arrow keys move the selection. Enter confirms only the

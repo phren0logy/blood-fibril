@@ -24,6 +24,7 @@ priv fn tagged_objects(c: Catalogue, scope: Scope) -> Vec<u64> {
 }
 
 priv struct Request {
+    visible: u64 = 0
     generation: u64
     grant: u64
     revision: u32
@@ -37,7 +38,14 @@ priv struct Deferred {
     reply: Option<Vec<avidity.Hit>>
 }
 
+priv struct Expansion {
+    query: str
+    scope: Scope
+    limit: u64
+}
+
 priv struct Search {
+    more: Option<Expansion> = .None
     root: str = ""
     root_id: Option<std.sys.FileId> = .None
     grant: u64 = 0
@@ -49,6 +57,7 @@ priv struct Search {
 }
 
 priv fn invalidate(mut s: Search) {
+    s.more = .None
     s.generation += 1
     s.pending = .None
     s.previews.clear()
@@ -147,6 +156,14 @@ priv fn complete(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<avid
         if !authorized(s, r.locations[k]) { return fallback(c, r.scope, "stale source; refresh access") }
     }
     s.preview_revision = c.revision
+    let notice = ""
+    if r.visible > 0 && hits.len() > r.visible {
+        let tied = hits[r.visible-1].score == hits[r.visible].score
+        notice = if tied { "Equal lexical score beyond cutoff · type more to compare" }
+            else { "More matches · type more" }
+        let _ = indices.try_remove(r.visible)
+        s.more = .Some(Expansion { query: r.input.query.clone(), scope: r.scope.clone(), limit: r.visible + 10 })
+    }
     let tagged = tagged_objects(c, r.scope)
     let objects: Vec<u64> = []
     for k in indices {
@@ -156,6 +173,11 @@ priv fn complete(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<avid
     }
     for i in tagged { if !objects.contains(i) { objects.push(i) } }
     let rows: Vec<str> = ["Tagged ${tagged.len()} · Passages ${indices.len()}"]
+    if !notice.is_empty() { rows.push(notice) }
+    if !indices.is_empty() { rows.push("Lexical matches only · check the source") }
+    if indices.len() > 1 && hits[0].score == hits[1].score {
+        rows.push("Shared highest lexical score · compare the sources")
+    }
     if s.notes.is_empty() { rows.push("no grants") }
     else if r.input.passages.is_empty() { rows.push("empty scope") }
     else if indices.is_empty() { rows.push("no hits") }

@@ -1,0 +1,89 @@
+namespace desktop
+
+priv enum Message { Focus, Changed(str), Up, Down, Accept, Dismiss }
+
+priv struct Picker {
+    source: fibril.Selection
+    query: str = ""
+    matches: Vec<u64> = []
+    cursor: u64 = 0
+    armed: bool = false
+    chosen: Option<u64> = .None
+    closed: bool = false
+}
+
+priv fn filter_rows(mut p: Picker) {
+    p.matches.clear()
+    p.cursor = 0
+    for i in 0..p.source.choices.len() {
+        let tag = p.source.choices[i]
+        let found = tag.name.starts_with(p.query)
+        for alias in tag.aliases {
+            if alias.starts_with(p.query) { found = true; break }
+        }
+        if found { p.matches.push(i) }
+    }
+}
+
+priv fn draw(p: Picker, mut v: ui.View<Message>) {
+    v.col("picker", ui.Box { gap: 12.0 }.with_pad_all(20.0)) { mut v =>
+        v.text("heading", "Add a tag to saved draft #${p.source.handle}", ui.StyleId.none())
+        v.field("query", "Tag name or alias", p.query, ui.FieldSpec {}) { move text => .Changed(move text) }
+        let start = p.cursor / 6 * 6
+        let count = p.matches.len()
+        let status = if count == 0 { "No matching tags" } else if !p.armed { "$count tags · type or select" } else { "${p.cursor + 1} of $count tags" }
+        v.text("count", status, ui.StyleId.none())
+        for j in start..start+6 {
+            if j >= count { break }
+            let name = p.source.choices[p.matches[j]].name
+            let marker = if p.armed && j == p.cursor { "▶  " } else { "    " }
+            v.text("row$j", "$marker$name", ui.StyleId.none())
+        }
+        v.text("help", "↑ ↓  Select     Enter  Attach     Esc  Cancel", ui.StyleId.none())
+        v.key(.Escape, ui.Mods {}, .Dismiss)
+        v.key(.Down, ui.Mods {}, .Down)
+        v.key(.Up, ui.Mods {}, .Up)
+        v.key(.Enter, ui.Mods {}, .Accept)
+    }
+}
+
+priv fn update(mut p: Picker, move msg: Message, move cmds: ui.Cmds<Message>) -> ui.Cmds<Message> {
+    if p.closed { return cmds }
+    match move msg {
+        .Focus => cmds.focus(ui.key("picker").child("query")),
+        .Changed(text) => { p.query = move text; p.armed = !p.query.is_empty(); filter_rows(mut p) },
+        .Up => { p.armed = true; if p.cursor > 0 { p.cursor -= 1 } },
+        .Down => { if !p.armed { p.armed = true } else if p.cursor + 1 < p.matches.len() { p.cursor += 1 } },
+        .Accept => {
+            if p.cursor < p.matches.len() && p.armed {
+                p.chosen = .Some(p.matches[p.cursor])
+                p.closed = true
+                cmds.quit()
+            }
+        },
+        .Dismiss => { p.closed = true; cmds.quit() },
+    }
+    cmds
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    let args = std.os.args()
+    if args.len() != 2 { std.sys.Stdio.eprintln("usage: fibril-picker DIR DRAFT_ID"); return 2 }
+    let .Some(source) = fibril.selection(args[0], args[1]) else { return 3 }
+    let p = Picker { source: move source }
+    filter_rows(mut p)
+    provide { ui.WindowHost } {
+        let sh = ui.Window.open(540.0, 380.0, "FibrilPicker", .Dark, .Standard {})
+        defer sh.close()
+        if !sh.is_open() { return 3 }
+        let scene = ui.Scene.new<Message>(540.0, 380.0)
+        let kind = scene.step_with(p, mut sh, ui.OutlineText {}, draw)
+        let _ = sh.present(mut scene, kind, true)
+        ui.dispatch_with(mut scene, mut p, Message.Focus, draw, update)
+        sh.run_with(mut scene, mut p, 16, draw, update)
+    }
+    let .Some(i) = p.chosen else { std.sys.Stdio.write_out("cancelled\n")?; return 2 }
+    let code = fibril.attach(p.source, i)
+    std.sys.Stdio.write_out("$code\n")?
+    if code == "ok" { 0 } else { 1 }
+}
