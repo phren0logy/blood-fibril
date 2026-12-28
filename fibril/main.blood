@@ -5,17 +5,112 @@ priv fn matches(tag: str, query: str) -> bool {
     !query.is_empty() && (tag == query || tag.starts_with("$query/"))
 }
 
-pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    std.sys.Stdio.write_out("Fibril · demo matches for home\n")?
-    for tag in ["home", "home/kitchen", "homework"] {
-        if matches(tag, "home") { std.sys.Stdio.write_out("$tag\n")? }
-    }
-}
-
 test "parent tags include descendants at a slash boundary" {
     assert matches("home", "home")
     assert matches("home/kitchen/quotes", "home")
     assert !matches("homework", "home")
     assert !matches("home", "home/kitchen")
     assert !matches("home", "")
+}
+
+priv const HELP: str = "create REV file|url|draft|app NAMESPACE ACCOUNT KEY\nassign REV ID TAG | remove REV ID TAG | alias REV TAG ALIAS\nget ID | find PATH | demo | help | quit\npreview EDIT | confirm | cancel"
+
+priv fn command(mut c: Catalogue, line: str) -> str {
+    let args = line.trim().split(" ").filter { word => !word.is_empty() }
+    if args.is_empty() { return HELP }
+    if args[0] == "help" { return HELP }
+    if args[0] == "get" {
+        if args.len() != 2 { return "error: expected object ID" }
+        let .Some(i) = object_id(c, args[1]) else { return "error: unknown object" }
+        return describe(c, i)
+    }
+    if args[0] == "find" {
+        if args.len() != 2 || !valid(args[1]) { return "error: invalid query" }
+        let rows: Vec<str> = []
+        for i in find_objects(c, args[1]) { rows.push(describe(c, i)) }
+        if rows.is_empty() { return "no matches" }
+        return std.text.join(rows, "\n")
+    }
+    edit(mut c, args)
+}
+
+priv fn demo() -> str {
+    let c = Catalogue {}
+    for line in [
+        "create 0 file local - unavailable-contractor.pdf",
+        "create 1 url web - https://supplier.invalid",
+        "create 2 draft editor alice saved-draft",
+        "create 3 app tasks alice exercise",
+        "assign 4 0 home/kitchen",
+        "assign 5 1 home/kitchen",
+        "assign 6 2 home/kitchen",
+        "assign 7 3 homework",
+    ] {
+        let _ = command(mut c, line)
+    }
+    command(mut c, "find home")
+}
+
+priv fn respond(mut session: Session, bytes: std.bytes.Bytes) -> bool needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let line = bytes.to_str() ?? {
+        std.sys.Stdio.write_out("error: invalid UTF-8\n")?
+        return true
+    }
+    if line.trim() == "quit" { return false }
+    let result = submit(mut session, line.trim())
+    std.sys.Stdio.write_out("$result\nrev ${session.catalogue.revision}\n")?
+    true
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Random } fails { std.os.Errno, std.sys.IoError } {
+    let session = Session { catalogue: offline(std.rand.below(18446744073709551615)?) }
+    let chunk = std.bytes.Bytes.new()
+    let line = std.bytes.Bytes.new()
+    std.sys.Stdio.write_out("Fibril · in-memory session\n$HELP\nrev 0\n")?
+    loop {
+        chunk.clear()
+        if std.sys.Stdio.read_in(mut chunk)? == 0 { break }
+        for b in chunk.view_of() {
+            if b == 10 {
+                if !respond(mut session, line)? { return }
+                line.clear()
+            } else { line.push_byte(b) }
+        }
+    }
+    if !line.is_empty() { let _ = respond(mut session, line)? }
+}
+
+priv struct Session {
+    catalogue: Catalogue = Catalogue {}
+    pending: Vec<str> = []
+}
+
+priv fn submit(mut session: Session, line: str) -> str {
+    if line == "demo" { return demo() }
+    if line == "exchange" { return exchange_demo() }
+    if line == "history" {
+        let lines = session.catalogue.journal.replica.lines(DOCUMENT)
+        if lines.is_empty() { return "no operations" }
+        return std.text.join(lines, "\n")
+    }
+    if line == "cancel" {
+        session.pending.clear()
+        return "cancelled"
+    }
+    if line == "confirm" {
+        if session.pending.is_empty() { return "error: no pending edit" }
+        let frozen = std.mem.take(mut session.pending)
+        return edit(mut session.catalogue, frozen)
+    }
+    if line.starts_with("preview ") {
+        if !session.pending.is_empty() { return "error: confirm or cancel pending edit" }
+        let args = line[8..].trim().split(" ").filter { word => !word.is_empty() }
+        let trial = session.catalogue.clone()
+        let result = edit(mut trial, args)
+        if trial.revision == session.catalogue.revision { return result }
+        let summary = "pending: ${std.text.join(args, " ")} -> $result"
+        session.pending = move args
+        return summary
+    }
+    command(mut session.catalogue, line)
 }

@@ -1,15 +1,16 @@
 namespace workflow
 
-priv fn run(move args: Vec<str>) needs { std.sys.Process, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero } {
+priv fn run(move args: Vec<str>, mode: str = "") needs { std.sys.Process, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero } {
     std.sys.Stdio.eprintln("blood ${std.text.join(args, " ")}")
     let cmd = std.sys.command("blood")
     cmd.args = move args
     cmd.stdout = .Inherit
     cmd.stderr = .Inherit
     let env: Vec<str> = ["BLOOD_NO_VERDICT_CACHE=1"]
+    if !mode.is_empty() { env.push("FIBRIL_COAG=$mode") }
     for entry in std.sys.Env.vars_bytes() {
         let key = entry.key.to_str() ?? { continue }
-        if key == "BLOOD_NO_VERDICT_CACHE" { continue }
+        if key == "BLOOD_NO_VERDICT_CACHE" || key == "FIBRIL_COAG" { continue }
         let value = entry.value.to_str() ?? { continue }
         env.push("$key=$value")
     }
@@ -17,15 +18,50 @@ priv fn run(move args: Vec<str>) needs { std.sys.Process, std.sys.Env, std.sys.S
     let _ = std.sys.Process.run(cmd)?
 }
 
-pub fn main() -> u8 needs { std.sys.Process, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero } {
+// Run the actual compiled executable twice. EOF submits the last line and
+// ending the process discards the catalogue.
+priv fn session(input: str) -> str needs { std.sys.Process } fails { std.sys.IoError } {
+    let cmd = std.sys.command("./blood-fibril")
+    cmd.timeout_ns = 5000000000
+    let child = std.sys.spawn_io(cmd, .{ own_group: false, reset_sigpipe: false, stdin: .Pipe, stdout: .Capture, stderr: .Capture })?
+    child.write_all(std.bytes.of_str(input)) catch { std.sys.IoError { .. } => {
+        std.sys.IoChild.abort(move child)
+        return ""
+    } }
+    child.close_stdin()
+    let output = std.sys.IoChild.close(move child)?
+    if output.status != .Code(0) || output.timed_out || !output.stderr.is_empty() { return "" }
+    output.stdout.clone()
+}
+
+pub fn main() -> u8 needs { std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
     let args = std.os.args()
+    if args.len() == 1 && args[0] == "oath" { return oath()? }
+    if args.len() == 1 && args[0] == "campaign" {
+        run(["test", "--tag", "campaign", "--show-output"], "persist")?
+        return 0
+    }
+    if args.len() == 2 && args[0] == "replay" && args[1] != "persist" && !args[1].is_empty() {
+        run(["test", "--tag", "campaign", "--show-output"], args[1])?
+        return 0
+    }
     if args.len() != 1 || args[0] != "verify" {
-        std.sys.Stdio.eprintln("usage: blood run workflow.main -- verify")
+        std.sys.Stdio.eprintln("usage: blood run workflow.main -- verify | campaign | replay TOKEN | oath")
         return 2
     }
+    run(["pkg", "fetch", "--frozen"])?
     run(["check"])?
     run(["test"])?
+    run(["test", "-k", "seeded catalogue histories", "--engine", "vm", "--seeds", "42:8"])?
     run(["lint"])?
     run(["build", "fibril.main", "-o", "blood-fibril"])?
+    let first = session("create 0 app tasks - item\nassign 1 0 home/kitchen\nfind home")?
+    let second = session("find home\nquit\n")?
+    if !first.ends_with("#0 app tasks - item [home/kitchen]\nrev 2\n") ||
+        !second.ends_with("no matches\nrev 0\n") {
+        std.sys.Stdio.eprintln("failed CLI session isolation or EOF check")
+        return 1
+    }
+    std.sys.Stdio.eprintln("ok: CLI session isolation and EOF")
     0
 }

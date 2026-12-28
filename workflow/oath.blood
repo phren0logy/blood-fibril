@@ -1,0 +1,31 @@
+namespace workflow
+
+priv fn verdict(move args: Vec<str>, negative: bool) -> bool needs { std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let cmd = std.sys.command("blood-oath")
+    cmd.args = move args
+    let output = std.sys.Process.run(cmd) catch { std.sys.Nonzero { output } => output, _ => ? }
+    std.sys.Stdio.eprintln(output.stdout)
+    if !output.stderr.is_empty() { std.sys.Stdio.eprintln(output.stderr) }
+    if negative {
+        return output.status == .Code(1) && output.stdout.starts_with("REFUTED  fibril.fresh\n") &&
+            output.stdout.contains("ensures_violation")
+    }
+    output.status == .Code(0) && output.stdout.starts_with("PROVED  fibril.fresh\n")
+}
+
+priv fn oath() -> u8 needs { std.sys.Process, std.sys.Stdio, std.sys.Fs, std.sys.Env } fails { std.sys.IoError, std.Malformed } {
+    let tmp = std.r#test.TempDir.with_prefix("fibril-oath")?
+    defer std.r#test.TempDir.close_quiet(move tmp)
+    let source = "fibril/revision.blood"
+    let cert = std.path.join(tmp.path(), "fresh.ocp")
+    let broken = std.path.join(tmp.path(), "broken.blood")
+    let original = std.sys.Fs.read_text(source)?
+    let mutant = original.replace("\n    current == expected\n", "\n    current != expected\n")
+    if original == mutant { return 1 }
+    std.sys.write_text(broken, mutant)?
+    if !verdict(["prove", source.clone(), "fibril.fresh", "--out", cert.clone()], false)? { return 1 }
+    if !verdict(["replay", source, "fibril.fresh", cert.clone()], false)? { return 1 }
+    if !verdict(["prove", broken.clone(), "fibril.fresh"], true)? { return 1 }
+    std.sys.Stdio.eprintln("Oath experiment only. Compare its embedded compiler with the workspace pin.")
+    0
+}

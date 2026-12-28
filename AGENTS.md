@@ -1,16 +1,73 @@
-This is a Blood workspace (`workspace.blood` lists member packages).
-Run `blood guide` for syntax/laws, `blood guide std` for typed stdlib signatures, and `blood guide list` for all topics.
-Run `blood check` and `blood test` after edits (both auto-sync disk).
+# Working on Fibril
 
-Use Blood for all new code, tests, dependencies and automation. Start packages
-with `blood new`. Read the pinned compiler's [Blood skill](.agents/skills/blood/SKILL.md)
-before editing code. Refresh it from the compiler's `share/skill` directory
-and include its license when changing the toolchain pin.
-Check the standard library and first-party packages first. Consult
-`blood guide upgrading` before changing the toolchain pin.
+This Blood workspace lists its packages and compiler pin in [workspace.blood](workspace.blood).
+Read the pinned [Blood skill](.agents/skills/blood/SKILL.md) before planning,
+reviewing or editing. Prefer the pinned compiler's guide if upstream advice
+differs. Run `blood guide` for syntax and laws, `blood guide list` for topics,
+and consult `blood guide std`, `blood guide packages`, `blood guide style`
+and `blood guide testing`. Check signatures with `blood map --sig` and
+`blood show --docs` before implementing helpers.
 
-Run `blood run workflow.main -- verify` from the workspace root before finishing.
-Use invented fixtures and disposable data. Keep source access separate from
-tag assignments. Add named regressions and independent expected results.
-Use verify for finite models, Blood Oath for supported contracts and Coag for
-extended campaigns when compatible with the project compiler.
+## Implementation
+
+- Start packages with `blood new`. Use idiomatic Blood for implementation,
+  dependencies, fixtures, generators, tests, process drills and automation.
+  Prefer the standard library, first-party packages and typed services with
+  replaceable layers.
+- Pin external sources and commit `package.lock` with dependency changes.
+  Keep durable formats, action encodings and regression fixtures under
+  Fibril's control. Check `blood pkg fetch --frozen` in a fresh checkout
+  after dependency changes.
+- Read `blood guide upgrading` before changing the compiler pin. Refresh
+  the complete local skill from the new compiler's `share/skill` and include
+  its license. Recheck dependencies, proofs, replay and builds.
+- Follow [DESIGN.md](DESIGN.md). Keep tag assignments independent of source
+  access. Never replicate local bindings, grants, excerpts or indexes.
+  Use invented references and disposable stores. Keep live libraries out
+  of tests. Start fresh after model changes.
+
+## Everyday verification
+
+Run focused native tests while iterating. Run `blood check` and `blood test`
+after edits. Both auto-sync disk. Test observable behavior against independent
+expectations. Include boundaries, invalid inputs and unchanged state after
+rejected or cancelled edits. Add a named regression for each defect.
+
+When working in parallel, agree on interfaces and file ownership first.
+After integrating changes, run `blood run workflow.main -- verify` from the
+workspace root on a stable checkout. It checks locked dependencies, runs
+uncached tests, finite proofs and seeded VM histories, lints, builds and
+exercises two CLI processes. Repeat after any subsequent edits.
+
+## Evidence for guarantees
+
+- State the invariant and assumptions before choosing bounds. Update
+  [CLAIMS.md](CLAIMS.md) with the revision, compiler, bounds, executable
+  evidence and remaining gaps. Distinguish proved, sampled, observed and
+  inconclusive results.
+- For catalogue and replication transitions, use `verify` with the actual
+  implementation or `Spec.conform` against an independent model. Include
+  relevant concurrency, convergence and liveness checks. Require
+  `assert_proved()`, exhaustion and known state and edge counts. Review
+  count changes. Report missing proofs, cutoffs and unknown results as gaps.
+- Require negative controls to fail for the intended reason. A timeout or
+  compilation failure cannot demonstrate that an assertion detects a defect.
+  Use `blood run workflow.main -- oath` for the revision predicate with
+  Blood Oath on PATH. Replay against the same source and require the inverted
+  implementation to be refuted. A compiler or IR mismatch leaves the current
+  contract unproved.
+
+## Additional checks by risk
+
+- Use seeded VM tests for generated histories and schedules. Run
+  `blood run workflow.main -- campaign` for longer Coag campaigns and
+  `blood run workflow.main -- replay TOKEN` for strict serial replay.
+  Save the failing invariant, revision, compiler, seed, token and action
+  string. Minimize the case and preserve it as a named Blood regression.
+  Use a fresh corpus and suite version when the input model changes.
+- For storage work, inject deterministic faults with MemFs or SimFs and
+  exercise real locks, process interruption and restart on disposable data.
+  Process termination and simulations cannot establish power-loss safety.
+- For performance claims, match machine, workload and compiler across
+  `blood bench` and `blood profile` runs. Distinguish cumulative allocation,
+  peak process memory and retained data.

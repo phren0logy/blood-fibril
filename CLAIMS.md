@@ -1,0 +1,67 @@
+# Fibril verification ledger
+
+Evidence recorded on the working tree based on `4961d81` with the accompanying
+source and dependency lock. Re-run on the checked-out revision before relying
+on these results.
+
+Run `blood run workflow.main -- verify` from the workspace root with Blood
+0.0.26. The workflow checks locked dependencies, runs uncached tests and lint,
+builds the executable and exercises it in two child processes. The models call
+Fibril directly. All fixtures are invented. Review these claims whenever a
+transition, assumption, toolchain or expected count changes.
+
+## Proved within finite domains
+
+Each model checks its invariant during exploration. The tests require a
+`Proved` verdict, exhaustion and exact state and edge counts. States are
+ordered histories, including the empty history. Counts measure histories,
+even when different histories reach equivalent catalogues.
+
+| Invariant and executable evidence | Domain and assumptions | States / edges |
+| --- | --- | --- |
+| [Catalogue edits](fibril/catalogue_tests.blood) preserve unique membership. Only changed assignments advance the revision and log length. Repeated, stale and cancelled edits preserve state. | One created object, two tags, all sequences of zero through four actions. Actions are add or remove either tag, a stale assignment and a cancelled preview. Two independent flags and a counter specify expected results. | 1,555 / 1,554 |
+| [Selected delivery](fibril/exchange_tests.blood) exposes a match exactly when its create and assignment have arrived without the removal. An alias also needs its declaration. Immediate retries preserve the whole catalogue. | One writer, one receiver, one create, assignment, alias and removal. All ordered subsets, including 24 complete orders. Each selected entry travels alone and is immediately retried. | 65 / 64 |
+| [Concurrent delivery](fibril/exchange_tests.blood) produces the expected canonical and alias membership and revision for each delivered subset. | Two writers share a fixed create and assignment. Writer 10 adds an alias then removes. Writer 20 removes then reassigns. A third replica receives every ordered subset. The higher writer wins a tick tie. | 65 / 64 |
+
+These claims assume distinct, honest writers, valid immutable operations and
+an in-memory catalogue. They do not cover arbitrary schedules, malformed
+peers, persistent recovery or liveness. The catalogue negative control
+drops removals and requires a violation. A three-state cutoff must report
+`Bounded` without exhaustion. The minimal lost-removal example is `aA`.
+
+## Sampled evidence
+
+The [seeded catalogue test](fibril/catalogue_tests.blood) runs 12 commands per
+history. The verification workflow explicitly runs VM seeds 42 through 49
+in addition to the normal test suite. Reproduce a case with
+`blood test -k "seeded catalogue histories" --engine vm --seed 42`.
+
+[Coag](fibril/campaign_tests.blood) uses suite `fibril-history-v1`, seed 42,
+one worker and 16 commands per history. Each normal verification runs 16
+disposable trials. The extended campaign ran 512 accepted trials with zero
+drift on Blood 0.0.26. It reached all 42 defined slots (six starting actions
+and 36 adjacent action pairs). This measures choices in generated input.
+It says nothing about instruction coverage or longer-history exhaustiveness.
+A separate injected removal defect must replay with the same failure ID
+and action string. Strict replay checks reject 15 or 17 draws. See the [campaign instructions](README.md#verification).
+
+## Observed behavior
+
+- [Named catalogue regressions](fibril/catalogue_tests.blood) cover account
+  isolation, path validation, aliases, unavailable targets and stale previews.
+- [Exchange regressions](fibril/exchange_tests.blood) cover selected metadata,
+  absent bindings, collision rejection, canonical precedence and stale edits.
+  Tag names can themselves disclose information. No live transport is enabled.
+- [CLI process check](workflow/main.blood) confirms a final line without a
+  newline is submitted at EOF and a second process starts empty. This checks
+  ordinary exit only. There is no disk catalogue or durability claim.
+
+## Open proof gap
+
+[The Oath workflow](workflow/oath.blood) proved and replayed the
+[revision equality predicate](fibril/revision.blood) for all pairs of
+32-bit revisions with Blood Oath 0.7.3, embedded Blood 0.0.25, BIR v31,
+`oath-bir-v4` on Linux x86-64. Inverting the implementation in a temporary
+copy produced `REFUTED` with an ensures violation at (0, 0). This is an
+experiment on a different compiler. The 0.0.26 contract remains unproved
+by Oath. Rerun when the verifier supports the project pin.

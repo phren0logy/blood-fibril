@@ -1,0 +1,115 @@
+namespace fibril
+
+priv const SUITE: str = "fibril-history-v1"
+
+// Project-owned action alphabet. Coverage counts adjacent command kinds,
+// including a separate start slot. It does not measure code coverage.
+priv fn trial(mut tape: std.Tape, broken: bool) -> coag.campaign.Coverage {
+    let actions: Vec<str> = ["a", "b", "A", "B", "s", "c"]
+    let path = if broken { "aA" } else { "" }
+    let edges: Vec<coag.corpus.EdgeBucket> = []
+    let previous: u64 = 6
+    for _ in 0..16 {
+        let next = tape.pick(6)
+        path.push(actions[next])
+        edges.push(coag.corpus.EdgeBucket { slot: (6 * previous + next).to_u32(), bucket: 1 })
+        previous = next
+    }
+    if !history_matches(path, broken) {
+        return coag.campaign.Coverage.fail(
+            verify.FailureId.in_suite(SUITE, "catalogue", .Custom("membership or revision")), path)
+    }
+    coag.campaign.Coverage.hit(move edges)
+}
+
+@derive(Copy)
+priv struct Edits {}
+
+impl coag.campaign.Target for Edits {
+    fn name() -> str { SUITE }
+    fn run(mut t: std.Tape, mut _ctx: coag.campaign.Ctx) -> coag.campaign.Coverage {
+        trial(mut t, false)
+    }
+}
+
+@derive(Copy)
+priv struct LostRemoval {}
+
+impl coag.campaign.Target for LostRemoval {
+    fn name() -> str { "lost-removal" }
+    fn run(mut t: std.Tape, mut _ctx: coag.campaign.Ctx) -> coag.campaign.Coverage {
+        trial(mut t, true)
+    }
+}
+
+priv fn options(dir: str, count: u64) -> coag.campaign.Options {
+    coag.campaign.Options {
+        name: SUITE, seed: 42, workers: 1, max_execs: count,
+        corpus: coag.corpus.Options { dir: std.path.join(dir, "corpus") },
+        ledger: std.path.join(dir, "ledger.jsonl")
+    }
+}
+
+test "Coag detects and replays a lost removal with the same failure identity" {
+    provide { std.sys.MemFs, std.sys.Clock.Live, std.sys.SystemEnv, std.tasks.Tasks = std.tasks.PoolTasks } {
+        let opts = options(".", 4)
+        opts.name = "lost-removal"
+        let result = coag.campaign.run<LostRemoval>(opts)?
+        assert result.proof is .Violated { .. }
+        let failure = result.failures[0]
+        assert failure.id == verify.FailureId.in_suite(SUITE, "catalogue", .Custom("membership or revision"))
+        assert failure.detail.starts_with("aA")
+        let again = coag.campaign.replay<LostRemoval>(opts, failure.token)
+        assert again.stats.drifts == 0
+        assert again.failures[0].id == failure.id
+        assert again.failures[0].detail == failure.detail
+    }
+}
+
+@tag("campaign")
+test "Coag catalogue histories" {
+    provide { std.sys.SystemFs, std.sys.Clock.Live, std.sys.SystemEnv, std.sys.SystemStdio, std.tasks.Tasks = std.tasks.PoolTasks } {
+        let tmp = std.r#test.TempDir.with_prefix("fibril-coag")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let mode = std.sys.Env.var("FIBRIL_COAG") ?? ""
+        let dir = if mode == "persist" { ".coag/$SUITE" } else { tmp.path().clone() }
+        std.sys.Fs.make_dir_all(dir)?
+        let lock = std.sys.Fs.lock_path(std.path.join(dir, "campaign"))?
+        defer std.sys.Fs.Lock.release(move lock)
+        let count: u64 = if mode == "persist" { 512 } else { 16 }
+        let opts = options(dir, count)
+        if mode != "" && mode != "persist" {
+            assert std.tape.decode_token(mode)?.suite == SUITE
+            let replay = coag.campaign.replay<Edits>(opts, mode)
+            assert replay.stats.drifts == 0
+            if !replay.failures.is_empty() { std.sys.Stdio.eprintln(replay.failures[0].detail) }
+            assert replay.proof is .Sampled { accepted: 1, rejected: 0, .. }
+            return
+        }
+        let result = coag.campaign.run<Edits>(opts)?
+        let stats = result.stats
+        std.sys.Stdio.eprintln("Coag seed 42, ${stats.execs} trials, corpus ${stats.corpus_before} -> ${stats.corpus_after}, ${stats.novel_edges} new edges")
+        if !result.failures.is_empty() {
+            let w = result.failures[0]
+            std.sys.Stdio.eprintln("actions ${w.detail}\nblood run workflow.main -- replay ${w.token}")
+            let again = coag.campaign.replay<Edits>(opts, w.token)
+            assert again.stats.drifts == 0 && again.failures[0].id == w.id
+            assert again.failures[0].detail == w.detail
+        }
+        assert result.failures.is_empty()
+        assert stats.execs == count && stats.accepted == count && stats.drifts == 0
+        assert result.proof is .Sampled { .. }
+    }
+}
+
+test "strict campaign replay rejects a missing or surplus command" {
+    let opts = options(".", 1)
+    let exact = coag.campaign.replay<Edits>(opts, "bt1_17_fibril-history-v1_42_z16")
+    assert exact.stats.drifts == 0
+    assert exact.proof is .Sampled { accepted: 1, rejected: 0, .. }
+    for count in [15u64, 17u64] {
+        let replay = coag.campaign.replay<Edits>(opts, "bt1_17_fibril-history-v1_42_z$count")
+        assert replay.stats.drifts == 1
+        assert replay.proof is .Unknown { reason: .DriftedReplay, .. }
+    }
+}
