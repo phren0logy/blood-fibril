@@ -350,3 +350,12 @@ blood check
 blood test
 blood run workflow.main -- verify
 ```
+
+## Retry after a lost delivery reply
+
+Recheck that the approval is current and still names both endpoints.
+Reconstruct the complete reviewed selection from sender history in review
+order. Reject changed or missing operations. A receiver can roll back after
+reporting what it has, so filtering against that report can omit an operation.
+Full selected replay relies on duplicate handling and avoids asking for
+private peer history. This remains a test-only experiment.

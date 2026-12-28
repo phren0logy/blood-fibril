@@ -1,6 +1,6 @@
 # Fibril verification ledger
 
-Evidence recorded on the working tree based on `cbeadd4` with the accompanying
+Evidence recorded on the working tree based on `c571cf3` with the accompanying
 source and dependency lock. Re-run on the checked-out revision before relying
 on these results.
 
@@ -135,3 +135,13 @@ The [editor regressions](fibril/editor_tests.blood) check membership after
 lost replies, undo, unrelated edits, rename and merge. [Storage tests](fibril/store_tests.blood)
 reopen an independently provisioned writer with reviewed metadata and no
 private bindings. They assume distinct reserved writer IDs.
+
+The [trusted approval experiment](fibril/peer_recovery_tests.blood) persists
+only endpoint writer IDs, ordered operation IDs and reviewed content digests
+in MemFs. After a lost reply and intervening edits, both stores reopen.
+Full approved replay adds zero operations to the up-to-date peer and both
+operations to a simulated rollback. Rebuilding takes only the destination
+identity. It rejects a changed sender, destination, order, substitution,
+missing history or digest mismatch. This assumes a trusted current approval
+and independently verified endpoint identity. It supplies neither live
+transport nor an authorization or rollback detection service.

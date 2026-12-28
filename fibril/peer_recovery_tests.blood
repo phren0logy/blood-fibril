@@ -106,3 +106,69 @@ test "blind retry after uncertain publication loses the receiver edit" {
         assert !peer_ok(7, 8, true)
     }
 }
+
+// Trusted local approval. Rebuild from the sender's current journal, never
+// from an old mask or the destination's private history.
+@derive(std.Json, Eq)
+priv struct Approval {
+    sender: u64
+    destination: u64
+    ids: Vec<str> = []
+    digests: Vec<str> = []
+}
+
+priv fn reviewed(sender: Catalogue, destination: u64, frozen: Export) -> Approval {
+    let a = Approval { sender: sender.journal.replica.writer_id(), destination }
+    for op in frozen.review {
+        a.ids.push(op.id.clone())
+        a.digests.push(std.enc.hex_32(std.crypto.sha256(std.bytes.of_str(std.json.encode(op)))))
+    }
+    a
+}
+
+priv fn rebuild(sender: Catalogue, destination: u64, a: Approval) -> Option<circulation.Batch> {
+    if a.sender == destination || a.ids.is_empty() { return .None }
+    let .Some(frozen) = prepare_export(sender, a.ids) else { return .None }
+    if reviewed(sender, destination, frozen) != a { return .None }
+    .Some(frozen.batch.clone())
+}
+
+test "lost reply rebuilds only approved metadata after both peers edit and reopen" {
+    provide { std.sys.MemFs } {
+        let left = initial_peer(7)
+        let right = initial_peer(8)
+        let .Some(frozen) = prepare_export(left, ["7:1", "7:2"]) else { assert false; return }
+        let raw = std.json.encode(reviewed(left, 8, frozen))
+        assert !raw.contains("shared-7") && !raw.contains("private-7") && !raw.contains("profile-7")
+        std.sys.write_text("approval", raw)?
+        assert deliver(mut right, frozen.batch) == .Some(2)
+        assert command(mut right, "create-tag 5 0 later-8") == "ok"
+        assert command(mut left, "create-tag 3 0 hidden") == "ok"
+        assert publish("sender", left) == .Saved && publish("receiver", right) == .Saved
+        let .Some(s) = open_store("sender") else { assert false; return }
+        let .Some(r) = open_store("receiver") else { assert false; return }
+        let a = std.json.decode<Approval>(std.sys.Fs.read_text("approval")?)?
+        let .Some(retry) = rebuild(s, 8, a) else { assert false; return }
+        assert deliver(mut r, retry) == .Some(0) && r == right
+        // Replay the very same approval after rollback, without filtering
+        // against what the previously reopened destination had received.
+        let missing = initial_peer(8)
+        assert deliver(mut missing, retry) == .Some(2)
+        assert command(mut missing, "get 1") == "#1 draft (unbound) [shared-7]"
+        assert !encode_store(missing).contains("hidden") && !encode_store(missing).contains("private-7")
+        assert rebuild(s, 9, a).is_none()
+        assert rebuild(offline(7), 8, a).is_none()
+        let changed = a.clone()
+        changed.sender = 9
+        assert rebuild(s, 8, changed).is_none()
+        changed = a.clone()
+        changed.ids = ["7:1", "7:3"]
+        assert rebuild(s, 8, changed).is_none()
+        changed.ids = ["7:2", "7:1"]
+        assert rebuild(s, 8, changed).is_none()
+        changed = a.clone()
+        changed.digests[1] = "changed"
+        assert rebuild(s, 8, changed).is_none()
+        assert open_store("receiver") == .Some(right)
+    }
+}
