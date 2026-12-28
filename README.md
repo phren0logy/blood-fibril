@@ -121,13 +121,24 @@ filesystem. The contractor note first matches without a tag. The kitchen
 filter excludes it until assignment. Revoking access discards a delayed
 reply and closes the preview. All four references remain tagged.
 
-The [ranker](fibril/ranker.blood) calls the pinned [Avidity lexical library](https://github.com/phren0logy/blood-avidity/tree/a85528dc6e678cfe4cb8fa8415ec89e31e698b8f/avidity)
+The [ranker](fibril/ranker.blood) calls the pinned [Avidity lexical library](https://github.com/phren0logy/blood-avidity/tree/bd86cf8c4894df9bdda2b35075192be83ad6556f/avidity)
 in process. It scores distinct whole query terms with ASCII case folding.
 Only authorized passages within the chosen tag scope reach Avidity.
 Lexical matches can appear even when no source answers the question.
 Shared leaders and ties across the display limit are flagged. Type `more`
 to show up to ten new passages after rechecking grants, revision and the
 previous ranking. Earlier passage numbers remain available through `show`.
+
+### Try supplied-vector reranking
+
+Type `rerank-demo` for an isolated example using invented cabinet quotes
+and fixed token vectors. Avidity retrieves four lexical candidates from the
+authorized scope and reranks all four before showing two pages of two.
+The signed MaxSim score sums the best document-token match for each query
+token. Higher scores come first, then ascending passage ID on ties. Zero
+and negative scores remain eligible. Scores describe these supplied
+vectors only. The demo never loads a model or reads your notes. Ordinary
+searches remain lexical.
 
 For a manual trial, use an invented UTF-8 file `quote.md` in a disposable
 directory. Give it a heading `# Kitchen` and the next line

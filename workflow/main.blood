@@ -57,6 +57,7 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Process, std.sys.Env, std.sys
     run(["check"])?
     run(["test"])?
     run(["test", "-k", "seeded catalogue histories", "--engine", "vm", "--seeds", "42:8"])?
+    run(["test", "-k", "borrowed vector pool", "--engine", "vm"])?
     run(["lint"])?
     run(["build", "cli.main", "-o", "blood-fibril"])?
     let first = session("create 0 app tasks - item\ncreate-tag 1 0 home/kitchen\nfind home")?
@@ -67,6 +68,12 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Process, std.sys.Env, std.sys
         return 1
     }
     std.sys.Stdio.eprintln("ok: CLI session isolation and EOF")
+    let trial = session("rerank-demo\nquit\n")?
+    if !trial.contains("1 · p3 · 2.0 · cabinet quote accepted\n") ||
+        !trial.ends_with("4 · p1 · -1.0 · cabinet quote cancelled\nrev 0\n") {
+        std.sys.Stdio.eprintln("failed isolated reranking demo")
+        return 1
+    }
     if !festival()? { std.sys.Stdio.eprintln("failed festival pagination"); return 1 }
     std.sys.Stdio.eprintln("ok: festival Q5, cutoff ties and winds at rank 23")
     if !recovery()? {

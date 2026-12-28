@@ -1,0 +1,71 @@
+namespace fibril
+
+test "rerank promotes lexical third before paging and preserves signed scores and scope" {
+    provide { std.sys.MemFs } {
+        let s = Search {}
+        let session = Session {}
+        let .Some(r) = toy_request(mut s, mut session, 4) else { assert false; return }
+        assert s.notes.len() == 2 && r.input.passages.len() == 4
+        for p in r.input.passages { assert !p.text.contains("unrelated") }
+        let .Some(lexical) = rank(r.input) else { assert false; return }
+        assert lexical[0].id == "p1" && lexical[2].id == "p3"
+        let .Some(pool) = reranked(r, toy_query(), toy_docs()) else { assert false; return }
+        let first = signed_page(mut s, session.catalogue, mut pool, 2)
+        assert first == "Signed MaxSim · supplied vectors\n1 · p3 · 2.0 · cabinet quote accepted\n2 · p2 · 1.0 · cabinet quote pending"
+        let second = signed_page(mut s, session.catalogue, mut pool, 2)
+        assert second == "Signed MaxSim · supplied vectors\n3 · p4 · 0.0 · cabinet quote archived\n4 · p1 · -1.0 · cabinet quote cancelled"
+        assert signed_page(mut s, session.catalogue, mut pool, 2) == "no more matches"
+        let .Some(narrow) = begin(mut s, session.catalogue, "cabinet quote", .Tagged("kitchen"), 2) else { assert false; return }
+        let .Some(restricted) = reranked(narrow, toy_query(), toy_docs()) else { assert false; return }
+        assert restricted.hits.len() == 2 && restricted.hits[0].id == "p2" && restricted.hits[1].id == "p1"
+    }
+}
+
+test "rerank equal scores use ascending IDs across a boundary and incompatible spaces fail closed" {
+    provide { std.sys.MemFs } {
+        let s = Search {}
+        let session = Session {}
+        let .Some(r) = toy_request(mut s, mut session, 4) else { assert false; return }
+        let docs = toy_docs()
+        docs[0] = docs[2].clone()
+        let .Some(pool) = reranked(r, toy_query(), docs) else { assert false; return }
+        assert signed_page(mut s, session.catalogue, mut pool, 1).ends_with("Equal MaxSim score on next page")
+        assert pool.hits[0].id == "p1" && pool.hits[1].id == "p3"
+        docs[3].space = "other"
+        assert reranked(r, toy_query(), docs).is_none()
+        assert reranked(r, toy_query(), docs[..2]).is_none()
+    }
+}
+
+test "rerank rechecks grant source revision and generation between pages" {
+    provide { std.sys.MemFs } {
+        for event in ["revoke", "remove 3 0 kitchen", "cancel", "replace"] {
+            let s = Search {}
+            let session = Session {}
+            let .Some(r) = toy_request(mut s, mut session, 4) else { assert false; return }
+            let .Some(pool) = reranked(r, toy_query(), toy_docs()) else { assert false; return }
+            assert signed_page(mut s, session.catalogue, mut pool, 1).contains("accepted")
+            if event == "replace" {
+                std.sys.write_text("/demo/quotes.md", "replacement")?
+            } else {
+                let _ = picker(mut s, mut session, event)
+            }
+            assert signed_page(mut s, session.catalogue, mut pool, 1) == "discarded"
+            assert pool.cursor == 1
+        }
+    }
+}
+
+test "borrowed vector pool preserves lexical eligibility before MaxSim promotion" {
+    let c = notes_catalogue()
+    let s = selected_notes()
+    s.notes[1] = markdown("7:2", "b.md", "sink")
+    let .Some(r) = begin(mut s, c, "sink", .All, 2) else { assert false; return }
+    let docs = toy_docs()
+    let .Some(full) = reranked(r, toy_query(), docs[..2]) else { assert false; return }
+    assert full.hits.len() == 2 && full.hits[0].id == "p2" && full.hits[0].score == 1.0
+    assert full.hits[1].id == "p1" && full.hits[1].score == -1.0
+    let .Some(selected) = begin(mut s, c, "sink", .Tagged("home"), 2) else { assert false; return }
+    let .Some(single) = reranked(selected, toy_query(), docs[1..2]) else { assert false; return }
+    assert single.hits.len() == 1 && single.hits[0].id == "p2"
+}

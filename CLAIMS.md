@@ -1,6 +1,6 @@
 # Fibril verification ledger
 
-Evidence recorded on the working tree based on `c571cf3` with the accompanying
+Evidence recorded on the working tree based on `48442b7` with the accompanying
 source and dependency lock. Re-run on the checked-out revision before relying
 on these results.
 
@@ -63,7 +63,7 @@ and action string. Strict replay checks reject 27 or 29 draws. See the [campaign
   bytes across same-length log replacement and retries. Selecting a lone
   assignment never implicitly exports its prerequisite or a source binding.
 - [Lexical ranking](fibril/ranker.blood) uses published Avidity revision
-  `a85528dc6e678cfe4cb8fa8415ec89e31e698b8f`. The normal workflow covers
+  `bd86cf8c4894df9bdda2b35075192be83ad6556f`. The normal workflow covers
   the kitchen trial, literal lexical fixtures and remote removal with the
   real API. Scripted replies exercise failures independently.
 
@@ -156,3 +156,11 @@ The private seat drill also sends Enter before selecting, sends two rapid
 Enter presses on the success path and checks the original draft through the
 metadata API. It requires closed stdin, exact status replies, empty stderr,
 one revision change on success and no extra input at the prior window.
+
+The [reranking tests](fibril/rerank_tests.blood) check promotion from
+lexical rank three to one, four candidates shown in two pages, a narrower
+pool, excluded material, ties, incompatible spaces, signed scores and
+stale evidence. The three MemFs tests require native execution. The separate
+borrowed-vector test runs on both native and VM. The executable drill checks
+the first and last result and an unchanged empty session. The vectors are
+invented. These observations give no estimate of retrieval quality.

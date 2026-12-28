@@ -21,9 +21,17 @@ ephemeral. Use [local storage](README.md#reopen-a-local-catalogue) to reopen one
 
 **Scoped search uses the published Avidity library.** Run `kitchen` to
 exercise all four steps through the [lexical call](fibril/ranker.blood).
-The dependency is pinned to `a85528dc6e678cfe4cb8fa8415ec89e31e698b8f`.
+The dependency is pinned to `bd86cf8c4894df9bdda2b35075192be83ad6556f`.
 Scoped requests and responses use Avidity's passage and hit types directly.
 Fibril checks the reason, IDs, ordering and scope before showing evidence.
+
+The [opt-in reranking trial](fibril/rerank.blood) borrows supplied token
+rows aligned with an authorized request. Only lexical candidates reach
+Avidity's reranker. It owns scoring and ordering. Fibril keeps the returned
+order fixed for both pages and checks the generation, grant, catalogue
+revision and sources again before disclosure. Signed hits stay separate
+from positive lexical counts. A production embedding provider and a
+relevance policy remain open. The fixture exercises interoperability.
 
 **Editors can use the [v1 process interface](docs/editor-api.md).** The CLI
 and editor share catalogue registration and membership changes. The editor

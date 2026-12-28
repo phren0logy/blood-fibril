@@ -68,6 +68,7 @@ priv fn page(mut s: Search, c: Catalogue, query: str, scope: Scope, limit: u64, 
 
 priv fn picker(mut s: Search, mut session: Session, line: str) -> str needs { std.sys.Fs } {
     if line == "kitchen" { return kitchen() }
+    if line == "rerank-demo" { return rerank_demo() }
     if line == "revoke" {
         revoke(mut s)
         return "collection revoked"
