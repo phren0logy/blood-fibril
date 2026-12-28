@@ -19,12 +19,10 @@ or `exchange` for a two-device round trip. Both use isolated fixtures.
   build unproved. Blood also warns about loop vectorization in Clang 23.1.5.
   Use Clang 23.1.8 or newer when available.
 
-**Scoped search is ready for a published dependency.** Run `kitchen` to
-exercise all four steps with scripted hits. The [joint workflow](workflow/joint.blood)
-also runs them against Avidity's verified lexical v1 snapshot. Once the tested
-API is reachable in Git, pin that revision and the `avidity/` package, verify
-frozen fetch in a fresh checkout and repeat the joint tests. Retain the
-scripted failure cases. Keep live libraries disconnected.
+**Scoped search uses the published Avidity library.** Run `kitchen` to
+exercise all four steps through the [lexical adapter](fibril/ranker.blood).
+The dependency is pinned to `d8de9ee6c07ebec362987d040ebb74fe31b2ff50`.
+The next checkpoint is opt-in local persistence and recovery with disposable stores.
 
 ## Predecessor review
 
@@ -146,9 +144,7 @@ are experimental and assume trusted, well-behaved peers.
 
 ## Parallel development with Avidity
 
-Agree on these **v1 value semantics** before coupling the builds. The table
-describes the proposed boundary. Blood type names and package layout can
-settle when the first integration compiles.
+The two packages share these v1 value semantics.
 
 | Direction | Values |
 | --- | --- |
@@ -184,9 +180,8 @@ outcomes hand-written. No shared build or model downloads are required.
 | Revocation | Delay the lexical response until access is withdrawn | No excerpt appears, even if a later request reuses `p1` |
 
 Fibril's test double records inputs and returns canned hits or failures.
-Avidity owns tokenization, ranking tests and retrieval quality. Once both
-sides pass their cases, pin a compatible Blood dependency and run the session
-above through the real library. Keep the double for fault injection. Defer
+Avidity owns tokenization, ranking tests and retrieval quality. The normal
+workflow exercises both the real library and the fault injection tests. Defer
 embeddings until measured against lexical search on fixed questions.
 
 ## Source and handoff rules
@@ -231,8 +226,8 @@ already shared.
 1. **In-memory catalogue (implemented).** Step 1 runs with no external
    state. Preserve the four reference kinds, duplicate handling, aliases,
    account isolation, slash boundaries, stale edit rejection and cancellation.
-2. **Scoped search (implemented with a disposable joint build).** Keep
-   the snapshot and standalone cases green through dependency publication.
+2. **Scoped search (implemented).** Keep the joint acceptance cases in
+   the normal workflow when upgrading the Avidity dependency.
 3. **Persistence and app integration.** Evaluate Blood's `bsqlite` with
    atomic edits, restart, interrupted writes and concurrent clients. Exercise
    rename and merge across restarts. Use [Heddly's process API](https://github.com/phren0logy/heddly/blob/cf0a18234c72e40829770033c46b265235dfc3d3/docs/app-integration.md)

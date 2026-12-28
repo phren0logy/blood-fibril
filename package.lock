@@ -1,6 +1,14 @@
 Lock {
   deps: [
     LockedDep {
+      name: "avidity"
+      url: "https://github.com/phren0logy/blood-avidity.git"
+      version: "0.1.0"
+      commit: "d8de9ee6c07ebec362987d040ebb74fe31b2ff50"
+      hash: "blake3:acd08a7123c79ca529bf19024fd132e53f6f41845915038ba7698744694e8152"
+      path: "avidity"
+    }
+    LockedDep {
       name: "circulation"
       url: "https://github.com/phren0logy/blood-circulation.git"
       version: "0.1.0"

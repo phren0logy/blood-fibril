@@ -54,19 +54,9 @@ filesystem. The contractor note first matches without a tag. The kitchen
 filter excludes it until assignment. Revoking access discards a delayed
 reply and closes the preview. All four references remain tagged.
 
-The standalone build uses a [scripted ranker](fibril/ranker.blood) for
-known fixtures. It reports an unavailable ranker for unsupported inputs.
-For actual lexical search, use the verified Avidity snapshot package
-directory with the same compiler. From the workspace root run
-
-```sh
-blood run workflow.main -- joint ../blood-avidity/.blood/lexical-v1/avidity
-.blood/fibril-avidity
-```
-
-The joint workflow checks three file hashes, builds and tests in a temporary
-workspace and keeps only the verified binary. The snapshot is unpublished.
-The default workspace has no local Avidity dependency.
+The [ranker](fibril/ranker.blood) calls the pinned [Avidity lexical library](https://github.com/phren0logy/blood-avidity/tree/d8de9ee6c07ebec362987d040ebb74fe31b2ff50/avidity)
+in process. It scores distinct whole query terms with ASCII case folding.
+Only authorized passages within the chosen tag scope reach Avidity.
 
 For a manual trial, use an invented UTF-8 file `quote.md` in a disposable
 directory. Give it a heading `# Kitchen` and the next line
@@ -139,7 +129,7 @@ the default workflow and uses a disposable certificate directory.
 ## Roadmap
 
 The [design and implementation handoff](DESIGN.md) describes the next steps
-of pinning a published Avidity revision, testing durable catalogue
+of testing durable catalogue
 persistence and a keyboard-accessible picker.
 
 ## License

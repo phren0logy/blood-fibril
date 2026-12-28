@@ -1,6 +1,6 @@
 # Fibril verification ledger
 
-Evidence recorded on the working tree based on `d6b0216` with the accompanying
+Evidence recorded on the working tree based on `008ae65` with the accompanying
 source and dependency lock. Re-run on the checked-out revision before relying
 on these results.
 
@@ -57,12 +57,10 @@ and action string. Strict replay checks reject 27 or 29 draws. See the [campaign
 - [Reviewed exports](fibril/exchange_tests.blood) preserve the approved
   bytes across same-length log replacement and retries. Selecting a lone
   assignment never implicitly exports its prerequisite or a source binding.
-- [Joint adapter](integration/avidity.blood) uses the unpublished lexical
-  v1 snapshot (SHA-256 of its SHA256SUMS file
-  `e1ee691327269e4767996998765d0b389388b53521049d4eb8a3a9836ebf8035`).
-  The disposable workspace runs the kitchen trial, literal lexical fixtures
-  and peer removal with the real API. The standalone scripted trial checks
-  control flow only. Publication and clean Git dependency verification remain open.
+- [Lexical adapter](fibril/ranker.blood) uses published Avidity revision
+  `d8de9ee6c07ebec362987d040ebb74fe31b2ff50`. The normal workflow covers
+  the kitchen trial, literal lexical fixtures and remote removal with the
+  real API. Scripted replies exercise failures independently.
 
 - [Named catalogue regressions](fibril/catalogue_tests.blood) cover account
   isolation, path validation, aliases, unavailable targets and stale previews.
