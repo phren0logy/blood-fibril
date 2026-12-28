@@ -1,0 +1,21 @@
+namespace fibril
+
+// Match an exact tag or one of its descendants at a path boundary.
+priv fn matches(tag: str, query: str) -> bool {
+    !query.is_empty() && (tag == query || tag.starts_with("$query/"))
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("Fibril · demo matches for home\n")?
+    for tag in ["home", "home/kitchen", "homework"] {
+        if matches(tag, "home") { std.sys.Stdio.write_out("$tag\n")? }
+    }
+}
+
+test "parent tags include descendants at a slash boundary" {
+    assert matches("home", "home")
+    assert matches("home/kitchen/quotes", "home")
+    assert !matches("homework", "home")
+    assert !matches("home", "home/kitchen")
+    assert !matches("home", "")
+}

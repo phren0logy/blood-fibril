@@ -1,0 +1,4 @@
+Workspace {
+    members: ["fibril", "workflow"]
+    toolchain: "0.0.26"
+}
