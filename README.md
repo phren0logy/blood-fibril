@@ -105,7 +105,14 @@ With Blood UI's native headers, wgpu-native and a Wayland renderer available,
 build `blood build desktop.main -o fibril-picker`. Run
 `./fibril-picker DIR DRAFT_ID` using the absolute store directory and the
 catalogue ID returned by registration. Type a case-sensitive prefix of a tag
-or alias. Arrows select an existing tag, Enter attaches it and Escape cancels.
+or alias. Exact matches take priority until you navigate. The selected
+tag stays selected as you narrow the query if it still matches. The row
+shows the canonical name and any alias responsible for a match.
+
+Use arrows to select, Page Up and Page Down to move six rows, or Ctrl
+with Page Up or Page Down to jump to the first or last match. Enter
+attaches the displayed selection and Escape cancels. Without a selection
+Enter does nothing. Home and End remain available for editing the query.
 Only unassigned tags appear. A changed catalogue requires a new selection.
 The CLI continues to work without a window or native graphics runtime.
 
@@ -216,7 +223,7 @@ the default workflow and uses a disposable certificate directory.
 ## Roadmap
 
 The [design and implementation handoff](DESIGN.md) describes the next steps
-of app integration and a keyboard-accessible picker.
+for grouped search results and desktop integration.
 
 ## License
 

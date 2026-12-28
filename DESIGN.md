@@ -45,9 +45,11 @@ Marrow owns the two-process integration test. Its first CLI trial against
 ID. It filters a sorted snapshot without file I/O while typing and submits
 the selected ID once through the shared editor transaction. This keeps
 native UI dependencies out of the CLI executable. See [desktop checks](CLAIMS.md#desktop-and-retrieval-evidence)
-and the [editor agreement](docs/editor-api.md#picker-interaction). Next,
-exercise the actual editor launcher and add grouped tagged and passage
-results. No global shortcuts or external data are required.
+and the [editor agreement](docs/editor-api.md#picker-interaction). Marrow
+launches this same chooser after saving. The chooser keeps the manually
+selected tag when the matching set narrows. The next desktop work is
+grouped tagged and passage results. No global shortcuts or external data
+are required.
 
 **Review follow-up.** The CLI uses distinct unrestricted and tagged scopes.
 Both cancellation words discard pending work. A failed search invalidates
@@ -325,8 +327,8 @@ already shared.
    as a behavioral reference. Advertise only supported capabilities. Keep
    paths, URLs and snippets out of reference-only replies.
 4. **Picker.** Reuse the command layer in a keyboard-accessible Linux UI.
-   Test a Dashtext save and tag round trip with invented objects, including
-   an unavailable picker and a changed selection. Record platform gaps.
+   The Marrow save and tag round trip covers changed selections, repeated
+   input and cancellation. Exercise unavailable windows and record platform gaps.
 5. **Optional live replication.** Extend the offline tests to cover post-merge
    assignments, restart and recovery. Review conflict handling and implement
    disclosure controls before enabling live exchange.

@@ -1,6 +1,8 @@
 namespace desktop
 
-priv enum Message { Focus, Changed(str), Up, Down, Accept, Dismiss }
+priv const PAGE: u64 = 6
+
+priv enum Message { Focus, Changed(str), Up, Down, Previous, Next, First, Last, Accept, Dismiss }
 
 priv struct Picker {
     source: fibril.Selection
@@ -8,41 +10,85 @@ priv struct Picker {
     matches: Vec<u64> = []
     cursor: u64 = 0
     armed: bool = false
+    navigated: bool = false
     chosen: Option<u64> = .None
     closed: bool = false
 }
 
 priv fn filter_rows(mut p: Picker) {
+    // Choice indices identify immutable tag IDs for this window's lifetime.
+    let selected = if p.navigated && p.cursor < p.matches.len() { p.matches[p.cursor] } else { p.source.choices.len() }
     p.matches.clear()
     p.cursor = 0
+    p.navigated = false
+    let exact: Option<u64> = .None
     for i in 0..p.source.choices.len() {
         let tag = p.source.choices[i]
         let found = tag.name.starts_with(p.query)
+        if tag.name == p.query { exact = .Some(p.matches.len()) }
         for alias in tag.aliases {
-            if alias.starts_with(p.query) { found = true; break }
+            if alias == p.query { exact = .Some(p.matches.len()) }
+            if alias.starts_with(p.query) { found = true }
         }
-        if found { p.matches.push(i) }
+        if found {
+            if i == selected && !p.query.is_empty() {
+                p.cursor = p.matches.len()
+                p.navigated = true
+            }
+            p.matches.push(i)
+        }
     }
+    if !p.navigated && exact is .Some(index) { p.cursor = index }
+    p.armed = !p.query.is_empty() && !p.matches.is_empty()
+}
+
+priv fn navigate(mut p: Picker, msg: Message) {
+    if p.matches.is_empty() { return }
+    let last = p.matches.len() - 1
+    p.cursor = match msg {
+        .Up => if p.cursor > 0 { p.cursor - 1 } else { 0 },
+        .Down => if p.armed && p.cursor < last { p.cursor + 1 } else { p.cursor },
+        .Previous => if p.cursor >= PAGE { p.cursor - PAGE } else { 0 },
+        .Next => if last - p.cursor >= PAGE { p.cursor + PAGE } else { last },
+        .First => 0,
+        .Last => last,
+        _ => return,
+    }
+    p.armed = true
+    p.navigated = true
 }
 
 priv fn draw(p: Picker, mut v: ui.View<Message>) {
     v.col("picker", ui.Box { gap: 12.0 }.with_pad_all(20.0)) { mut v =>
         v.text("heading", "Add a tag to saved draft #${p.source.handle}", ui.StyleId.none())
         v.field("query", "Tag name or alias", p.query, ui.FieldSpec {}) { move text => .Changed(move text) }
-        let start = p.cursor / 6 * 6
+        let start = p.cursor / PAGE * PAGE
         let count = p.matches.len()
-        let status = if count == 0 { "No matching tags" } else if !p.armed { "$count tags · type or select" } else { "${p.cursor + 1} of $count tags" }
+        let status = if p.source.choices.is_empty() { "No unassigned tags available" }
+            else if count == 0 { "No matching tags · shorten the query" }
+            else if !p.armed { "$count tags · type or select" }
+            else { "${p.cursor + 1} of $count tags" }
         v.text("count", status, ui.StyleId.none())
-        for j in start..start+6 {
+        for j in start..start+PAGE {
             if j >= count { break }
-            let name = p.source.choices[p.matches[j]].name
+            let tag = p.source.choices[p.matches[j]]
+            let hint = ""
+            if !tag.name.starts_with(p.query) {
+                for alias in tag.aliases {
+                    if alias.starts_with(p.query) { hint = "  ·  alias $alias"; break }
+                }
+            }
             let marker = if p.armed && j == p.cursor { "▶  " } else { "    " }
-            v.text("row$j", "$marker$name", ui.StyleId.none())
+            v.text("row$j", "$marker${tag.name}$hint", ui.StyleId.none())
         }
-        v.text("help", "↑ ↓  Select     Enter  Attach     Esc  Cancel", ui.StyleId.none())
+        v.text("help", "↑ ↓  Select     PgUp/PgDn  Jump     Enter  Attach     Esc  Cancel", ui.StyleId.none())
         v.key(.Escape, ui.Mods {}, .Dismiss)
         v.key(.Down, ui.Mods {}, .Down)
         v.key(.Up, ui.Mods {}, .Up)
+        v.key(.PageUp, ui.Mods {}, .Previous)
+        v.key(.PageDown, ui.Mods {}, .Next)
+        v.key(.PageUp, ui.Mods { cmd: true }, .First)
+        v.key(.PageDown, ui.Mods { cmd: true }, .Last)
         v.key(.Enter, ui.Mods {}, .Accept)
     }
 }
@@ -51,9 +97,7 @@ priv fn update(mut p: Picker, move msg: Message, move cmds: ui.Cmds<Message>) ->
     if p.closed { return cmds }
     match move msg {
         .Focus => cmds.focus(ui.key("picker").child("query")),
-        .Changed(text) => { p.query = move text; p.armed = !p.query.is_empty(); filter_rows(mut p) },
-        .Up => { p.armed = true; if p.cursor > 0 { p.cursor -= 1 } },
-        .Down => { if !p.armed { p.armed = true } else if p.cursor + 1 < p.matches.len() { p.cursor += 1 } },
+        .Changed(text) => { p.query = move text; filter_rows(mut p) },
         .Accept => {
             if p.cursor < p.matches.len() && p.armed {
                 p.chosen = .Some(p.matches[p.cursor])
@@ -62,6 +106,7 @@ priv fn update(mut p: Picker, move msg: Message, move cmds: ui.Cmds<Message>) ->
             }
         },
         .Dismiss => { p.closed = true; cmds.quit() },
+        other => navigate(mut p, other),
     }
     cmds
 }

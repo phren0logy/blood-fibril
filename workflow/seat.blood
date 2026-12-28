@@ -45,6 +45,15 @@ priv fn mapped(dir: str, display: str, ipc: str, prior: bool) -> bool needs { st
     false
 }
 
+priv fn picker_reply(mut app: std.sys.IoChild, mode: str) -> bool fails { std.sys.IoError, std.Malformed } {
+    let output = std.bytes.Bytes.new()
+    while app.read_stdout_within(mut output, 5000000000)? > 0 {}
+    let errors = std.bytes.Bytes.new()
+    if app.read_stderr_within(mut errors, 5000000000)? != 0 { return false }
+    let expected: u8 = if mode == "ok" { 0 } else if mode == "stale" { 1 } else { 2 }
+    app.wait_within(5000000000)? == .Some(.Code(expected)) && output.to_str()? == "$mode\n"
+}
+
 priv fn desktop_trial(binary: str) -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
     let temp = std.r#test.TempDir.with_prefix("fibril-seat")?
     defer std.r#test.TempDir.close_quiet(move temp)
@@ -87,12 +96,7 @@ priv fn desktop_trial(binary: str) -> bool needs { std.sys.Fs, std.sys.Process, 
             else if mode == "ok" { ["-k", "Return", "-k", "Return"] }
             else { ["-k", "Return"] }
         let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, move keys))?
-        let output = std.bytes.Bytes.new()
-        while app.read_stdout_within(mut output, 5000000000)? > 0 {}
-        let errors = std.bytes.Bytes.new()
-        if app.read_stderr_within(mut errors, 5000000000)? != 0 { return false }
-        let expected: u8 = if mode == "ok" { 0 } else if mode == "stale" { 1 } else { 2 }
-        if app.wait_within(5000000000)? != .Some(.Code(expected)) || output.to_str()? != "$mode\n" { return false }
+        if !picker_reply(mut app, mode)? { return false }
         let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["back", "-k", "Return", "-M", "ctrl", "d", "-m", "ctrl"]))?
         let typed = if mode == "stale" { "awayback\n" } else { "back\n" }
         if prior.wait_within(5000000000)? != .Some(.Code(0)) || std.sys.Fs.read_text(control)? != typed { return false }
@@ -102,6 +106,34 @@ priv fn desktop_trial(binary: str) -> bool needs { std.sys.Fs, std.sys.Process, 
         let tags = if mode == "ok" { "[{\"id\":\"$tag\",\"name\":\"kitchen/b\"}]" } else { "[]" }
         if read != "{\"version\":1,\"code\":\"ok\",\"revision\":$rev,\"objects\":[{\"id\":\"$id\",\"kind\":\"draft\",\"tags\":$tags}],\"capabilities\":[]}\n" { return false }
         std.sys.Stdio.eprintln("ok: $mode and keyboard return")
+    }
+    let seed_more = "alias 7 orange kitchen\n"
+    for i in 0..8 { seed_more.push("create-tag ${8+i} 1 shelf/$i\n") }
+    if !session(seed_more, dir)?.ends_with("rev 16\n") { return false }
+    let cases: Vec<Vec<str>> = [
+        ["missing", "-k", "Return", "-k", "Escape"],
+        ["kitchen", "-k", "Return"],
+        ["shelf", "-k", "Page_Down", "/", "-k", "Return"],
+        ["shelf", "-M", "ctrl", "-k", "Page_Down", "-m", "ctrl", "-k", "Return"],
+        ["shelf", "-k", "Page_Down", "-M", "ctrl", "-k", "Page_Up", "-m", "ctrl", "-k", "Return"]
+    ]
+    let expected = [
+        "[kitchen/b]\nrev 16\n",
+        "[kitchen/b, orange]\nrev 17\n",
+        "[kitchen/b, orange, shelf/6]\nrev 18\n",
+        "[kitchen/b, orange, shelf/6, shelf/7]\nrev 19\n",
+        "[kitchen/b, orange, shelf/6, shelf/7, shelf/0]\nrev 20\n"
+    ]
+    for i in 0..cases.len() {
+        let app = std.sys.spawn_io(isolated(binary, dir, display, [dir.clone(), id.clone()]), std.sys.SpawnOptions.piped())?
+        defer std.sys.IoChild.abort(move app)
+        app.close_stdin()
+        if !mapped(dir, display, ipc, false)? { return false }
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, cases[i].clone()))?
+        if !picker_reply(mut app, if i == 0 { "cancelled" } else { "ok" })? { return false }
+        let read = session("get 0\nquit\n", dir)?
+        if !read.ends_with(expected[i]) { return false }
+        std.sys.Stdio.eprintln("ok: picker navigation case ${i+1}")
     }
     true
 }

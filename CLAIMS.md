@@ -1,6 +1,6 @@
 # Fibril verification ledger
 
-Evidence recorded on the working tree based on `48442b7` with the accompanying
+Evidence recorded on the working tree based on `4dccae9` with the accompanying
 source and dependency lock. Re-run on the checked-out revision before relying
 on these results.
 
@@ -123,8 +123,21 @@ then Escape left revision 5 unchanged. One unrelated rename during a focus
 switch caused one stale rejection in one attempt at revision 6. Foot
 received input while away and after close. Enter on a fresh selection
 attached kitchen/b at revision 7. This is observed behavior on one setup.
-Keyboard hotplug, physical seats, editor launch and other compositors remain
-untested here.
+Keyboard hotplug, physical seats and other compositors remain untested here.
+
+Five more launches check empty search plus Enter then Escape, an exact
+alias competing with a prefix, retaining a manually selected tag while
+typing, and the final and initial page shortcuts. The trial checks the
+saved tag list and revision after every close.
+
+The integrated trial ran in a disposable checkout of Marrow
+`7f715060c370f1ca61f649ca1f18ad4c0acfff5d`. With the two Fibril binaries
+on absolute paths in `MARROW_FIBRIL` and `MARROW_PICKER`, run
+`BLOOD_NO_VERDICT_CACHE=1 blood test -k 'private editor launches Fibril' --show-output`
+there under the same renderer setup. Single and rapid repeated input
+exercised local save, Escape, retry, external rename, stale selection,
+retry and attachment. Both profiles ended with one unchanged Inbox draft
+and catalogue revision 6. Foot received keyboard input after the editor closed.
 
 The [picker tests](fibril/picker_tests.blood) use the pinned lexical library
 with invented fixtures from Avidity. The cabinet example exposes a tie at
