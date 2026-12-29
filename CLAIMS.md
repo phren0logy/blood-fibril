@@ -1468,9 +1468,22 @@ the default font here, Liberation Sans, so the markers are now ● and ○. They
 also showed rows hidden in wide windows by a rule meant for narrow ones, now
 fixed with a regression.
 
-**Gaps.** The phone library builds and links as a Linux shared library. Its
-screens were drawn in a desktop window, not on a phone. Android is untested.
+**iPhone simulator trial of 5c72eb8**, iOS 27.3, Xcode 27.3, macOS 27.4. The
+documented steps failed: four frameworks were missing from the link command,
+and iOS 27 refused an app that did not create its window in a scene. With both
+corrected by hand the screens drew, and taps sent by XCUITest changed the
+layout, kept it across a relaunch, selected and opened a tag and raised the
+keyboard. The terminal picker also ran on that Mac. The trial found two
+defects, now fixed. Back from a tag opened in the list left an empty screen,
+where it now [returns to that tag in the list](picker/link_tests.blood). The
+layout lock was named `.layouts.json.lock.lock`. Undoing either fix fails its
+test.
+
+**Gaps.** No physical iPhone has run this. `/var` is a symbolic link there, and
+Fibril refuses paths through links, so the trial app now resolves its path
+first. That is reasoned from the path rule and not observed. Typing, scrolling,
+attaching and hiding notes were not tried in the simulator. Android is untested.
 Terminal checks used tmux and synthetic bytes, with no physical keyboard and no
-other terminal. The Mac window and terminal were not run. Whether a terminal
+other terminal. The Mac window was not run. Whether a terminal
 reports focus and pasted text depends on the terminal. Screen readers were not
 tested on any of the three. The desktop release hold stays.

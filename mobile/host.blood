@@ -36,15 +36,14 @@ pub fn touch_result(handle: u64) -> u8 {
     state
 }
 
-// Blood's stock controller opens this. It browses a disposable catalogue in the
-// app's own container, and only when the host asks for the isolated trial.
+// Blood's stock controller opens this. The host names a disposable catalogue in
+// the app's own container, with every link in its path resolved.
 @export("blood_ios_open")
 pub fn ios_open(snapshot: [u8]) -> u64 {
     provide { std.sys.Host } {
-        if std.sys.Env.var("FIBRIL_ISOLATED") != .Some("1") { return 0 }
-        let home = std.sys.Env.var("HOME") ?? { return 0 }
-        if !home.starts_with("/") || home == "/" { return 0 }
-        keep(Touch.open(["$home/Library/Application Support/FibrilLab"], remembered(snapshot)))
+        let dir = std.sys.Env.var("FIBRIL_TRIAL_DIR") ?? { return 0 }
+        if !dir.ends_with("/Library/Application Support/FibrilLab") { return 0 }
+        keep(Touch.open([dir], remembered(snapshot)))
     }
 }
 

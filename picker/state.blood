@@ -46,7 +46,7 @@ struct State {
     restore: Option<Step> = .None
 }
 
-// Where to return after following a tag link.
+// Where to return after opening a tag from the list or following a link.
 struct Step { query: str, row: str, item: Option<u64> }
 
 fn filter_rows(mut p: State) {
@@ -233,6 +233,7 @@ fn search_input(mut p: State, move msg: Act) -> Effect {
             if p.preview.is_some() { return .None }
             if p.results is .Some(r) {
                 if p.query.trim().is_empty() && p.cursor < r.rows.len() {
+                    p.trail.push(Step { query: p.query.clone(), row: r.rows[p.cursor].clone(), item: .None })
                     p.query = r.rows[p.cursor].clone()
                     clear_results(mut p)
                 } else if p.cursor >= r.passages { return .None }

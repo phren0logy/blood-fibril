@@ -125,7 +125,7 @@ fn relayout(mut look: Look, task: Task, change: Relayout) needs { std.sys.Fs } {
 
 // Another window may have changed other tasks. Merge only this change.
 fn save_layouts(path: str, wanted: Layouts, task: Task, change: Relayout) -> bool needs { std.sys.Fs } {
-    let .Ok(taken) = (try std.sys.Fs.try_lock_path("$path.lock")) else { return false }
+    let .Ok(taken) = (try std.sys.Fs.try_lock_path(path)) else { return false }
     let .Some(lock) = move taken else { return false }
     defer std.sys.Fs.Lock.release(move lock)
     let .Some(stored) = read_layouts(path) else { return false }

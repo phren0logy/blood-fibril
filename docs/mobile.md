@@ -3,7 +3,8 @@
 **For testing only.** There is no app to install. The [phone package](../mobile/touch.blood)
 builds a library with the same tag chooser and browser as the
 [desktop and terminal pickers](picker.md), drawn for touch. It has been run
-with synthetic touches on Linux. See the [ledger](../CLAIMS.md#one-picker-on-three-kinds-of-screen-on-17cc838-plus-this-change)
+with synthetic touches on Linux and in the iPhone simulator, never on a real
+phone. See the [ledger](../CLAIMS.md#one-picker-on-three-kinds-of-screen-on-17cc838-plus-this-change)
 for what has and has not been checked on Apple systems. Android is untested.
 
 ## What each touch does
@@ -40,15 +41,18 @@ blood build mobile --dev --emit cdylib --emit-header /tmp/Fibril.h -o /tmp/libFi
 
 On a Mac with Xcode, [the trial app](../mobile/ios/main.m) wraps Blood's own
 controller. Work in a disposable checkout. `UI` is the directory of the
-fetched `ui` package.
+fetched `ui` package. iOS 27 needs the scene setup in the trial app.
+`DEVELOPER_DIR` is needed when the Mac uses only the Command Line Tools.
 
 ```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 OUT=$(mktemp -d); APP="$OUT/FibrilTrial.app"; mkdir -p "$APP"
 SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
 SDKROOT="$SDK" blood build mobile --target ios-sim-arm64 --emit staticlib --emit-header "$OUT/BloodApp.h" -o "$OUT/libFibril.a"
 xcrun --sdk iphonesimulator clang -fobjc-arc -target arm64-apple-ios17.4-simulator \
   -I"$OUT" -I"$UI/ios" mobile/ios/main.m "$UI/ios/BloodViewController.m" "$UI/mac/metal_mac.m" "$OUT/libFibril.a" \
   -framework UIKit -framework Metal -framework QuartzCore -framework CoreText -framework CoreGraphics -framework Foundation \
+  -framework ImageIO -framework CoreVideo -framework IOSurface -framework UniformTypeIdentifiers \
   -o "$APP/FibrilTrial"
 cp mobile/ios/Info.plist "$APP/"
 cp -R "$INVENTED_CATALOGUE" "$APP/FibrilLab"
@@ -56,7 +60,9 @@ xcrun simctl install booted "$APP" && xcrun simctl launch booted dev.fibril.tria
 ```
 
 `INVENTED_CATALOGUE` is a directory made with `blood-fibril --init`. Never
-copy a live catalogue into the app.
+copy a live catalogue into the app. Fibril refuses paths that pass through a
+symbolic link, and `/var` is one on Apple systems. Create the directory with
+`INVENTED_CATALOGUE=$(cd "$(mktemp -d)" && pwd -P)`.
 
 ## Using the library in a host app
 
@@ -75,5 +81,5 @@ one thread and check Blood's trap indicator after each call.
   0 for an unknown handle.
 - `blood_ios_close` ends the session.
 - `blood_ios_open` serves Blood's stock controller. It opens only
-  `Library/Application Support/FibrilLab` in the app's own container and only
-  when `FIBRIL_ISOLATED=1`.
+  the directory in `FIBRIL_TRIAL_DIR`, which must end in
+  `/Library/Application Support/FibrilLab` and contain no symbolic links.

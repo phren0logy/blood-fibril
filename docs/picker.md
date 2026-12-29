@@ -49,7 +49,7 @@ tag, and Escape returns to the row you left, or says that it is no longer
 listed. Layouts cannot change while an input method is composing.
 
 The choice is saved in `layouts.json` beside the catalogue, with an empty
-`layouts.json.lock`. These are the only files browse mode writes. They hold
+`.layouts.json.lock`. These are the only files browse mode writes. They hold
 three layout names and never replicate. If the file cannot be read or saved,
 the new layout still shows, the picker says **Layout not saved**, and the file
 is left alone. Press Ctrl+L to try again.
@@ -112,7 +112,8 @@ handles and their collection-relative paths.
 | `sink` | Matches across all notes explicitly allowed for this window |
 
 Use arrows to navigate and Enter to browse a tag, search or preview a
-passage. Escape backs out or closes the window. Open excerpts are checked
+passage. Escape goes back one step, so a tag opened from the list returns to
+the list, then closes the window. Open excerpts are checked
 on idle polls too. A changed source or catalogue clears the preview.
 Revoke all note access with Ctrl+R or Command+R, even during composition.
 Reopen and choose files again to renew access. Browse mode writes nothing

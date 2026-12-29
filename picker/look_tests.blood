@@ -51,7 +51,7 @@ test "a layout that cannot be saved still shows and never replaces the file" {
     provide { std.sys.MemFs, std.sys.Env.Test } {
         std.sys.Fs.make_dir_all("/db")?
         let look = open_look("/db")
-        let held = std.sys.Fs.lock_path("/db/layouts.json.lock")?
+        let held = std.sys.Fs.lock_path("/db/layouts.json")?
         relayout(mut look, .Read, .Next)
         std.sys.Fs.Lock.release(move held)
         assert look.unsaved && look.layouts.read == .Relay && !std.sys.Fs.exists("/db/layouts.json")?

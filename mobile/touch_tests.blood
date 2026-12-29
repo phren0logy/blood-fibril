@@ -150,6 +150,9 @@ test "browsing by touch opens, follows, returns, reads and hides notes" {
         assert t.model.p.query == "#urgent"
         tap(mut t, ["actions", "back"])
         assert t.model.p.query == "#home" && t.result().is_empty()
+        tap(mut t, ["actions", "back"])
+        assert t.model.p.query.is_empty() && t.result().is_empty()
+        assert t.model.p.results is .Some(tags) && tags.rows == ["#home", "#urgent"]
         type_line(mut t, "#home sink")
         t.event(wire(ui.engine.EV_KEY, 0.0, 0.0, ui.engine.HOST_KEY_ENTER), [])
         t.frame(0)
