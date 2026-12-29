@@ -1,7 +1,6 @@
 namespace joint
 
-// Disposable Avidity interop checkout only. Refuse anything except the
-// two explicitly admitted invented notes and one fixed zero-overlap query.
+// Disposable Avidity interop checkout only. Accept two frozen inputs.
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs }
     fails { std.sys.IoError, std.Malformed, affinity.AssetError, affinity.TensorError, affinity.TokenError,
             affinity.MatrixError, affinity.GateError, affinity.EmbeddingError, affinity.ProjectionError,
@@ -14,7 +13,14 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs }
         return 0
     }
     let raw = std.sys.Stdio.read_all_bytes(1024)?.to_str()?
-    if raw != "$query\np3 ${docs[2].text}\np4 ${docs[3].text}\n" { return 2 }
+    if raw != "$query\np3 ${docs[2].text}\np4 ${docs[3].text}\n" &&
+        raw != "Where do the ducks swim?\np1 garage\np2 pond\np3 orchard\n" { return 2 }
+    let lines = raw.trim().split("\n")
+    let passages: Vec<avidity.Passage> = []
+    for i in 1..lines.len() {
+        let split = lines[i].find(" ") ?? { return 2 }
+        passages.push(avidity.Passage { id: lines[i][..split].clone(), text: lines[i][split+1..].clone() })
+    }
     let home = std.sys.Env.var("HOME") ?? { return 3 }
     let root = "$home/.cache/blood-affinity/7bba8e7cf2075dec747fa8557f41eb90e70361ed"
     let tokenizer = std.sys.Fs.read("$root/tokenizer.json")?
@@ -22,13 +28,12 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs }
     let base = std.sys.Fs.read("$root/model.safetensors")?
     let model = affinity.LateCpu.load(move base, move dense, tokenizer)?
     std.sys.Stdio.write_out("encoding\n")?
-    let q = model.encode(.Query, query)?
-    let a = model.encode(.Document, docs[2].text)?
-    let b = model.encode(.Document, docs[3].text)?
-    let left = avidity.Passage { id: "p3", text: docs[2].text.clone() }
-    let right = avidity.Passage { id: "p4", text: docs[3].text.clone() }
-    let candidates = [paired(left, a), paired(right, b)]
-    let hits = avidity.rerank(borrowed(q), 2, candidates)?
+    let q = model.encode(.Query, lines[0])?
+    let vectors: Vec<affinity.Embedding> = []
+    for p in passages { vectors.push(model.encode(.Document, p.text)?) }
+    let candidates: Vec<avidity.Candidate> = []
+    for i in 0..passages.len() { candidates.push(paired(passages[i], vectors[i])) }
+    let hits = avidity.rerank(borrowed(q), passages.len(), candidates)?
     for h in hits { std.sys.Stdio.write_out("${h.id} ${h.score}\n")? }
     0
 }

@@ -254,3 +254,41 @@ first. Revoked and superseded copies discarded the delayed response and the
 newer lexical preview remained available. The default suite also rejects
 an out-of-scope hit. This is one ASCII fixture, with no latency, quality,
 general Unicode or external-runtime equivalence claim.
+
+### Five-project pond acceptance
+
+Blood 0.0.26 on beefmarchy, based on Fibril `47d9b8e` with the accompanying
+[optional trial](lab/README.md#received-pond-acceptance). Circulation
+`31f368d` reported delivery of Marrow `8bd5dc6`'s invented export from Strix
+to beefmarchy over Tailscale in run `pond-dec28-31f`. Fibril read the
+recovered hub stdout, verified the exact 145-byte envelope and matched
+the sender's SHA-256
+`20e8dd096a23207e431bdb9336ed7ddb22638def149c2f3e2750d38b8c13f3f4`.
+The envelope carried destination, account, draft ID 1, revision 0 and
+the flagged note with body `pond` and tag `lake`. No local grant travelled.
+
+The local catalogue at revision 8 had four file references tagged
+`places`. With no grants, zero passages were eligible. A denied approval
+control stopped at the approval assertion before starting the worker.
+On explicit approval Fibril sent only “Where do the ducks swim?” and
+`p1 garage`, `p2 pond`, `p3 orchard`. The fourth file remained withheld.
+The lexical call returned zero hits. The separately requested CPU run
+used Avidity `ba49a06`'s fixture, Avidity library `bd86cf8` and Affinity
+`1678ff1`. One inference batch produced the following order.
+
+| ID | Signed MaxSim | Authorized display |
+| --- | ---: | --- |
+| p2 | 5.400322439639397 | pond |
+| p1 | 5.283884054536444 | garage |
+| p3 | 5.279992089243265 | orchard |
+
+After the worker's load signal and before reading the reply, the parent
+revoked a copy of the session. Its display returned `discarded` with the
+cursor still at zero. The authorized session rechecked sources and showed
+all three in the same order. The display here is the Blood result formatter.
+This one ASCII question establishes neither general relevance nor desktop
+readiness. The separate keyboard replacement hold remains in effect.
+
+Avidity independently checked the recorded scores and zero lexical hits
+with native and VM tests. Counting higher scores for each input reproduced
+the same order without another inference run.

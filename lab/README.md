@@ -37,7 +37,7 @@ FIBRIL_CPU=/absolute/path/to/worker BLOOD_NO_VERDICT_CACHE=1 \
   blood test -k 'optional CPU scope' --show-output
 ```
 
-The worker accepts only the exact fixed question and two authorized
+This case sends the exact fixed question and two authorized
 passages. It reports when model loading finishes. The parent checks that
 lexical search completes while the child is live, aborts the first child
 and lets the second finish. One result is checked against three independent
@@ -46,3 +46,26 @@ it. Neither revocation nor supersession can advance the old cursor. These
 are simulated intervening actions in the parent and actual CPU inference
 in a separate process. No user notes, network service or runtime model
 installation are involved.
+
+## Received pond acceptance
+
+The [recorded run](../CLAIMS.md#five-project-pond-acceptance) used the same
+worker and original pins. The worker accepts exactly two frozen input
+batches. The delivery case uses the recovered Circulation output, never a
+reconstructed note. The explicit approval below is scoped to the three
+invented files in a disposable directory. For a future authorized run, use
+the same setup above and select just this test.
+
+```sh
+FIBRIL_DELIVERY=/absolute/path/to/recovered-output \
+FIBRIL_APPROVE=garage,pond,orchard \
+FIBRIL_CPU=/absolute/path/to/worker BLOOD_NO_VERDICT_CACHE=1 \
+  blood test -k 'delivered pond' --show-output
+```
+
+Without that approval the test stops before worker launch. A changed
+envelope also stops the test. The local query and opaque passage IDs with
+their text travel over stdin. Only the load signal and ranked IDs with
+scores come back. Fibril validates the result against its scoped request
+and checks local authority before rendering. The worker has filesystem
+access for the model and is a trusted lab process, not a sandbox.
