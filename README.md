@@ -30,8 +30,8 @@ blood pkg fetch
 git diff --exit-code HEAD -- package.lock
 blood pkg fetch --frozen
 blood check --offline
-blood build cli.main --opt 1 -o blood-fibril
-./blood-fibril
+blood build cli.main --opt 1 -o build/fibril
+./build/fibril
 ```
 
 `--opt 1` avoids a bug in Clang 23.1.5. The last command starts a session that

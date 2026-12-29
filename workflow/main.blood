@@ -23,7 +23,7 @@ priv fn session(input: str, dir: str = "", exit: u8 = 0) -> str needs { std.sys.
 }
 
 priv fn invoke(input: [u8], move args: Vec<str>, exit: u8) -> str needs { std.sys.Process } fails { std.sys.IoError } {
-    let cmd = std.sys.command("./blood-fibril")
+    let cmd = std.sys.command("./build/fibril")
     cmd.args = move args
     cmd.timeout_ns = 5000000000
     let child = std.sys.spawn_io(cmd, .{ own_group: false, reset_sigpipe: false, stdin: .Pipe, stdout: .Capture, stderr: .Capture })?
@@ -74,8 +74,8 @@ pub fn main() -> u8 needs { std.sys.Unix, std.sys.Net, std.sys.Clock, std.sys.Pr
     run(["test", "-k", "seeded catalogue histories", "--engine", "vm", "--seeds", "42:8"])?
     run(["test", "-k", "borrowed vector pool", "--engine", "vm"])?
     run(["lint"])?
-    run(["build", "cli.main", "-o", "blood-fibril"])?
-    run(["build", "console.main", "-o", "fibril-tui"])?
+    run(["build", "cli.main", "-o", "build/fibril"])?
+    run(["build", "console.main", "-o", "build/fibril-tui"])?
     let first = session("create 0 app tasks - item\ncreate-tag 1 0 home/kitchen\nfind home")?
     let second = session("find home\nquit\n")?
     if !first.ends_with("#0 app [home/kitchen]\nrev 2\n") ||

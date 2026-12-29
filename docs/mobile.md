@@ -66,7 +66,7 @@ cp -R "$INVENTED_CATALOGUE" "$APP/FibrilLab"
 xcrun simctl install booted "$APP" && xcrun simctl launch booted dev.fibril.trial
 ```
 
-`INVENTED_CATALOGUE` is a directory made with `blood-fibril --init`. Never
+`INVENTED_CATALOGUE` is a directory made with `fibril --init`. Never
 copy a live catalogue into the app. Fibril refuses paths that pass through a
 symbolic link, and `/var` is one on Apple systems. Create the directory with
 `INVENTED_CATALOGUE=$(cd "$(mktemp -d)" && pwd -P)`.

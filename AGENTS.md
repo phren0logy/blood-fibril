@@ -37,6 +37,9 @@ when measured gains do not justify the added complexity.
   run `blood update` and `blood pkg update` in the root and `lab`. Replace the
   local skill with the release's `share/skill` and include its license. Recheck
   dependencies, proofs, replay and builds, and record the new version in CLAIMS.
+- Name programs without the `blood-` prefix. That prefix is for repository names
+  and URLs only. The command is `fibril`. Build into `build/`, because a source
+  folder is also called `fibril`. Leave data folders that already use the prefix.
 - Follow [DESIGN.md](DESIGN.md). Keep tag assignments independent of source
   access. Never replicate local bindings, grants, excerpts or indexes.
   Use invented references and disposable stores. Keep live libraries out

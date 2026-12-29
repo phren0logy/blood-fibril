@@ -414,7 +414,7 @@ already shared.
    assignments, restart and recovery. Review conflict handling and implement
    disclosure controls before enabling live exchange.
 
-Keep `blood-fibril` isolated from live libraries, global shortcuts and existing
+Keep `fibril` isolated from live libraries, global shortcuts and existing
 Heddly stores. Start fresh after model changes. Any rollout or existing-data
 transition requires a separate decision.
 

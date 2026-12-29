@@ -70,7 +70,7 @@ priv fn weftbook(dir: str, phase: str) -> bool
     needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
     if phase == "watch" {
         if !pilot_read(dir, false, false)? { return false }
-        let child = std.sys.spawn_io(std.sys.command("./blood-fibril"), std.sys.SpawnOptions.piped())?
+        let child = std.sys.spawn_io(std.sys.command("./build/fibril"), std.sys.SpawnOptions.piped())?
         defer std.sys.IoChild.abort(move child)
         if !open_morning(mut child, dir)? { return false }
         std.sys.Stdio.eprintln("Ready. Save the Friday edit in the disposable copy, then press Enter.")
@@ -92,7 +92,7 @@ priv fn promoted_draft(dir: str) -> bool needs { std.sys.Fs, std.sys.Process } f
     let approved = draft.replace("status: draft", "status: approved")
     if draft == approved { return false }
     for in_place in [true, false] {
-        let child = std.sys.spawn_io(std.sys.command("./blood-fibril"), std.sys.SpawnOptions.piped())?
+        let child = std.sys.spawn_io(std.sys.command("./build/fibril"), std.sys.SpawnOptions.piped())?
         defer std.sys.IoChild.abort(move child)
         let input = "${pilot_setup(dir)}create 2 file local - proposal\nallow 2 Proposal.md\nsearch-all against\n"
         if !expect(mut child, input, "allowed #2 · Review\nrev 3\nTagged 0 · Passages 0\nno hits\n")? { return false }
@@ -122,7 +122,7 @@ priv fn pilot_control() -> bool
     let original = pilot_file("$VAULT/Decision.md")
     for change in ["The morning survey is planned.", FRIDAY] {
         if !pilot_read(dir, false, false)? { return false }
-        let child = std.sys.spawn_io(std.sys.command("./blood-fibril"), std.sys.SpawnOptions.piped())?
+        let child = std.sys.spawn_io(std.sys.command("./build/fibril"), std.sys.SpawnOptions.piped())?
         defer std.sys.IoChild.abort(move child)
         if !open_morning(mut child, dir)? { return false }
         std.sys.write_text("$dir/Decision.md", original.replace(MORNING, change))?

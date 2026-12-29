@@ -386,7 +386,7 @@ both roles pass joint NFC and mixed-space checks. No live rollout.
 
 ## Reviewed pair on 8370a24 plus this change
 
-With Blood 0.0.26 build `blood build cli.main -o blood-fibril` and run
+With Blood 0.0.26 build `blood build cli.main -o build/fibril` and run
 `blood run workflow.main -- received ABSOLUTE_FIXTURE_PATH`. Marrow f01d4bd
 defines the 296-byte pair. The drill accepts those exact bytes, checks the
 file again after use and rejects edits to either body or an extra newline.
@@ -636,7 +636,7 @@ This check does not change the installed desktop or release pin.
 
 ## Offline receiver replay on 49d18bb plus this change
 
-With Blood 0.0.26 build `blood build cli.main -o blood-fibril`. After
+With Blood 0.0.26 build `blood build cli.main -o build/fibril`. After
 Circulation releases the exact reviewed 296-byte pair, run
 `blood run workflow.main -- received /absolute/path/to/released.json`.
 Circulation owns acceptance of the sender, receiver, run and digest.

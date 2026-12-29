@@ -14,7 +14,7 @@ Save the draft in the editor first. Keep the returned immutable draft ID and
 the stable ID of its owning profile. **Retry only tagging.** Fibril cannot
 save a draft or retrieve its content.
 
-Run `./blood-fibril --api DIR` against an [initialized private store](cli.md#reopen-a-local-catalogue).
+Run `./build/fibril --api DIR` against an [initialized private store](cli.md#reopen-a-local-catalogue).
 Write one UTF-8 JSON object (at most 16 KiB) to stdin and close it. Read one
 JSON object followed by a newline on stdout. Exit 0 means `ok`, exit 1 means
 a reported failure. Treat missing, truncated or unrecognized replies as an

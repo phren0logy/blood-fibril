@@ -6,12 +6,9 @@
 *.exp
 *.o
 *.obj
-/blood-fibril
+/build/
 
 .coag/
 
-/fibril-picker
-/fibril-tui
-/online-search
 /lab/local-search
 /lab/onnx/target/

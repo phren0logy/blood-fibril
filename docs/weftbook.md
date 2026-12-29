@@ -51,7 +51,7 @@ run the following with the newest Blood release.
 blood test -k Weftbook
 blood test -k 'desktop lookup separates'
 blood test -k 'editor rejects malformed'
-blood build cli.main --opt 1 -o blood-fibril
+blood build cli.main --opt 1 -o build/fibril
 ```
 
 Follow the [disposable trial](#disposable-weftbook-editor-trial)
@@ -189,7 +189,7 @@ profiles out of the trial. Set `vault` to the disposable vault’s absolute
 directory without symlinks. From the workspace root run
 
 ```sh
-blood build cli.main --opt 1 -o blood-fibril
+blood build cli.main --opt 1 -o build/fibril
 blood run workflow.main -- weftbook "$vault" before
 blood run workflow.main -- weftbook "$vault" watch
 ```

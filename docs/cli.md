@@ -1,12 +1,12 @@
 # Catalogue and search
 
-This guide covers `blood-fibril`, the command line program for Fibril. Fibril is
+This guide covers `fibril`, the command line program for Fibril. Fibril is
 a local catalogue. It attaches tags to references, and it can search Markdown
 notes you allow. A **reference** stands for a file, web address or draft. It
 does not contain the original.
 
 [Build the program](../README.md#quick-start) from the workspace root, then run
-`./blood-fibril`. This starts an empty catalogue in memory. Use invented data
+`./build/fibril`. This starts an empty catalogue in memory. Use invented data
 only. Type `demo` to find a file, URL and saved draft under the tag `home` in a
 separate example. The item tagged `homework` stays out.
 
@@ -61,8 +61,8 @@ path with no symbolic links. After building, initialize once and open it
 with the second command each time.
 
 ```sh
-./blood-fibril --init /absolute/path/to/disposable-directory
-./blood-fibril --store /absolute/path/to/disposable-directory
+./build/fibril --init /absolute/path/to/disposable-directory
+./build/fibril --store /absolute/path/to/disposable-directory
 ```
 
 Each changed edit replaces `catalogue.fibril` before reporting success.

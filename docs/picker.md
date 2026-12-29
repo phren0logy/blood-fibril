@@ -41,14 +41,14 @@ headers, wgpu-native and a Wayland renderer. Set `DIR` to the absolute
 catalogue directory. Choose one mode per launch.
 
 ```sh
-blood build desktop.main --opt 1 -o fibril-picker
+blood build desktop.main --opt 1 -o build/fibril-picker
 ```
 
-On Linux, run `ldd fibril-picker` in an ordinary shell, with `LD_LIBRARY_PATH`
+On Linux, run `ldd build/fibril-picker` in an ordinary shell, with `LD_LIBRARY_PATH`
 unset. If `libwgpu_native.so` is missing from the list, the headers were not found
 and the picker cannot open a window, although the build reported success. If it
 says `not found`, the picker will not start. To use a copy in a `lib` folder
-beside the picker, run `patchelf --set-rpath '$ORIGIN/lib' fibril-picker`.
+beside the picker, run `patchelf --set-rpath '$ORIGIN/lib' build/fibril-picker`.
 
 | Action | Linux | macOS |
 | --- | --- | --- |
@@ -102,7 +102,7 @@ In [Marrow Quick Capture](https://github.com/phren0logy/blood-marrow/blob/a50720
 Ctrl+Enter on Linux or Command+Return on macOS saves to the Inbox.
 With tagging enabled, Marrow then passes Fibril a stable reference.
 To open the same chooser directly, use
-`./fibril-picker "$DIR" "$DRAFT_ID"`. Use the opaque ID from
+`./build/fibril-picker "$DIR" "$DRAFT_ID"`. Use the opaque ID from
 [registration](editor-api.md#example-with-an-invented-profile), including
 the colon. A Marrow draft number or a CLI file handle will not work.
 
@@ -134,13 +134,13 @@ on the same draft](editor-api.md#picker-interaction) before retrying tagging.
 
 ## Browse without writing
 
-Run `./fibril-picker "$DIR"` and activate the field. Opening a catalogue
+Run `./build/fibril-picker "$DIR"` and activate the field. Opening a catalogue
 grants no note access. To include two files in this window, set `NOTES` to
 the absolute collection directory. Substitute the chosen catalogue file
 handles and their collection-relative paths.
 
 ```sh
-./fibril-picker "$DIR" --notes "$NOTES" 0 first.md 1 second.md
+./build/fibril-picker "$DIR" --notes "$NOTES" 0 first.md 1 second.md
 ```
 
 | Input | Results |
@@ -164,8 +164,8 @@ to the catalogue or standard output.
 the same one-line result as the window. It needs no graphics libraries.
 
 ```sh
-blood build console.main --opt 1 -o fibril-tui
-./fibril-tui "$DIR" --notes "$NOTES" 0 first.md
+blood build console.main --opt 1 -o build/fibril-tui
+./build/fibril-tui "$DIR" --notes "$NOTES" 0 first.md
 ```
 
 | Action | Key |
@@ -191,7 +191,7 @@ Some terminals send a held key as separate presses. After Ctrl+G, wait 0.7
 seconds without that key before it can send again.
 
 The picture goes to the terminal and only the result goes to standard output,
-so `result=$(./fibril-tui "$DIR" "$DRAFT_ID")` works. Without a terminal it
+so `result=$(./build/fibril-tui "$DIR" "$DRAFT_ID")` works. Without a terminal it
 exits with code 3. It asks for at least 40 columns by 18 rows, and the tag
 links need 100 by 20.
 
@@ -241,8 +241,8 @@ Prefer `rerank` where a service offers it: it reads the question and passage
 together. Embeddings are recomputed for every search and never saved.
 
 ```sh
-blood build online.main --opt 1 -o online-search
-./fibril-picker "$DIR" --online "$PWD/online-search" "$FORMAT" "$URL" "$MODEL" --notes "$NOTES" 0 first.md
+blood build online.main --opt 1 -o build/online-search
+./build/fibril-picker "$DIR" --online "$PWD/build/online-search" "$FORMAT" "$URL" "$MODEL" --notes "$NOTES" 0 first.md
 ```
 
 Add `--worker` before `--notes` to have all four methods. The picker shows
@@ -282,7 +282,7 @@ over stdin. Use only a trusted executable and approved inputs.
 
 ```sh
 (cd lab/onnx && cargo build --release --locked)
-./fibril-picker "$DIR" --worker "$PWD/lab/onnx/target/release/onnx-search" --notes "$NOTES" 0 first.md 1 second.md
+./build/fibril-picker "$DIR" --worker "$PWD/lab/onnx/target/release/onnx-search" --notes "$NOTES" 0 first.md 1 second.md
 ```
 
 Activate the field, type `#home where can I borrow a novel?` and press
@@ -309,16 +309,16 @@ and [cancellation tests](../desktop/polling_tests.blood).
 ## Linux process checks
 
 After the normal verification workflow builds the CLI, run
-`blood run workflow.main -- desktop "$PWD/fibril-picker"` on Linux with
+`blood run workflow.main -- desktop "$PWD/build/fibril-picker"` on Linux with
 Sway, wtype, Foot and the renderer available. The trial creates a private
 headless compositor, keyboard and catalogue. It uses no global shortcuts.
-Run `blood run workflow.main -- hotplug "$PWD/fibril-picker"` to test ten
+Run `blood run workflow.main -- hotplug "$PWD/build/fibril-picker"` to test ten
 pairs of new keyboards with and without the activation shortcut.
 Without activation, the draft must stay untagged at revision 5. Immediate
 activation must attach exactly café/Δ at revision 6. Cancellation in this
 second case fails the trial even if no incorrect tag was written.
 
-Run `blood run workflow.main -- desktop-pointer "$PWD/fibril-picker"` to test
+Run `blood run workflow.main -- desktop-pointer "$PWD/build/fibril-picker"` to test
 clicks. It adds a virtual mouse to the private compositor and clicks through 36
 cases across the three layouts. Add `Relay`, `Sonar` or `Press` to run one
 layout, so the three can run at the same time.
@@ -331,7 +331,7 @@ with absolute paths to the picker, the online worker and `probe.main` built in
 `lab`. It counts the requests that reach a server on this computer after Enter,
 Ctrl+Enter, Ctrl+T then Ctrl+Enter, and Ctrl+Enter held for 1.5 seconds.
 
-Run `blood run workflow.main -- terminal "$PWD/fibril-tui"` with tmux to check
+Run `blood run workflow.main -- terminal "$PWD/build/fibril-tui"` with tmux to check
 the terminal picker in a private session: cancel, browse and attach, each with
 its exit code, captured output and catalogue bytes.
 
