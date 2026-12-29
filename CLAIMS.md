@@ -1751,7 +1751,12 @@ the command were checked.
 
 **Limits.** Nobody opened the catalogue from a live menu, or the real Mac app in a
 window. `blood-fibril` was kept until Marrow's launchers stopped using it. It is now
-gone from beefmarchy and Strix.
+gone from all three.
+
+**A test that left its sandbox.** On the Mac, one check of the old Catalogue app
+reached Terminal, which used the real home folder and opened the real test
+catalogue. Nobody typed in it. It was closed, and the store's size, time and inode
+did not change. Later checks blocked the real home folder and `open`.
 
 ## A search in several scripts through the picker on 2dfd64e plus this change
 
