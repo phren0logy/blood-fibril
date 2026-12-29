@@ -296,6 +296,12 @@ The picker starts no worker on a lexical miss.
 
 ## Disposable Weftbook editor trial
 
+A file stays in Review when any directory in its path is named `Proposals`,
+including the selected collection root or an ancestor. Matching ignores
+ASCII case. Even `status: approved` cannot override that rule. Lists and
+quoted front matter values also keep a note in Review. The reader accepts
+[plain flat properties](DESIGN.md#disposable-weftbook-reader).
+
 Use a fresh, trusted copy of [the invented inputs](integration/weftbook).
 Start with Decision.md, Pond.md and sources/pond-received.json only.
 Reserve Proposal.md for Marrow. Keep the original copy and all actual user

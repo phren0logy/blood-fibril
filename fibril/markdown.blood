@@ -28,14 +28,14 @@ priv struct Note {
 
 // Accept a deliberately small front matter grammar. Ambiguous notes never
 // supply current evidence. Ordinary notes require no project-specific syntax.
-priv fn markdown(object: str, relative: str, raw: str) -> Note {
+priv fn markdown(object: str, relative: str, raw: str, proposal_root: bool = false) -> Note {
     let note = Note {
         object: object.clone(), relative: relative.clone(),
         digest: std.enc.hex_32(std.crypto.sha256(std.bytes.of_str(raw))),
         lifecycle: "Review"
     }
     let path = std.text.ascii_lower_str(relative)
-    if path.contains("conflict") || "/$path".contains("/proposals/") || raw.starts_with("﻿") { return note }
+    if proposal_root || path.contains("conflict") || "/$path".contains("/proposals/") || raw.starts_with("﻿") { return note }
     let lines = raw.split("\n")
     let first: u64 = 0
     if !lines.is_empty() && lines[0].trim() == "---" {
@@ -136,7 +136,8 @@ priv fn read_note(root: str, object: str, relative: str, expected: Option<std.sy
     let after = std.sys.Fs.lstat(path) ?? { return .None }
     if before != after || !directory(parent) { return .None }
     let raw = data.to_str() ?? { return .None }
-    let note = markdown(object, relative, raw)
+    let location = std.text.ascii_lower_str(root)
+    let note = markdown(object, relative, raw, "$location/".contains("/proposals/"))
     note.identity = before.file_id()
     .Some(move note)
 }

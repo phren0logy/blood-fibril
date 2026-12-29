@@ -143,3 +143,30 @@ test "wrapped CRLF remains one passage on the worker pipe and ends at an adjacen
         assert (read_passage(mut b, 1) ?? "").ends_with("[10..28] Do not\r\np2 approve")
     }
 }
+
+test "Weftbook collection root cannot promote a proposal to current evidence" {
+    provide { std.sys.MemFs } {
+        for root in ["/v/Proposals", "/v/pRoPoSaLs/sub", "/v/OldProposals"] {
+            std.sys.Fs.make_dir_all(root)?
+            std.sys.write_text("$root/Try.md", "---\nstatus: approved\n---\ncopper")?
+            let session = Session { catalogue: notes_catalogue() }
+            let s = Search {}
+            let _ = picker(mut s, mut session, "collection $root")
+            let grant = picker(mut s, mut session, "allow 1 Try.md")
+            let hits = picker(mut s, mut session, "search-all copper")
+            if root == "/v/OldProposals" {
+                assert grant.ends_with("Current") && hits.contains("Passages 1")
+            } else {
+                assert grant.ends_with("Review") && hits.contains("Passages 0")
+                assert picker(mut s, mut session, "show 1") == "preview unavailable"
+            }
+        }
+    }
+}
+
+test "Weftbook list and quoted properties keep an approved note in review" {
+    for field in ["tags: [lake]", "tags:\n  - lake", "title: \"Lake\""] {
+        let note = markdown("x", "Try.md", "---\nstatus: approved\n$field\n---\ncopper")
+        assert note.lifecycle == "Review" && note.sections.is_empty()
+    }
+}

@@ -474,3 +474,14 @@ UTF-8 query and document spellings through the 4096-byte boundary. At 4097
 bytes the request is refused and lexical search remains usable. The worker
 was built without running inference or repeating earlier acceptance data.
 The root lexical dependency and frozen experimental pins are unchanged.
+
+## Proposal directory scope on 6e7cf8a plus this change
+
+With Blood 0.0.26, `blood test -k 'collection root cannot'` failed at the
+Review assertion before the fix. The native MemFs test grants an approved
+file at a Proposals root and below a mixed-case Proposals ancestor. Both
+must return Review, zero passages and no preview. OldProposals remains
+searchable. This checks lexical path components under the existing trusted
+directory assumption. It cannot identify a copy moved outside Proposals.
+Run `blood test -k 'quoted properties'` for unsupported list and quoted
+values. Those notes stay in Review and have no sections.
