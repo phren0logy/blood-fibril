@@ -1479,10 +1479,18 @@ where it now [returns to that tag in the list](picker/link_tests.blood). The
 layout lock was named `.layouts.json.lock.lock`. Undoing either fix fails its
 test.
 
+**Retest of 691c8e7**, unmodified, with the same versions. The documented steps
+built it, and typing, Back, 30 scrolled tags, **Use for all** across a relaunch
+and Close worked. It found two more defects. On a sideways phone the keyboard
+covered Back, and going back in a long list left the selected row out of sight.
+Both are [fixed here](mobile/touch_tests.blood), checked at four screen sizes in
+three layouts with synthetic touches. Removing either fix fails its test.
+
 **Gaps.** No physical iPhone has run this. `/var` is a symbolic link there, and
 Fibril refuses paths through links, so the trial app now resolves its path
-first. That is reasoned from the path rule and not observed. Typing, scrolling,
-attaching and hiding notes were not tried in the simulator. Android is untested.
+first. That is reasoned from the path rule and not observed. Attaching,
+hiding notes, reading a passage, input methods and VoiceOver were not tried in
+the simulator. Android is untested.
 Terminal checks used tmux and synthetic bytes, with no physical keyboard and no
 other terminal. The Mac window was not run. Whether a terminal
 reports focus and pasted text depends on the terminal. Screen readers were not

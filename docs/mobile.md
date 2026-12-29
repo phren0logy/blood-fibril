@@ -23,6 +23,10 @@ Every button is at least 48 points high and means the same in all three
 layouts. Return on the keyboard searches when browsing. It never attaches.
 While an input method is composing, the action buttons are hidden.
 
+On a sideways phone with the keyboard open, the buttons move beside the search
+field, and the heading, layout buttons and tag links are hidden until there is
+room. After anything but a tap on a row, the list scrolls to the selected row.
+
 If the catalogue changed, nothing is attached and the screen says so.
 **Reload** keeps what you typed, reads the catalogue again and asks for a new
 choice. If a save cannot be confirmed, Reload shows whether the tag is already

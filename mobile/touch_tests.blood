@@ -41,7 +41,7 @@ priv fn spot(t: Touch, path: [str]) -> Option<ui.Rect> {
 priv fn tap(mut t: Touch, path: [str]) needs { std.sys.Fs, ui.WindowHost } {
     t.frame(0)
     let .Some(r) = spot(t, path) else { assert false; return }
-    assert r.w >= 48.0 && r.h >= 48.0 && r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= 320.0 && r.y + r.h <= 560.0
+    assert r.w >= 48.0 && r.h >= 48.0 && r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= t.model.width && r.y + r.h <= t.model.height
     let (x, y) = (r.x + r.w * 0.5, r.y + r.h * 0.5)
     t.event(wire(ui.engine.EV_DOWN, x, y), [])
     t.frame(0)
@@ -50,7 +50,7 @@ priv fn tap(mut t: Touch, path: [str]) needs { std.sys.Fs, ui.WindowHost } {
 }
 
 priv fn type_line(mut t: Touch, text: str) needs { std.sys.Fs, ui.WindowHost } {
-    if !typing(t) { tap(mut t, ["query"]) }
+    if !typing(t) { tap(mut t, ["entry", "query"]) }
     t.event(wire(ui.engine.EV_COMMIT), std.bytes.of_str(text))
     t.frame(0)
 }
@@ -72,7 +72,7 @@ test "a tap selects and only the attach button attaches, in every layout" {
             // A layout change and a repeated line keep the selection.
             tap(mut t, ["head", "looks", "layout"])
             tap(mut t, ["head", "looks", "all"])
-            tap(mut t, ["query"])
+            tap(mut t, ["entry", "query"])
             t.event(wire(ui.engine.EV_COMMIT), std.bytes.of_str("bet"))
             t.event(wire(ui.engine.EV_KEY, 0.0, 0.0, ui.engine.HOST_KEY_ENTER), [])
             assert typing(t) && t.result().is_empty()
@@ -100,7 +100,7 @@ test "marked text hides the attach button until it is finished" {
         type_line(mut t, "")
         tap(mut t, ["rows", "row0"])
         assert spot(t, ["actions", "main"]).is_some()
-        tap(mut t, ["query"])
+        tap(mut t, ["entry", "query"])
         t.event(wire(ui.engine.EV_PREEDIT), std.bytes.of_str("か"))
         t.frame(0)
         assert spot(t, ["actions", "main"]).is_none() && t.model.p.query.is_empty()
@@ -199,5 +199,64 @@ test "the host interface refuses search workers and unsafe input" {
         let bad = open_touch(std.bytes.of_str("[\"$path\"]"), [7, 0, 1])
         assert ios_snapshot(bad, mut out) == 3 && out[0] == 0 && out[1] == 1 && out[2] == 2
         assert ios_close(bad)
+    }
+}
+
+priv fn in_list(t: Touch, row: str) -> bool {
+    let .Some(view) = spot(t, ["rows"]) else { return false }
+    let .Some(r) = spot(t, ["rows", row.clone()]) else { return false }
+    r.y >= view.y - 0.5 && r.y + r.h <= view.y + view.h + 0.5
+}
+
+test "the selected row is in sight after going back in a long list" {
+    provide { std.sys.MemFs, ui.WindowHost } {
+        let _ = draft(["tag${i + 10}" for i in 0..30])?
+        let t = open(["/db"])?
+        assert in_list(t, "row0") && !in_list(t, "row25")
+        // Stand in for a finger: scroll down, then tap a row that is in sight.
+        let _ = t.surface.window.eph.scroll_by(ui.key("picker").child("rows"), 1100.0, 5000.0, 1000)
+        t.surface.window.invalidate()
+        t.frame(0)
+        assert in_list(t, "row25")
+        let before = spot(t, ["rows", "row25"])
+        tap(mut t, ["rows", "row25"])
+        assert t.model.p.cursor == 25 && spot(t, ["rows", "row25"]) == before
+        tap(mut t, ["actions", "main"])
+        assert t.model.p.query == "#tag35"
+        tap(mut t, ["actions", "back"])
+        assert t.model.p.query.is_empty() && t.model.p.cursor == 25 && in_list(t, "row25")
+        // A new list starts from its own first row.
+        type_line(mut t, "")
+        type_line(mut t, "#")
+        type_line(mut t, "")
+        tap(mut t, ["actions", "main"])
+        assert t.model.p.cursor == 0 && in_list(t, "row0")
+    }
+}
+
+test "every button stays in sight above the keyboard on a sideways phone" {
+    for changes in 0..3 {
+        for size in [(874.0f32, 175.0f32), (568.0, 120.0), (874.0, 380.0), (320.0, 295.0)] {
+            provide { std.sys.MemFs, ui.WindowHost } {
+                let id = draft(["alpha", "beta"])?
+                let t = open(["/db"])?
+                for _ in 0..changes { tap(mut t, ["head", "looks", "layout"]) }
+                tap(mut t, ["actions", "main"])
+                tap(mut t, ["entry", "query"])
+                t.event(wire(ui.engine.EV_RESIZE, size.0, size.1), [])
+                t.frame(0)
+                let (back, main): (Vec<str>, Vec<str>) = if short(t.model) { (["entry", "actions", "back"], ["entry", "actions", "main"]) } else { (["actions", "back"], ["actions", "main"]) }
+                // The field keeps the keyboard when the screen turns.
+                assert typing(t) && short(t.model) == (size.1 < 290.0)
+                assert spot(t, ["entry", "query"]) is .Some(q) && q.w >= 160.0
+                if size.1 > 150.0 { assert in_list(t, "row0") }
+                tap(mut t, back)
+                assert t.model.p.query.is_empty() && t.result().is_empty()
+                let u = open(["/db", id.clone()])?
+                u.event(wire(ui.engine.EV_RESIZE, size.0, size.1), [])
+                type_line(mut u, "b")
+                assert spot(u, back).is_some() && spot(u, main).is_none()
+            }
+        }
     }
 }

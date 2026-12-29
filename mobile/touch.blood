@@ -22,7 +22,13 @@ priv struct Model {
     // "attached", "cancelled" or "closed" once the host can dismiss the screen.
     done: str = ""
     checked_ns: u64 = 0
+    now_ns: u64 = 0
     taps: Vec<Tap> = []
+    // The room left above the keyboard, in points.
+    width: f32 = 0.0
+    height: f32 = 0.0
+    // The selected row may be out of sight after the next frame.
+    reveal: bool = false
 }
 
 // Takes the window picker's arguments without its search workers: DIR, DIR
@@ -55,17 +61,19 @@ pub fn Touch.layouts(t: Touch) -> picker.Layouts { t.model.p.look.layouts }
 pub fn Touch.result(t: Touch) -> str { t.model.done.clone() }
 
 priv fn typing(t: Touch) -> bool {
-    t.model.done.is_empty() && t.surface.window.eph.focus == ui.key("picker").child("query")
+    t.model.done.is_empty() && t.surface.window.eph.focus == ui.key("picker").child("entry").child("query")
 }
 
 // The platform editor sends its whole line each time. Marked text blocks every
 // action until it is committed or cancelled.
 pub fn Touch.event(mut t: Touch, ev: ui.engine.HostEvent, text: [u8]) needs { std.sys.Fs } {
     if !t.model.done.is_empty() { return }
+    t.model.now_ns = ev.t_ns
     if ev.t_ns - std.num.min<u64>(ev.t_ns, t.model.checked_ns) > 250000000 {
         t.model.checked_ns = ev.t_ns
         if !picker.expire(mut t.model.p, mut t.model.browser) { t.model.done = "closed"; return }
     }
+    if ev.kind == ui.engine.EV_RESIZE { t.model.width = ev.a.to_f32() / 16.0; t.model.height = ev.b.to_f32() / 16.0 }
     let marked = ev.kind == ui.engine.EV_PREEDIT
     if marked || ev.kind == ui.engine.EV_COMMIT {
         if !typing(t) || t.model.refused.is_some() { return }
@@ -104,6 +112,8 @@ priv fn apply(mut m: Model, move tap: Tap) needs { std.sys.Fs } {
             if m.refused.is_some() && !leaving && !(act is .Layout) && !(act is .LayoutAll) { return }
             let before = m.p.query.clone()
             let typed = act is .Changed(_)
+            // A tapped row is already in sight.
+            if !(act is .Pick(_)) { m.reveal = true }
             let _ = picker.act(mut m.p, move act)
             if !picker.settle(mut m.p, mut m.browser) { m.done = "closed"; return }
             if !typed && before != m.p.query { m.rev += 1 }
@@ -121,5 +131,17 @@ priv fn apply(mut m: Model, move tap: Tap) needs { std.sys.Fs } {
 }
 
 pub fn Touch.frame(mut t: Touch, handle: u64) needs { ui.WindowHost } {
+    t.surface.frame_with(t.model, handle, draw)
+    if !t.model.reveal { return }
+    t.model.reveal = false
+    let rows = ui.key("picker").child("rows")
+    let .Some(view) = t.surface.window.rect_of(rows) else { return }
+    let .Some(row) = t.surface.window.rect_of(rows.child("row${t.model.p.cursor}")) else { return }
+    let above = row.y - view.y
+    let below = row.y + row.h - view.y - view.h
+    let by = if above < 0.0 { above } else if below > 0.0 { std.num.min(below, above) } else { return }
+    // The row is part of the list, so this never passes either end.
+    let _ = t.surface.window.eph.scroll_by(rows, by, std.f32.MAX, t.model.now_ns)
+    t.surface.window.invalidate()
     t.surface.frame_with(t.model, handle, draw)
 }

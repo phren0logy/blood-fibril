@@ -37,7 +37,11 @@ priv fn button(mut v: ui.View<Tap>, key: str, label: str, w: ui.Sizing, fill: ui
     v.on_click(move tap)
 }
 
-// Every button keeps its place and meaning in all three layouts.
+// A keyboard over a sideways phone leaves room for little more than a row. The
+// buttons then sit beside the search field and the heading gives way.
+priv fn short(m: Model) -> bool { m.height > 0.0 && m.height < 290.0 && m.width >= 480.0 }
+
+// Every button keeps its order and meaning in all three layouts.
 priv fn draw(m: Model, mut v: ui.View<Tap>) {
     let p = m.p
     let paper = v.style(ui.Style { bg: .Some(color(p.look.palette.bg)) })
@@ -47,17 +51,25 @@ priv fn draw(m: Model, mut v: ui.View<Tap>) {
             v.text("done", match m.done { "attached" => "Tag attached", "cancelled" => "Nothing changed", _ => "Closed" }, s.head)
             return
         }
-        v.row("head", ui.Box { gap: 8.0, align: .Center, justify: .SpaceBetween }) { mut v =>
-            v.col("title", ui.Box {}) { mut v => v.text("heading", if p.source is .Some(src) { "Tag draft #${src.handle}" } else { "Find" }, s.head) }
-            v.row("looks", ui.Box { w: .Hug, gap: 8.0 }) { mut v =>
-                button(mut v, "layout", picker.layout_name(s.mode), .Fixed(88.0), s.side, s.side_ink, .Act(.Layout))
-                button(mut v, "all", "Use for all", .Fixed(104.0), s.side, s.side_ink, .Act(.LayoutAll))
+        let tight = short(m)
+        if !tight {
+            v.row("head", ui.Box { gap: 8.0, align: .Center, justify: .SpaceBetween }) { mut v =>
+                v.col("title", ui.Box {}) { mut v => v.text("heading", if p.source is .Some(src) { "Tag draft #${src.handle}" } else { "Find" }, s.head) }
+                v.row("looks", ui.Box { w: .Hug, gap: 8.0 }) { mut v =>
+                    button(mut v, "layout", picker.layout_name(s.mode), .Fixed(88.0), s.side, s.side_ink, .Act(.Layout))
+                    button(mut v, "all", "Use for all", .Fixed(104.0), s.side, s.side_ink, .Act(.LayoutAll))
+                }
             }
         }
         let end = ui.doc.Selection { anchor: p.query.len(), caret: p.query.len() }
         let hint = if p.source.is_some() { "Tag name or alias" } else { "#tag, words, or #tag words" }
-        v.platform_field_with_hint("query", "Search", hint, p.query, end, m.rev, false, ui.FieldSpec { h: .Fixed(48.0), font: .Some(ui.Font { size_pt: 16.0 }) })
+        // One parent in both forms, so the field keeps its focus and keyboard.
+        v.row("entry", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+            v.platform_field_with_hint("query", "Search", hint, p.query, end, m.rev, false, ui.FieldSpec { h: .Fixed(48.0), font: .Some(ui.Font { size_pt: 16.0 }) })
+            if tight { draw_actions(m, s, mut v) }
+        }
         if p.source is .Some(src) { draw_choices(m, src, s, mut v) } else { draw_results(m, s, mut v) }
+        if !tight { draw_actions(m, s, mut v) }
     }
 }
 
@@ -94,11 +106,6 @@ priv fn draw_choices(m: Model, source: fibril.Selection, s: Pens, mut v: ui.View
             }
         }
     }
-    v.row("actions", ui.Box { gap: 8.0 }) { mut v =>
-        button(mut v, "back", "Cancel", .Fixed(104.0), s.side, s.side_ink, .Act(.Dismiss))
-        if m.refused.is_some() { button(mut v, "reload", "Reload", .Fill, s.main, s.main_ink, .Reload) }
-        else if armed { button(mut v, "main", "Attach", .Fill, s.main, s.main_ink, .Act(.Apply)) }
-    }
 }
 
 priv fn refusal(code: str) -> str {
@@ -133,12 +140,25 @@ priv fn draw_results(m: Model, s: Pens, mut v: ui.View<Tap>) {
     }
     if s.mode == .Sonar && !composing {
         let names = picker.links(p)
-        for i in 0..std.num.min<u64>(names.len(), 3) {
+        // Links take only the room that a row and the buttons leave.
+        let room: u64 = if m.height >= 470.0 { 3 } else if m.height >= 410.0 { 2 } else if m.height >= 350.0 { 1 } else { 0 }
+        for i in 0..std.num.min<u64>(names.len(), room) {
             button(mut v, "link$i", "Go to #${picker.tag_label(names[i])}", .Fill, s.side, s.side_ink, .Act(.Follow(i)))
         }
     }
-    v.row("actions", ui.Box { gap: 8.0 }) { mut v =>
-        if composing { return }
+}
+
+priv fn draw_actions(m: Model, s: Pens, mut v: ui.View<Tap>) {
+    let p = m.p
+    let (w, wide): (ui.Sizing, ui.Sizing) = if short(m) { (.Hug, .Fixed(104.0)) } else { (.Fill, .Fill) }
+    v.row("actions", ui.Box { w, gap: 8.0 }) { mut v =>
+        if p.source.is_some() {
+            button(mut v, "back", "Cancel", .Fixed(104.0), s.side, s.side_ink, .Act(.Dismiss))
+            if m.refused.is_some() { button(mut v, "reload", "Reload", wide, s.main, s.main_ink, .Reload) }
+            else if p.selection == .Selected { button(mut v, "main", "Attach", wide, s.main, s.main_ink, .Act(.Apply)) }
+            return
+        }
+        if p.selection == .Composing { return }
         let root = p.preview.is_none() && p.trail.is_empty() && (p.results.is_none() || p.query.is_empty())
         button(mut v, "back", if root { "Close" } else { "Back" }, .Fixed(80.0), s.side, s.side_ink, .Act(.Dismiss))
         if m.notes { button(mut v, "revoke", "Hide notes", .Fixed(104.0), s.side, s.side_ink, .Act(.Revoke)) }
@@ -146,6 +166,6 @@ priv fn draw_results(m: Model, s: Pens, mut v: ui.View<Tap>) {
         let action = if p.results is .Some(r) {
             if r.rows.is_empty() { "Search" } else if p.query.trim().is_empty() || p.cursor < r.passages { "Open" } else { "" }
         } else { "Search" }
-        if !action.is_empty() { button(mut v, "main", action, .Fill, s.main, s.main_ink, .Act(.Accept)) }
+        if !action.is_empty() { button(mut v, "main", action, wide, s.main, s.main_ink, .Act(.Accept)) }
     }
 }
