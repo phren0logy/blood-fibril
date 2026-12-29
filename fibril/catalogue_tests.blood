@@ -155,3 +155,7 @@ test "seeded catalogue histories preserve membership" (seed: u64) {
     for _ in 0..12 { path.push(actions[rng.below(actions.len())]) }
     assert history_matches(path, false)
 }
+
+priv fn submit(mut session: Session, line: str) -> str {
+    session_command(mut session, line) catch { Refusal { reason } => reason }
+}

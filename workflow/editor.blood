@@ -1,7 +1,7 @@
 namespace workflow
 
 priv fn api(dir: str, input: str, exit: u8 = 0) -> str needs { std.sys.Process } fails { std.sys.IoError } {
-    invoke(input, ["--api", dir.clone()], exit)?
+    invoke(std.bytes.of_str(input), ["--api", dir.clone()], exit)?
 }
 
 priv fn error_reply(code: str, revision: u32) -> str {

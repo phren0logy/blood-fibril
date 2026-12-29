@@ -26,9 +26,7 @@ pub fn browser(dir: str, grants: [str]) -> Option<Browser> needs { std.sys.Fs } 
     let i: u64 = 1
     while i < grants.len() {
         let .Some(handle) = object_id(b.catalogue, grants[i]) else { return .None }
-        let before = b.search.notes.len()
-        let _ = grant_note(mut b.search, b.catalogue, handle, grants[i+1])
-        if b.search.notes.len() == before { return .None }
+        let _ = grant_note(mut b.search, b.catalogue, handle, grants[i+1]) ?? { return .None }
         i += 2
     }
     .Some(move b)

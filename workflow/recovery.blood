@@ -27,7 +27,7 @@ priv fn idle_writer(mut child: std.sys.IoChild, dir: str) -> bool needs { std.sy
     if api(dir, "{\"version\":1,\"op\":\"get\",\"id\":\"$id\"}")? != found { return false }
     let register = r#"{"version":1,"op":"register","revision":2,"app":"marrow","account":"profile","key":"1"}"#
     if api(dir, register)?.is_empty() { return false }
-    if !session("remove 2 0 home\nquit\n", dir)?.ends_with("error: stale revision\nrev 3\n") { return false }
+    if !session("remove 2 0 home\nquit\n", dir, 5)?.ends_with("error: stale revision\nrev 3\n") { return false }
     expect(mut child, "confirm\npreview remove 3 0 home\n",
         "error: stale revision\nrev 3\npending: remove 3 0 home -> ok\nrev 3\n")?
 }
@@ -50,7 +50,7 @@ priv fn recovery() -> bool needs { std.sys.Fs, std.sys.Env, std.sys.Process } fa
     let blocked = api(dir, r#"{"version":1,"op":"capabilities"}"#, 1) ?? ""
     std.sys.Fs.Lock.release(move lock)
     if blocked != error_reply("busy", 0) { return false }
-    let answer = session("confirm\nremove 1 0 home\nfind home\nquit\n", dir)?
+    let answer = session("confirm\nremove 1 0 home\nfind home\nquit\n", dir, 5)?
     if !answer.ends_with("rev 3\nerror: no pending edit\nrev 3\nerror: stale revision\nrev 3\n#0 file [home]\nrev 3\n") {
         return false
     }

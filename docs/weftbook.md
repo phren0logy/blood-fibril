@@ -6,7 +6,7 @@ Markdown subset. The pinned Blood compiler supplies the language and tools.
 
 Reviewed on 2026-12-28 against
 [Weftbook](https://github.com/phren0logy/weftbook) `b0c6064c14b4818dc93c0b4a5410d8f5e20a59bb`
-and Fibril `422b6f8` with Blood 0.0.26. The Weftbook repository requires
+and this Fibril revision with Blood 0.0.26. The Weftbook repository requires
 access, so the rules Fibril needs are stated here.
 
 | Pinned source | Applies to Fibril |
@@ -91,25 +91,44 @@ survives it and can still be confirmed. Use `cancel` to discard that edit.
 
 ### Refusals and exit status
 
-A refusal inside an interactive session is a line on stdout. The session
-continues, and a later `quit` or end of input exits 0. **Exit 0 does not
-mean every command succeeded.** Read each reply.
+A refusal inside an interactive session is a reply on stdout. The session
+continues so the user can correct it. When it ends by `quit` or end of
+input, the exit status is 5 if any command was refused. A later success
+does not clear it. Terminals and pipes behave alike.
+
+**Exit 5 is not a rollback.** Accepted edits in the same session stay saved,
+and commands after the refusal still ran. Read the catalogue back before
+retrying. Never replay the whole input.
 
 | Invocation | Exit status |
 | --- | --- |
-| Interactive session ended by `quit` or end of input | 0, even after refused commands |
-| Interactive `--store` session whose catalogue becomes unreadable or cannot be saved | 1, with the failure on stderr |
+| Interactive session with no refused command | 0 |
+| Interactive session with at least one refused command | 5, with nothing on stderr |
+| Interactive `--store` session whose catalogue becomes unreadable or cannot be saved | 1, with the failure on stderr, even after a refusal |
 | Invalid arguments, or a relative or missing directory for `--init` or `--store` | 2, with usage on stderr |
 | `--init` while another writer holds the catalogue | 3 |
 | `--init` on an existing catalogue, or `--store` on a missing or invalid one | 4, with the reason on stderr |
 | `--api` | 0 for `ok`, 1 for every reported refusal, including a missing directory argument |
 
+Refused means the command did not do what was asked. Examples are unknown
+or malformed commands, invalid UTF-8, unknown objects, stale revisions,
+denied files or directories, unavailable previews, stale or discarded
+results and a busy catalogue.
+
+These replies are answers and keep exit 0: `no matches`, `no hits`,
+`no grants`, `empty scope`, `no more matches`, `unchanged`, `existing #N`,
+`nothing pending` and `not granted` from `revoke ID`. Removing an unknown
+tag from a known object is also `unchanged`. **Exit 0 does not mean that a
+search found or checked any notes.** Read its reply for coverage.
+
 Scripts that manage tags should use the [JSON API](editor-api.md). It returns
 one JSON object with a `code` for each request. It has no operation that
 reads notes, changes the collection or grants access.
 
-The interactive exit status is a known gap. Weftbook asks a CLI to exit
-nonzero on refusal. Resolve it before offering a scripted note search.
+A script should use a separate process per collection and check each
+exit status. After `Collection /new`, the old directory
+is still selected, so a following `allow` can grant a file of the same name
+there. Exit 5 reports this only when the session ends.
 
 ### Approval boundaries
 

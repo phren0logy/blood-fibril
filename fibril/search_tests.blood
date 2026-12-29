@@ -206,3 +206,11 @@ test "stale filtered search refreshes only current handles and never confirms an
     assert submit(mut session, "confirm") == "error: stale revision"
     assert submit(mut session, "find urgent") == "no matches"
 }
+
+priv fn complete(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<avidity.Hit>>) -> str {
+    finish_page(mut s, c, r, reply) catch { Refusal { reason } => reason }
+}
+
+priv fn preview_hit(s: Search, c: Catalogue, number: u64) -> str {
+    show_hit(s, c, number) catch { Refusal { reason } => reason }
+}

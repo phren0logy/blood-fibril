@@ -187,20 +187,20 @@ priv fn accept_page(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<a
     .None
 }
 
-priv fn complete(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<avidity.Hit>>) -> str {
+priv fn finish_page(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<avidity.Hit>>) -> str fails { Refusal } {
     if accept_page(mut s, c, r, reply) is .Some(error) {
-        return match error {
+        fail Refusal { reason: match error {
             .Discarded => "discarded",
             .Changed => "results changed; search again",
             .Unavailable(reason) => fallback(c, r.scope, reason),
-        }
+        } }
     }
     let offset = r.prior.len()
     let tagged = tagged_objects(c, r.scope)
     let objects: Vec<u64> = []
     for j in offset..s.previews.len() {
         let loc = s.previews[j].location
-        let .Some(i) = by_id(c, loc.object) else { return fallback(c, r.scope, "stale source; refresh access") }
+        let .Some(i) = by_id(c, loc.object) else { fail Refusal { reason: fallback(c, r.scope, "stale source; refresh access") } }
         if !objects.contains(i) { objects.push(i) }
     }
     if offset == 0 {
@@ -234,9 +234,9 @@ priv fn complete(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<avid
     std.text.join(rows, "\n")
 }
 
-priv fn preview_hit(s: Search, c: Catalogue, number: u64) -> str {
-    if number == 0 || number > s.previews.len() || s.preview_revision != c.revision { return "preview unavailable" }
+priv fn show_hit(s: Search, c: Catalogue, number: u64) -> str fails { Refusal } {
+    if number == 0 || number > s.previews.len() || s.preview_revision != c.revision { fail Refusal { reason: "preview unavailable" } }
     let loc = s.previews[number-1].location
-    if !authorized(s, loc) { return "preview unavailable" }
+    if !authorized(s, loc) { fail Refusal { reason: "preview unavailable" } }
     "${reviewed_excerpt(s, c, loc)}\nSHA-256 ${loc.digest}"
 }

@@ -213,7 +213,7 @@ test "Weftbook undecodable collection command retires the old scope" {
         std.sys.Stdio.Capture.feed_text("create 0 file local - one\ncollection /notes\nallow 0 one.md\nsearch-all sink\ncollection /")
         std.sys.Stdio.Capture.feed([255])
         std.sys.Stdio.Capture.feed_text("\nshow 1\nmore\nsearch-all sink\nallow 0 one.md\ncollection /notes\nsearch-all sink\nallow 0 one.md\nsearch-all sink\nquit\n")
-        assert run_cli()? == 0
+        assert run_cli()? == 5
         let parts = std.sys.Stdio.Capture.stdout_text()?.split("error: invalid UTF-8 · collection revoked")
         assert parts.len() == 2 && parts[0].contains("allowed #0 · Current") && parts[0].contains("invented sink")
         let after = parts[1].split("collection selected; allow each note separately")

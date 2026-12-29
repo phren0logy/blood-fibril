@@ -1,0 +1,37 @@
+namespace workflow
+
+// Run the built CLI through pipes. A caller learns about a refusal from the
+// exit status alone, and accepted edits in the same session stay saved.
+priv fn refusal_drill() -> bool needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { std.sys.IoError } {
+    let tmp = std.r#test.TempDir.with_prefix("fibril-refusal")?
+    defer std.r#test.TempDir.close_quiet(move tmp)
+    let dir = tmp.path().clone()
+    let notes = tmp.join("notes")?
+    std.sys.Fs.make_dir_all(notes)?
+    std.sys.write_text("$notes/one.md", "invented sink")?
+    if status("--init", dir)? != .Code(0) { return false }
+    // Empty results, repeated bindings and cancellation are answers, not refusals.
+    // Replaying the whole sequence is refused because its revisions are stale.
+    let accepted = "create 0 file local - one\ncreate 1 file local - one\ncreate-tag 1 0 home\nassign 2 0 home\nremove 2 0 missing\nfind none\ncancel\ncollection $notes\nsearch-all sink\nallow 0 one.md\nsearch-all sink\nshow 1\nmore\nsearch-all absent\nrevoke 0\nrevoke 0\n\nhelp\n"
+    if !session("${accepted}quit\n", dir)?.contains("invented sink") { return false }
+    if session(accepted, dir, 5)?.is_empty() { return false }
+    let path = std.path.join(dir, "catalogue.fibril")
+    let saved = std.sys.Fs.read(path)?
+    let grant = "collection $notes\nallow 0 one.md\nsearch-all sink\n"
+    for bad in ["bogus", "get 9", "find", "remove 1 0 home", "create-tag 2 0 home", "assign 2 0 missing",
+        "confirm", "preview remove 1 0 home", "show 9", "finish 0", "search", "search a//b sink",
+        "allow 0 one.md", "allow 9 one.md", "revoke 9", "collection relative", "Collection $notes"] {
+        for ending in ["", "\nquit\n", "\n${grant}revoke\n${grant}show 1\nquit\n"] {
+            if session("$grant$bad$ending", dir, 5)?.is_empty() { return false }
+            if std.sys.Fs.read(path)?.view_of() != saved.view_of() { return false }
+        }
+    }
+    let undecodable = std.bytes.Bytes.new()
+    undecodable.push_byte(255)
+    undecodable.push_str("\nfind home\nquit\n")
+    if !invoke(undecodable, ["--store", dir.clone()], 5)?.ends_with("#0 file [home]\nrev 2\n") { return false }
+    if std.sys.Fs.read(path)?.view_of() != saved.view_of() { return false }
+    // Exit 5 reports the refusal. It does not undo the accepted edit.
+    if !session("remove 1 0 home\nremove 2 0 home\nquit\n", dir, 5)?.ends_with("ok\nrev 3\n") { return false }
+    session("find home\nget 0\nquit\n", dir)?.ends_with("no matches\nrev 3\n#0 file local - one []\nrev 3\n")
+}

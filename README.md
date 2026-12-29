@@ -63,6 +63,8 @@ quit
   `find PATH` resolves exact aliases and matches case-sensitive canonical
   paths at slash boundaries. Use `get ID` to inspect the local binding.
 - `help` lists commands. EOF or `quit` discards the default memory-only session.
+  The exit status is 5 if any command was refused, even if later ones worked.
+  See [refusals and exit status](docs/weftbook.md#refusals-and-exit-status).
 - `rename REV TAG NAME` preserves the ID and old spelling. `merge REV TAG SURVIVOR`
   keeps the survivor's ID and combines assignments. Both accept aliases.
   Child paths stay unchanged. Use `preview merge 7 kitchen home` followed

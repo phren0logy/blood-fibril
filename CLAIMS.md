@@ -815,6 +815,51 @@ The nonzero exit that Weftbook asks for on refusal remains open for the
 interactive CLI. Fibril ships no skill or MCP server of its own, so their
 rules in the [guide](docs/weftbook.md) are requirements without evidence.
 
+## Refusal exit status on d39fdf7 plus this change — observed
+
+Blood 0.0.26, Linux x86-64. An interactive session previously exited 0
+after refused commands. It now exits 5 if any command was refused. This
+closes the exit status gap recorded in the previous section.
+
+Invariant: the status is 5 exactly when a command raised the typed
+`Refusal`, unless the session ends with a store failure. Output text is
+never inspected. The compiler requires each caller to handle a `Refusal`.
+Choosing which replies are refusals remains a reviewed decision.
+
+`blood run workflow.main -- verify` runs [the drill](workflow/refusal.blood)
+against the built CLI with real pipes and a disposable catalogue.
+
+- One accepted sequence, including empty results, a repeated binding,
+  removal of an unknown tag and cancellation, exits 0.
+- Seventeen refused commands each exit 5 at end of input, before `quit`, and
+  after a successful reselection, grant and preview. The catalogue file stays
+  byte-identical.
+- Invalid UTF-8 exits 5 and the next command still works.
+- An accepted edit followed by a stale edit exits 5. The accepted edit is
+  present in a fresh process.
+
+The recovery and received-note drills now expect 5 where they include a
+refusal. JSON API checks are unchanged.
+
+As a negative control, forcing the status to 0 in a disposable copy made
+the process drill fail. Restoring only that value made it pass.
+
+Marrow's owner reviewed 499e918 and agreed to status 5 and this split. Its
+`editor` workflow, run from a disposable copy of 499e918, passed against
+the built candidate. That workflow uses the JSON API and an idle session. Its
+desktop tests were read, not run. Two of their failure diagnostics can now
+print an empty report when the requested draft does not exist.
+
+The desktop picker shares the typed refusal. If a startup grant collides
+with an earlier one by ASCII case, it now refuses to open. It previously
+opened with every grant revoked. This path was reviewed, not run.
+
+A disposable probe showed one remaining hazard. After selecting an old
+directory, `Collection NEW`, `allow 1 plan.md` and a search returned the old
+directory's `plan.md` with exit 5. The misspelling `colection` did the same.
+The lowercase command read the new file and exited 0. Unknown commands
+still leave the collection selected.
+
 ## Lookalike attachment names — sampled headless
 
 On the change based on 7eea320, Blood 0.0.26, run

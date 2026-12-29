@@ -29,7 +29,7 @@ priv fn received(path: str) -> bool needs { std.sys.Fs, std.sys.Process, std.sys
     if !stage_pair(path, dir)? || status("--init", store)? != .Code(0) { return false }
     let setup = "create 0 file local - first\ncreate 1 file local - second\ncreate 2 file local - withheld\ncollection $dir\n"
     let query = "search-all pond willow\n"
-    let output = session("${setup}${query}allow 0 0.md\nsearch-all willow\n${query}revoke 0\nshow 1\n${query}quit\n", store)?
+    let output = session("${setup}${query}allow 0 0.md\nsearch-all willow\n${query}revoke 0\nshow 1\n${query}quit\n", store, 5)?
     let phases = output.split("Tagged 0 · Passages ")
     if phases.len() != 5 || output.contains("withheld-marker") { return false }
     if phases[1] != "0\nno grants\nrev 3\nallowed #0 · Current\nrev 3\n" ||
@@ -38,12 +38,12 @@ priv fn received(path: str) -> bool needs { std.sys.Fs, std.sys.Process, std.sys
         phases[4] != "0\nno grants\nrev 3\n" { return false }
     // Reopen before replay. Give this receiver a distinct local edit.
     let denied = "Tagged 0 · Passages 0\nno grants\n"
-    let reopened = session("show 1\n${query}create-tag 3 0 reviewed\nquit\n", store)?
+    let reopened = session("show 1\n${query}create-tag 3 0 reviewed\nquit\n", store, 5)?
     if !reopened.ends_with("rev 3\npreview unavailable\nrev 3\n${denied}rev 3\nok\nrev 4\n") { return false }
     let before = std.sys.Fs.read("$store/catalogue.fibril")?
     let replay = temp.join("replay")?
     if !stage_pair(path, replay)? { return false }
-    let retry = session("show 1\nget 0\nget 1\nget 2\n${query}allow 0 0.md\ncollection $replay\n${query}show 1\nquit\n", store)?
+    let retry = session("show 1\nget 0\nget 1\nget 2\n${query}allow 0 0.md\ncollection $replay\n${query}show 1\nquit\n", store, 5)?
     let local = "#0 file local - first [reviewed]\nrev 4\n#1 file local - second []\nrev 4\n#2 file local - withheld []\nrev 4\n"
     if !retry.ends_with("rev 4\npreview unavailable\nrev 4\n$local${denied}rev 4\nselect a collection first\nrev 4\ncollection selected; allow each note separately\nrev 4\n${denied}rev 4\npreview unavailable\nrev 4\n") { return false }
     if std.sys.Fs.read("$store/catalogue.fibril")?.view_of() != before.view_of() { return false }

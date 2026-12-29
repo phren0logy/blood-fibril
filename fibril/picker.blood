@@ -35,24 +35,24 @@ priv fn cancel(mut s: Search, mut session: Session) -> str {
     "cancelled ${std.text.join(targets, " and ")}"
 }
 
-priv fn allow(mut s: Search, c: Catalogue, args: str) -> str needs { std.sys.Fs } {
-    if s.root.is_empty() { return "select a collection first" }
-    let split = args.find(" ") ?? { return "expected ID and relative path" }
-    let .Some(i) = object_id(c, args[..split]) else { return "unknown object" }
-    grant_note(mut s, c, i, args[split+1..].trim())
+priv fn allow(mut s: Search, c: Catalogue, args: str) -> str needs { std.sys.Fs } fails { Refusal } {
+    if s.root.is_empty() { fail Refusal { reason: "select a collection first" } }
+    let split = args.find(" ") ?? { fail Refusal { reason: "expected ID and relative path" } }
+    let .Some(i) = object_id(c, args[..split]) else { fail Refusal { reason: "unknown object" } }
+    grant_note(mut s, c, i, args[split+1..].trim())?
 }
 
-priv fn grant_note(mut s: Search, c: Catalogue, i: u64, path: str) -> str needs { std.sys.Fs } {
-    if c.objects[i].kind != "file" { return "expected a file reference" }
+priv fn grant_note(mut s: Search, c: Catalogue, i: u64, path: str) -> str needs { std.sys.Fs } fails { Refusal } {
+    if c.objects[i].kind != "file" { fail Refusal { reason: "expected a file reference" } }
     let object = c.objects[i].id
     for n in s.notes {
         if n.relative != path && std.text.ascii_lower_str(n.relative) == std.text.ascii_lower_str(path) {
             revoke(mut s)
-            return "case collision · grants revoked for review"
+            fail Refusal { reason: "case collision · grants revoked for review" }
         }
-        if n.relative == path || n.object == object { return "already bound; revoke before rebinding" }
+        if n.relative == path || n.object == object { fail Refusal { reason: "already bound; revoke before rebinding" } }
     }
-    let .Some(note) = read_note(s.root, object, path) else { return "source refused" }
+    let .Some(note) = read_note(s.root, object, path) else { fail Refusal { reason: "source refused" } }
     invalidate(mut s)
     s.grant += 1
     let status = note.lifecycle.clone()
@@ -73,7 +73,7 @@ priv fn page(mut s: Search, c: Catalogue, query: str, scope: Scope, limit: u64, 
     true
 }
 
-priv fn picker(mut s: Search, mut session: Session, line: str) -> str needs { std.sys.Fs } {
+priv fn search_command(mut s: Search, mut session: Session, line: str) -> str needs { std.sys.Fs } fails { Refusal } {
     if line == "kitchen" { return kitchen() }
     if line == "rerank-demo" { return rerank_demo() }
     if line == "revoke" {
@@ -81,7 +81,7 @@ priv fn picker(mut s: Search, mut session: Session, line: str) -> str needs { st
         return "collection revoked"
     }
     if line.starts_with("revoke ") {
-        let .Some(handle) = object_id(session.catalogue, line[7..].trim()) else { return "unknown object" }
+        let .Some(handle) = object_id(session.catalogue, line[7..].trim()) else { fail Refusal { reason: "unknown object" } }
         for i in 0..s.notes.len() {
             if s.notes[i].object == session.catalogue.objects[handle].id {
                 let _ = s.notes.try_remove(i)
@@ -95,55 +95,59 @@ priv fn picker(mut s: Search, mut session: Session, line: str) -> str needs { st
     if line == "abort" || line == "cancel" { return cancel(mut s, mut session) }
     if line.starts_with("collection") {
         revoke(mut s)
-        if !line.starts_with("collection ") { return "collection revoked · expected absolute directory without links" }
+        if !line.starts_with("collection ") { fail Refusal { reason: "collection revoked · expected absolute directory without links" } }
         let root = line[11..].trim()
-        if !directory(root) { return "collection revoked · expected absolute directory without links" }
-        let info = std.sys.Fs.lstat(root) ?? { return "collection revoked · directory unavailable" }
+        if !directory(root) { fail Refusal { reason: "collection revoked · expected absolute directory without links" } }
+        let info = std.sys.Fs.lstat(root) ?? { fail Refusal { reason: "collection revoked · directory unavailable" } }
         s.root_id = info.file_id()
         s.root = move root
         return "collection selected; allow each note separately"
     }
-    if line.starts_with("allow ") { return allow(mut s, session.catalogue, line[6..]) }
+    if line.starts_with("allow ") { return allow(mut s, session.catalogue, line[6..])? }
     let verb = line.split(" ")[0]
     let all = verb == "search-all" || verb == "start-all"
     let searching = all || verb == "search" || verb == "start"
     if !searching && line != "more" && !line.starts_with("finish ") && !line.starts_with("show ") {
-        return submit(mut session, line)
+        return session_command(mut session, line)?
     }
     if searching { invalidate(mut s) }
-    if !refresh(mut s) { return "stale source; review collection and allow changed notes again" }
+    if !refresh(mut s) { fail Refusal { reason: "stale source; review collection and allow changed notes again" } }
     if line.starts_with("show ") {
-        let n = std.num.parse_u64(line[5..]) ?? { return "expected passage number" }
-        return preview_hit(s, session.catalogue, n)
+        let n = std.num.parse_u64(line[5..]) ?? { fail Refusal { reason: "expected passage number" } }
+        return show_hit(s, session.catalogue, n)?
     }
     if line == "more" {
         let .Some(expansion) = std.mem.take(mut s.more) else { return "no more matches" }
         if s.preview_revision != session.catalogue.revision {
             invalidate(mut s)
-            return "stale catalogue; search again"
+            fail Refusal { reason: "stale catalogue; search again" }
         }
         let limit = s.previews.len() + 10
-        if !page(mut s, session.catalogue, expansion.query, expansion.scope, limit, .Some(expansion.next)) { return "invalid search" }
+        if !page(mut s, session.catalogue, expansion.query, expansion.scope, limit, .Some(expansion.next)) { fail Refusal { reason: "invalid search" } }
     } else if searching {
         let args = line[verb.len()..].trim()
         let scope: Scope = .All
         let query = args.clone()
         if !all {
-            let split = args.find(" ") ?? { return "expected TAG followed by query" }
+            let split = args.find(" ") ?? { fail Refusal { reason: "expected TAG followed by query" } }
             scope = .Tagged(args[..split].clone())
             query = args[split+1..].trim()
         }
         if !page(mut s, session.catalogue, query, scope, 10) {
-            return "invalid scope or empty query"
+            fail Refusal { reason: "invalid scope or empty query" }
         }
         if verb == "start" || verb == "start-all" { return "pending search ${s.generation}" }
     } else {
-        let generation = std.num.parse_u64(line[7..]) ?? { return "expected search generation" }
-        if generation != s.generation { return "discarded" }
+        let generation = std.num.parse_u64(line[7..]) ?? { fail Refusal { reason: "expected search generation" } }
+        if generation != s.generation { fail Refusal { reason: "discarded" } }
     }
-    let .Some(done) = std.mem.take(mut s.pending) else { return "discarded" }
-    if !refresh(mut s) { return "stale source; review collection and allow changed notes again" }
-    complete(mut s, session.catalogue, done.request, done.reply)
+    let .Some(done) = std.mem.take(mut s.pending) else { fail Refusal { reason: "discarded" } }
+    if !refresh(mut s) { fail Refusal { reason: "stale source; review collection and allow changed notes again" } }
+    finish_page(mut s, session.catalogue, done.request, done.reply)?
+}
+
+priv fn picker(mut s: Search, mut session: Session, line: str) -> str needs { std.sys.Fs } {
+    search_command(mut s, mut session, line) catch { Refusal { reason } => reason }
 }
 
 // All four steps operate on disposable data, including the Markdown file.
