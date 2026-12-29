@@ -799,6 +799,7 @@ A disposable Blood program also ran the built CLI with real files and
 pipes. It is not tracked, so repeat these checks after a relevant change.
 
 - Unknown commands, including `Collection /x`, left the open preview usable.
+  A later change below revokes on `collection` in any letter case.
 - Selecting the same directory again dropped its grant and preview.
 - A pending catalogue edit survived a refused collection switch and
   `confirm` applied it.
@@ -859,11 +860,33 @@ through the picker's input events, then reopens with distinct grants. The
 test passes on d39fdf7 and fails on the unpublished fa2c693, which refused
 to open.
 
-A disposable probe showed one remaining hazard. After selecting an old
+A disposable probe on fa2c693 showed a hazard. After selecting an old
 directory, `Collection NEW`, `allow 1 plan.md` and a search returned the old
-directory's `plan.md` with exit 5. The misspelling `colection` did the same.
-The lowercase command read the new file and exited 0. Unknown commands
-still leave the collection selected.
+directory's `plan.md` with exit 5. The next section covers that command.
+
+## Collection letter case on a689a8b plus this change — observed
+
+Any line whose first ten letters are `collection` in any ASCII case now
+revokes the directory, grants, previews and pending search. Only lowercase
+`collection DIR` selects a directory. Other spellings exit 5.
+
+`blood test -k 'any other case'` and the process drill use two invented
+directories, each with its own `plan.md`. After a refused switch, `allow`,
+`search-all`, `show` and a delayed `finish` return nothing from the old
+directory. Selecting the new one and granting again returns only its note.
+The drill repeats this with and without an earlier grant for three spellings.
+
+Unrelated typos keep the scope and an open preview. That includes
+`colection NEW`, after which `allow` still reads the old directory. Exit 5
+reports it at the end of the session. This is a deliberate limit, because
+revoking on any typo would discard valid grants.
+
+Catalogue edits are separate. Edits accepted before and after a refused
+switch, and one staged across it, were all present in a fresh process.
+
+As a negative control, keeping the refusal text but skipping its revocation
+in a disposable copy made both the native test and the process drill fail.
+Restoring the source made the drill pass.
 
 ## Lookalike attachment names — sampled headless
 

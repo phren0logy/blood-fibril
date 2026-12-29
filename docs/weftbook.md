@@ -76,11 +76,11 @@ Selecting a collection reads no notes. Each `allow` grants one file.
 | Input in the interactive CLI | Effect on notes |
 | --- | --- |
 | `collection DIR`, valid, including the same directory again | Selects DIR and drops every earlier grant, preview and pending search |
-| Any other line starting with `collection` | Same revocation, with no directory selected |
+| Any other line starting with `collection`, in any letter case | Same revocation, with no directory selected. Only lowercase `collection DIR` can select |
 | Any line that is invalid UTF-8 | Same revocation, with no directory selected |
 | `revoke` | Same revocation, with no directory selected |
 | `revoke ID` for a granted file | Drops that grant and all previews. Other grants remain |
-| Unknown command, including `Collection /x` | None. Directory, grants and previews stay active |
+| Other unknown command, including `colection /x` | None. Directory, grants and previews stay active |
 
 Never use an unknown command to end access. Use `revoke` and check for
 `collection revoked`. After any revocation, the user selects the directory
@@ -125,10 +125,10 @@ Scripts that manage tags should use the [JSON API](editor-api.md). It returns
 one JSON object with a `code` for each request. It has no operation that
 reads notes, changes the collection or grants access.
 
-A script should use a separate process per collection and check each
-exit status. After `Collection /new`, the old directory
-is still selected, so a following `allow` can grant a file of the same name
-there. Exit 5 reports this only when the session ends.
+A script should use a separate process per collection and check each exit
+status. A misspelling such as `colection /new` leaves the old directory
+selected, so a following `allow` can grant a file of the same name there.
+Exit 5 reports this only when the session ends.
 
 ### Approval boundaries
 

@@ -93,8 +93,10 @@ priv fn search_command(mut s: Search, mut session: Session, line: str) -> str ne
         return "not granted"
     }
     if line == "abort" || line == "cancel" { return cancel(mut s, mut session) }
-    if line.starts_with("collection") {
+    // Any case shows intent to switch. Only the lowercase command can select.
+    if std.text.ascii_lower_str(line).starts_with("collection") {
         revoke(mut s)
+        if !line.starts_with("collection") { fail Refusal { reason: "collection revoked · type collection in lowercase" } }
         if !line.starts_with("collection ") { fail Refusal { reason: "collection revoked · expected absolute directory without links" } }
         let root = line[11..].trim()
         if !directory(root) { fail Refusal { reason: "collection revoked · expected absolute directory without links" } }

@@ -225,3 +225,38 @@ test "Weftbook undecodable collection command retires the old scope" {
         assert granted[1].contains("invented sink")
     }
 }
+
+test "Weftbook collection in any other case revokes while unrelated typos keep scope" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/old")?
+        std.sys.Fs.make_dir_all("/new")?
+        std.sys.write_text("/old/plan.md", "sink old")?
+        std.sys.write_text("/new/plan.md", "sink new")?
+        for line in ["Collection /new", "COLLECTION /new", "collectioN /new", "Collection", "Collection\t/new"] {
+            let s = Search {}
+            let session = Session { catalogue: notes_catalogue() }
+            assert picker(mut s, mut session, "collection /old").starts_with("collection selected")
+            assert picker(mut s, mut session, "allow 0 plan.md").starts_with("allowed")
+            assert picker(mut s, mut session, "preview create-tag 3 0 kept").starts_with("pending")
+            for typo in ["colection /new", "collect /new", "Search-all sink", "Revoke"] {
+                assert picker(mut s, mut session, "search-all sink").contains("sink old")
+                assert picker(mut s, mut session, typo).starts_with("error: ")
+                assert picker(mut s, mut session, "show 1").contains("sink old")
+            }
+            assert picker(mut s, mut session, "start-all sink").starts_with("pending search")
+            let generation = s.generation
+            assert picker(mut s, mut session, line) == "collection revoked · type collection in lowercase"
+            assert picker(mut s, mut session, "finish $generation") == "discarded"
+            assert picker(mut s, mut session, "show 1") == "preview unavailable"
+            assert picker(mut s, mut session, "allow 1 plan.md") == "select a collection first"
+            assert picker(mut s, mut session, "search-all sink").ends_with("no grants")
+            assert picker(mut s, mut session, "confirm") == "ok"
+            assert picker(mut s, mut session, "find kept") == "#0 file [kept]"
+            assert picker(mut s, mut session, "collection /new").starts_with("collection selected")
+            assert picker(mut s, mut session, "search-all sink").ends_with("no grants")
+            assert picker(mut s, mut session, "allow 1 plan.md").starts_with("allowed")
+            let found = picker(mut s, mut session, "search-all sink")
+            assert found.contains("sink new") && !found.contains("sink old")
+        }
+    }
+}
