@@ -389,3 +389,10 @@ prefix and the unseen next hit before displaying new rows. Reuse the
 preview locations and scores plus one lookahead hit, without a second
 retained result list. Grouping by object leaves rank-based preview numbers
 stable. The separate desktop tag chooser has no passage pagination.
+
+### Received Inbox fixture
+
+The [workflow drill](workflow/received.blood) consumes the exact invented
+Marrow delivery after Circulation review. Only the test explicitly stages
+a local Markdown copy and grants access. The catalogue never imports draft
+text, tag policy or permissions from the received envelope.

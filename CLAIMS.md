@@ -228,3 +228,15 @@ stale evidence. The three MemFs tests require native execution. The separate
 borrowed-vector test runs on both native and VM. The executable drill checks
 the first and last result and an unchanged empty session. The vectors are
 invented. These observations give no estimate of retrieval quality.
+
+### Local approval after receipt
+
+On the tree based on `41ee2a4`, the [received snapshot drill](workflow/received.blood)
+accepts only the agreed invented Inbox snapshot. Run
+`blood run workflow.main -- received ABSOLUTE_FIXTURE_PATH` after building
+the CLI. The test stages the received body as a disposable Markdown copy,
+alongside a withheld note with the same search term. The CLI reports zero
+passages before approval, one after granting the copy and zero after
+revocation. Preview is then unavailable. The routine verification workflow
+also rejects a changed body. This tests local admission independently of
+transport. It grants no source access to a draft reference.
