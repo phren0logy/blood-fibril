@@ -1371,3 +1371,9 @@ without a key and was refused with 401.
 That check could not tell a failed connection from a refusal. The worker now
 reports `Connection` or `Status` with the code. `blood test -k online` covers
 the codes, and a closed local port gave `Connection`.
+
+On Strix, x86_64 Linux, a separate session ran `verify` on cc1ebce. All 155 tests,
+the VM runs and the drills passed. The picker and workers built. The window
+workflows were skipped there because wgpu-native is not in `/usr/local/lib`.
+Both Linux machines use Clang 23.1.5. Blood warns that this version can
+miscompile optimized loops and asks for 23.1.8. No failure was traced to it.
