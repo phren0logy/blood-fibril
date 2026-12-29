@@ -2002,7 +2002,7 @@ again identical and was kept.
 | Mac | `8c6ec049eade`, `d38ded6b4a0c` |
 
 Marrow reports that its paired check on beefmarchy passed with this picker, CLI
-`49c45748a9ce` and an unpublished Marrow build, `1817304da1a4`. It covered cancelling, a stale
+`49c45748a9ce` and a candidate Marrow build, `1817304da1a4`. It covered cancelling, a stale
 refusal, a retry and reopening. Editing or archiving the note after the picker had
 opened still tagged only the original item, and Marrow's data was unchanged. An
 earlier run failed with `std.sys.IoError` while this picker was being installed.

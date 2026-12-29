@@ -312,9 +312,9 @@ command `fibril` is from `fc1c9b0` and builds the same from both.
 | Strix, Linux | Two CLI copies and the picker | The same | The same, and opening it from Marrow |
 | Mac | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, refusal of bad arguments | Any window |
 
-Marrow reports that its paired check passed on beefmarchy with this picker and an
-unpublished Marrow build. Strix last ran it with the picker before, `1b91b8e`. On Strix the first run failed for an unknown reason and a second run
-[passed](../CLAIMS.md#combined-search-across-a-tag-change--tested). On the Mac only the
+Marrow reports that its paired check passed on beefmarchy with this picker and a
+candidate Marrow build. Strix last ran it with the picker before, `1b91b8e`. The first
+run there failed for an unknown reason and a second [passed](../CLAIMS.md#combined-search-across-a-tag-change--tested). On the Mac only the
 command was checked with Marrow. The picker window was not opened.
 There is no phone app to install. The Linux tests did not
 exercise [keyboard loss without leave](wayland-keyboard-loss.md). For the earlier
