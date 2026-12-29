@@ -992,6 +992,19 @@ One isolated probe build took about 0.4 seconds and 18 MB of temporary
 space. Five fresh runs of all cases took about four seconds with either
 helper. Builds still share Blood's compiled object cache.
 
+An independent check of 5ac5152 ran on a Mac M2 Max, arm64, macOS 27.4,
+Blood 0.0.26 (#26b18274). It made five runs, each with a separate fresh
+compile cache holding only the 18 fetched packages. The source tree matched
+before and after each run. All five polling cases passed every time without
+a retry, including the simulated close. No shared lab build lock remained.
+Runs averaged 21.6 seconds including compilation.
+
+This is five samples after one observed lock refusal on 4ae94b6. The shared
+lock is gone, but the cause of that refusal remains unproved. The Mac runs
+covered only `blood test -k 'model polling'`, skipped the Linux process
+checks and used no live window or model. The full 133-test workflow result
+for 5ac5152 is separate and comes from Linux x86-64.
+
 The edit, Escape and closed window cases need the test process to run within 900 ms of the
 probe starting. The tests need `blood` on PATH. They do not cover `main`'s
 window loop, `frame`, closing a real window, the 180-second limit
