@@ -69,3 +69,27 @@ their text travel over stdin. Only the load signal and ranked IDs with
 scores come back. Fibril validates the result against its scoped request
 and checks local authority before rendering. The worker has filesystem
 access for the model and is a trusted lab process, not a sandbox.
+
+## Picker confirmation probe
+
+Use only a private disposable checkout and private invented stores. The
+[probe](picker_trace.blood) records typed text and stable identifiers.
+Keep it out of installations and live profiles.
+
+Copy `lab/picker_trace.blood` into `fibril/` in the disposable checkout.
+In `desktop/main.blood`, directly after `let code = fibril.attach(source, i)`
+and before writing the reply, insert the following line.
+
+```blood
+fibril.trace_attempt(source, i, p.query, code)?
+```
+
+For the original `90baa57` investigation the first argument is `p.source`,
+matching the attach call there. Build with the private renderer and
+`blood build desktop.main -o diagnostic-picker`. The invocation and stdout
+stay the same. Each completed confirmation appends a JSON line to
+`STORE/picker-trace` with query, draft ID, tag ID, canonical name, displayed
+revision and transaction code. Cancellation writes no row. Compare the
+selected ID with the editor API readback before interpreting a failed
+path lookup. A missing row is inconclusive if the process was interrupted
+or writing the trace failed after the transaction.

@@ -292,3 +292,41 @@ readiness. The separate keyboard replacement hold remains in effect.
 Avidity independently checked the recorded scores and zero lexical hits
 with native and VM tests. Counting higher scores for each input reproduced
 the same order without another inference run.
+
+### Mac export with local retrieval on Strix
+
+Circulation reported a separate Tailscale delivery, `pond-mac-strix-01`.
+Mac peer 2 exported one selected invented Inbox draft using Marrow
+`8bd5dc67c785d977f6e76b4b2b78b6290ea893fd`. Both hosts used Circulation
+`31f368d5d0e17bca25e40cbcc6862422d9e38b2a`. Strix disconnected before
+acknowledgement and reopened in a fresh worker. The Mac rejected the stale
+reply and retained its private edit. Duplicate delivery left state unchanged.
+
+The Strix worker confirmed hostname `strix` and ran exactly one native
+[delivered pond test](lab/README.md#received-pond-acceptance) at Fibril
+`3f06a614f6b90bf40fb6247ecd2d2d297a55fec3`, Blood 0.0.26 (`9278c48e`),
+using the same model and library pins as the earlier trial. The original
+recovered stdout matched the Mac export before and after the test at
+145 bytes, SHA-256
+`20e8dd096a23207e431bdb9336ed7ddb22638def149c2f3e2750d38b8c13f3f4`.
+No earlier receipt was substituted. The worker reported the Clang 23.1.5
+loop-vectorization warning.
+
+At local revision 8 there were zero candidates before approval. Only the
+three authorized passages entered inference. Lexical search had zero hits.
+Raw order and authorized display were identical, p2 pond 5.400322439639397,
+p1 garage 5.283884054536444, p3 orchard 5.279992089243265. The fourth
+record stayed withheld. Revocation after load discarded the response at
+cursor zero. The authorized cursor reached three. This is one additional
+host observation on the same content, with no new relevance example.
+
+### Picker diagnostics
+
+A disposable build of `90baa57` on beefmarchy included the
+[confirmation probe](lab/README.md#picker-confirmation-probe). The private
+Sway desktop workflow checked unchanged replies and focus return. After
+cancellation, one stale confirmation and one successful retry, the trace
+matched exactly two rows. Both identified query kitchen and kitchen/b
+by the same stable tag ID, with displayed revisions 5 and 6 respectively.
+This verifies instrumentation only. The earlier Strix failure remains
+unexplained and the desktop hold remains in force.
