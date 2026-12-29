@@ -421,3 +421,16 @@ values beginning with an ASCII letter or digit. Preserve original bytes.
 Nested, repeated or unsupported metadata stays pending. An attempted grant
 whose spelling collides under ASCII case folding clears the collection for
 review. No enumeration, general YAML parser or vault-wide title guessing.
+
+### User-requested local ranking
+
+Keep model assets and dependencies in a separately locked worker. The
+read-only desktop picker owns one child for one explicit Ctrl+Enter, with
+only HOME in the environment and no note text in arguments. A trusted local
+executable is required. This is process separation without a sandbox.
+Choose a bounded complete tagged pool because lexical pruning loses
+zero-overlap candidates. Send query, passage handles and text only. Reject
+partial, unordered, duplicate, foreign or nonfinite replies. Refresh grants
+and catalogue before display and again before preview. Exit the child scope
+on cancellation so even a busy encoder is killed and reaped. No background
+index, persistent vectors, automatic retries or combined score.

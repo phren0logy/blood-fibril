@@ -1,0 +1,17 @@
+namespace probe
+
+// Disposable seat only. The picker gives this child no arguments.
+pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio }
+    fails { std.sys.IoError, std.Malformed } {
+    let dir = std.sys.Env.var("HOME") ?? { return 2 }
+    if !dir.contains("/.fibril-seat.") || !std.os.args().is_empty() { return 2 }
+    let input = std.sys.Stdio.read_all_bytes(4096)?.to_str()?
+    if input != "sink\np1 move sink\n" { return 3 }
+    let mode = std.sys.Fs.read_text("$dir/mode")?
+    if mode != "cancel" && mode != "revoke" && mode != "finish" { return 4 }
+    std.sys.write_text("$dir/$mode.started", "ok")?
+    if mode != "finish" { std.sys.Clock.sleep(std.time.millis(900)) }
+    std.sys.write_text("$dir/$mode.finished", "ok")?
+    std.sys.Stdio.write_out("p1 1.25\n")?
+    0
+}

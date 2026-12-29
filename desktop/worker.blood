@@ -1,0 +1,59 @@
+namespace desktop
+
+priv fn frame(mut p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Message>, mut events: Vec<ui.engine.HostEvent>, mut browser: Option<fibril.Browser>) needs { ui.WindowHost, std.sys.Fs } {
+    let kind = scene.step_host_with(p, mut sh, draw)
+    if !(kind is .Idle) || sh.has_pending_submit() {
+        let active = scene.wants_frame()
+        let _ = sh.present(mut scene, kind, active)
+    }
+    let n = sh.poll_window(16, mut events.items.slice_mut(0, 128), mut scene, ui.OutlineText {})
+    for i in 0..n {
+        let event = events[i]
+        if event.kind == ui.engine.EV_BLUR && p.source.is_none() { clear_results(mut p); scene.invalidate() }
+        if event.kind == ui.engine.EV_PREEDIT { p.running = false }
+        let next = after_input(p.selection, event.kind, event.mods)
+        if next != p.selection { p.selection = next; scene.invalidate() }
+        if !sh.route_event_with(event, mut scene, mut p, draw, update) { p.closed = true; break }
+        if p.pending {
+            let .Some(b) = std.mem.take(mut browser) else { p.closed = true; return }
+            search_now(mut p, mut b)
+            browser = .Some(move b)
+            scene.invalidate()
+        }
+    }
+}
+
+// Keep the linear child inside one activation. Every return path reaps it.
+priv fn compute(mut p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Message>, mut events: Vec<ui.engine.HostEvent>, mut browser: Option<fibril.Browser>) -> Option<fibril.Results>
+    needs { ui.WindowHost, std.sys.Fs, std.sys.Process, std.sys.Env } fails { std.sys.IoError } {
+    let .Some(b) = std.mem.take(mut browser) else { return .None }
+    let request = fibril.prepare(mut b, p.query)
+    browser = .Some(move b)
+    let .Some(job) = request else { return .None }
+    let home = std.sys.Env.var("HOME") ?? { return .None }
+    let cmd = std.sys.command(p.worker)
+    cmd.env = .Some(["HOME=$home"])
+    cmd.cwd = "/"
+    cmd.timeout_ns = 180000000000
+    let child = std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())?
+    defer std.sys.IoChild.abort(move child)
+    child.write_all(std.bytes.of_str(job.input))?
+    child.close_stdin()
+    let serial = p.serial
+    while sh.is_open() && !p.closed && p.running && p.serial == serial {
+        frame(mut p, mut sh, mut scene, mut events, mut browser)
+        if !p.running || p.closed || !sh.is_open() || p.serial != serial { return .None }
+        let .Some(exit) = child.try_wait()? else { continue }
+        if exit != .Code(0) { return .None }
+        let output = std.bytes.Bytes.new()
+        while child.read_stdout_within(mut output, 10000000)? > 0 {
+            if output.len() > 4096 { return .None }
+        }
+        let rows = output.to_str() ?? { return .None }
+        let .Some(now) = std.mem.take(mut browser) else { return .None }
+        let result = fibril.finish_job(mut now, move job, rows)
+        browser = .Some(move now)
+        return result
+    }
+    .None
+}

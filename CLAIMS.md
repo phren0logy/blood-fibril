@@ -342,3 +342,21 @@ draft marker, approval inside Proposals, duplicate status, nested fields and
 colliding granted paths. This checks recreated roots, not an editor move.
 Real Obsidian settings, capture output and a folder move still need a
 coordinated disposable trial. Live desktop tagging remains on hold.
+
+## Explicit local ranking on c00435b plus this change
+
+Blood 0.0.26. Run `blood test -k 'local model'` for tag isolation, malformed
+replies, lexical supersession, revocation, stale sources and the nine-row
+refusal. In lab run frozen fetch, offline check, test, lint and build
+`worker.main` and `probe.main`. The worker with Affinity c40f436 and Avidity
+bd86cf8 returned library desk (6.582943984394898) then bicycle shed
+(6.4841632609230535) for “Where can I borrow a novel?” in one local CPU
+smoke test. This says nothing about general quality.
+
+Run `blood run workflow.main -- desktop-model ABSOLUTE_PICKER ABSOLUTE_PROBE`
+with the private renderer. This separate Sway test checks exact pipe input,
+cancellation before a delayed completion marker, lexical preview after
+Escape, Ctrl+R during ranking, and preview navigation after a completed
+reply. Ctrl+M failed to start the worker in the focused field. Ctrl+Enter
+worked. No real model ran in the compositor. The ASCII pin remains until
+both roles pass joint NFC and mixed-space checks. No live rollout.

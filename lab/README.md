@@ -1,6 +1,6 @@
 # Optional scoped CPU trial
 
-This disposable test uses the invented notes, prompts and borrowed embedding
+The frozen disposable test uses the invented notes, prompts and borrowed embedding
 views from [Avidity's joint trial](https://github.com/phren0logy/blood-avidity/tree/ba49a0683927d5c9e6aa9f878628477019a38299/lab/interop).
 It exercises a separate, explicitly requested search over a bounded pool.
 A lexical miss never starts inference. The normal workspace has no model

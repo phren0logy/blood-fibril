@@ -77,3 +77,54 @@ test "desktop keeps every tied passage across six-row pages and invalidates a pr
         assert read_passage(mut b, 7).is_none()
     }
 }
+
+test "explicit local model request is scoped, complete and superseded by lexical lookup or revoke" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.Fs.make_dir_all("/notes")?
+        std.sys.write_text("/notes/a.md", "withheld")?
+        std.sys.write_text("/notes/b.md", "# Room\nlibrary desk\nbicycle shed")?
+        assert publish("/db/catalogue.fibril", notes_catalogue()) == .Saved
+        let .Some(b) = browser("/db", ["/notes", "0", "a.md", "1", "b.md"]) else { assert false; return }
+        let query = "#home Where can I borrow a novel?"
+        let reply = "p2 6.5\np3 6.4\n"
+        for text in ["borrow", "#home", "#home café", "#absent borrow", "#home borrow\np1 injected"] {
+            assert prepare(mut b, text).is_none()
+        }
+        for bad in ["", "p2 1\n", "p2 2\np2 1\n", "p1 2\np2 1\n", "p2 1\np3 2\n", "p2 NaN\np3 1\n", "p2 2\np3 1"] {
+            let .Some(j) = prepare(mut b, query) else { assert false; return }
+            assert finish_job(mut b, move j, bad).is_none()
+            assert read_passage(mut b, 1).is_none()
+        }
+        let .Some(job) = prepare(mut b, query) else { assert false; return }
+        assert job.input == "Where can I borrow a novel?\np2 library desk\np3 bicycle shed\n"
+        let .Some(page) = finish_job(mut b, move job, reply) else { assert false; return }
+        assert page.passages == 2 && page.rows[0].ends_with("MaxSim 6.5")
+        assert (read_passage(mut b, 1) ?? "").ends_with("library desk")
+        let .Some(old) = prepare(mut b, query) else { assert false; return }
+        assert lookup(mut b, "shed").passages == 1
+        assert finish_job(mut b, move old, reply).is_none()
+        assert (read_passage(mut b, 1) ?? "").ends_with("bicycle shed")
+        let .Some(last) = prepare(mut b, query) else { assert false; return }
+        revoke_notes(mut b)
+        assert finish_job(mut b, move last, reply).is_none()
+        assert read_passage(mut b, 1).is_none()
+    }
+}
+
+test "local model refuses large pools and changed sources before display" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.Fs.make_dir_all("/notes")?
+        assert publish("/db/catalogue.fibril", notes_catalogue()) == .Saved
+        std.sys.write_text("/notes/b.md", "1\n2\n3\n4\n5\n6\n7\n8\n9")?
+        let .Some(large) = browser("/db", ["/notes", "1", "b.md"]) else { assert false; return }
+        assert prepare(mut large, "#home five").is_none()
+        std.sys.write_text("/notes/b.md", "desk")?
+        let .Some(b) = browser("/db", ["/notes", "1", "b.md"]) else { assert false; return }
+        let .Some(job) = prepare(mut b, "#home desk") else { assert false; return }
+        std.sys.write_text("/notes/b.md", "changed")?
+        assert finish_job(mut b, move job, "p1 1\n").is_none()
+        assert read_passage(mut b, 1).is_none()
+    }
+}

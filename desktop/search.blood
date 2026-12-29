@@ -16,6 +16,11 @@ priv fn draw_search(p: Picker, mut v: ui.View<Message>) {
     navigation(mut v)
     v.key(.Char { ch: 'r' }, ui.Mods { cmd: true }, .Revoke)
     v.text("access", "Ctrl+R  Revoke note access", ui.StyleId.none())
+    if p.running { v.text("running", "Local search…   Esc  Cancel", ui.StyleId.none()); return }
+    if !p.worker.is_empty() {
+        v.key(.Enter, ui.Mods { cmd: true }, .Semantic)
+        v.text("model", "Ctrl+Enter  Local model · #tag words · up to 8 ASCII passages", ui.StyleId.none())
+    }
     if p.preview is .Some(text) {
         v.text("back", "Esc  Back to results", ui.StyleId.none())
         v.text("passage", text, ui.StyleId.none())
@@ -39,6 +44,7 @@ priv fn draw_search(p: Picker, mut v: ui.View<Message>) {
 }
 
 priv fn clear_results(mut p: Picker) {
+    p.running = false
     p.results = .None
     p.preview = .None
     p.cursor = 0
@@ -51,11 +57,16 @@ priv fn search_input(mut p: Picker, move msg: Message, move cmds: ui.Cmds<Messag
         .Changed(text) => { p.query = move text; clear_results(mut p) },
         .Revoke => { clear_results(mut p); p.revoke = true; p.pending = true },
         .Dismiss => {
+            if p.running { clear_results(mut p); return cmds }
             if p.preview.is_some() { p.preview = .None }
             else if p.results.is_some() && !p.query.is_empty() { clear_results(mut p) }
             else { p.closed = true; cmds.quit() }
         },
+        .Semantic => {
+            if !p.running && !p.worker.is_empty() { clear_results(mut p); p.serial += 1; p.running = true }
+        },
         .Accept => {
+            if p.running { clear_results(mut p) }
             if p.preview.is_some() { return cmds }
             if p.results is .Some(r) {
                 if p.query.trim().is_empty() && p.cursor < r.rows.len() {

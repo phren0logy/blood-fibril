@@ -1,0 +1,56 @@
+namespace fibril
+
+// A single outstanding request per browser. No identifiers from the
+// catalogue, paths or headings cross the worker pipe.
+pub struct Job {
+    pub input: str
+    request: Request
+}
+
+pub fn prepare(mut b: Browser, text: str) -> Option<Job> needs { std.sys.Fs } {
+    invalidate(mut b.search)
+    if !current(mut b) { return .None }
+    let query = text.trim()
+    if !query.starts_with("#") || query.contains("\n") || query.contains("\r") { return .None }
+    let end = query.find(" ") ?? { return .None }
+    let .Some(r) = begin(mut b.search, b.catalogue, query[end+1..].trim(), .Tagged(query[1..end].clone()), 8) else { return .None }
+    if r.input.passages.is_empty() || r.input.passages.len() > 8 { return .None }
+    let input = "${r.input.query}\n"
+    for p in r.input.passages {
+        if p.text.contains("\r") { return .None }
+        input.push("${p.id} ${p.text}\n")
+    }
+    if input.len() > 4096 { return .None }
+    for i in 0..input.len() { if input.byte(i) >= 128 { return .None } }
+    .Some(Job { input: move input, request: move r })
+}
+
+pub fn finish_job(mut b: Browser, move job: Job, output: str) -> Option<Results> needs { std.sys.Fs } {
+    let r = job.request
+    if b.search.generation != r.generation || b.search.grant != r.grant ||
+        b.catalogue.revision != r.revision || !current(mut b) { return .None }
+    invalidate(mut b.search)
+    if output.len() > 4096 || !output.ends_with("\n") { return .None }
+    let hits: Vec<avidity.MaxSimHit> = []
+    for line in output[..output.len()-1].clone().split("\n") {
+        let pair = line.split(" ")
+        if pair.len() != 2 { return .None }
+        let score = std.num.parse_f64(pair[1]) ?? { return .None }
+        hits.push(avidity.MaxSimHit { id: pair[0].clone(), score })
+    }
+    let indices: Vec<u64> = []
+    for i in 0..r.locations.len() { indices.push(i) }
+    let .Some(pool) = validated_pool(r, indices, move hits) else { return .None }
+    let result = Results { status: "Local MaxSim · check the source", passages: pool.hits.len() }
+    let selected = tagged_objects(b.catalogue, r.scope)
+    for i in 0..pool.locations.len() {
+        let loc = pool.locations[i]
+        let .Some(handle) = by_id(b.catalogue, loc.object) else { return .None }
+        if !selected.contains(handle) || !authorized(b.search, loc) { return .None }
+        result.rows.push("#$handle · ${loc.section.heading} · passage ${i+1} · MaxSim ${pool.hits[i].score}")
+    }
+    b.search.preview_scope = r.scope.clone()
+    b.search.preview_revision = r.revision
+    for loc in pool.locations { b.search.previews.push(Preview { location: loc.clone(), score: 0 }) }
+    .Some(move result)
+}

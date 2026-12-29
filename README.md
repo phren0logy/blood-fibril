@@ -266,3 +266,23 @@ for grouped search results and desktop integration.
 ## License
 
 [MIT](LICENSE) © 2026 Andrew Nanton
+
+## Optional local search in the read-only picker
+
+Build the optional worker separately with Blood 0.0.26. Use only a trusted
+local executable. It receives the query and every eligible passage in the
+specified tag scope and runs with your user permissions. The worker needs
+the [pre-provisioned local assets](lab/README.md). No download is performed.
+
+```sh
+(cd lab && blood pkg fetch --frozen && blood build worker.main -o "$PWD/local-search")
+./fibril-picker "$DIR" --worker "$PWD/lab/local-search" --notes "$NOTES" 0 first.md 1 second.md
+```
+
+Press Ctrl+K, type `#home where can I borrow a novel?` and press Ctrl+Enter.
+This searches one to eight granted current passages, with a 4096-byte
+ASCII input limit including IDs and delimiters. Oversize requests and
+truncated encodings fail as a whole. Use Enter for lexical search, including
+while the worker is busy. Escape stops the worker. Editing, composing,
+leaving the window and Ctrl+R also cancel it. Enter on a result previews it.
+The picker starts no worker on a lexical miss.

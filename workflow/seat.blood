@@ -98,7 +98,7 @@ priv fn first_key(seat: Seat, binary: str, trial: Trial) -> bool
     true
 }
 
-priv fn desktop_trial(binary: str, trial: Trial) -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+priv fn desktop_trial(binary: str, trial: Trial, probe: str = "") -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
     if !binary.starts_with("/") { return false }
     let temp = std.r#test.TempDir.with_prefix("fibril-seat")?
     defer std.r#test.TempDir.close_quiet(move temp)
@@ -120,6 +120,7 @@ priv fn desktop_trial(binary: str, trial: Trial) -> bool needs { std.sys.Fs, std
     if !seed.ends_with("rev 5\n") { return false }
     let seat = launch_child(isolated("/usr/bin/wtype", dir, display, ["-s", "60000"]))?
     defer std.sys.IoChild.abort(move seat)
+    if !probe.is_empty() { return model_trial(host, binary, probe)? }
     for mode in ["cancelled", "stale", "ok"] {
         let control = temp.join(mode)?
         let prior = launch_child(isolated("/usr/bin/foot", dir, display, ["-d", "error", "-a", "fibrilprior", "/usr/bin/tee", control.clone()]))?
@@ -225,6 +226,47 @@ priv fn browse_trial(host: Seat, binary: str) -> bool
         if prior.wait_within(3000000000)? != .Some(.Code(0)) || std.sys.Fs.read_text(control)? != "back\n" { return false }
         if std.sys.Fs.read_text("$dir/catalogue.fibril")? != before { return false }
         std.sys.Stdio.eprintln("ok: read-only search preview=$preview and focus return")
+    }
+    true
+}
+
+priv fn model_trial(host: Seat, binary: str, probe: str) -> bool
+    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
+    fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+    let dir = host.dir
+    let display = host.display
+    std.sys.write_text("$dir/sink.md", "# Contract\nmove sink\n")?
+    let before = std.sys.Fs.read_text("$dir/catalogue.fibril")?
+    for mode in ["cancel", "revoke", "finish"] {
+        std.sys.write_text("$dir/mode", mode)?
+        let args: Vec<str> = [dir.clone(), "--worker", probe.clone(), "--notes", dir.clone(), "1", "sink.md"]
+        let app = launch_child(isolated(binary, dir, display, move args))?
+        defer std.sys.IoChild.abort(move app)
+        app.close_stdin()
+        if !mapped(dir, display, host.ipc, false)? { return false }
+        let keys: Vec<str> = ["-M", "ctrl", "k", "-m", "ctrl", "#amber sink", "-M", "ctrl", "-k", "Return", "-m", "ctrl"]
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, move keys))?
+        if socket(dir, "$mode.", ".started")?.is_empty() { std.sys.Stdio.eprintln("worker did not start"); return false }
+        if mode != "finish" {
+            let cancel: Vec<str> = if mode == "revoke" { ["-M", "ctrl", "r", "-m", "ctrl"] } else { ["-k", "Escape"] }
+            let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, move cancel))?
+            std.sys.Clock.sleep(std.time.millis(1050))
+            if (std.sys.Fs.read_text("$dir/$mode.finished") ?? "") == "ok" { return false }
+        } else {
+            if socket(dir, "finish.", ".finished")?.is_empty() { return false }
+            std.sys.Clock.sleep(std.time.millis(150))
+        }
+        if mode != "revoke" {
+            let open: Vec<str> = if mode == "cancel" { ["-k", "Return", "-k", "Return"] } else { ["-k", "Return"] }
+            let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, move open))?
+            let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["-k", "Escape"]))?
+        }
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["-k", "Escape"]))?
+        if app.wait_within(200000000)?.is_some() { return false }
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["-k", "Escape"]))?
+        if app.wait_within(3000000000)? != .Some(.Code(0)) { return false }
+        if std.sys.Fs.read_text("$dir/catalogue.fibril")? != before { return false }
+        std.sys.Stdio.eprintln("ok: model $mode")
     }
     true
 }
