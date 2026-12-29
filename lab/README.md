@@ -17,7 +17,8 @@ steps. You do not need them to search.
 [This worker](onnx/src/main.rs) is Rust, a stopgap until a Blood library can
 run the model as fast. It runs a third-party 8-bit conversion of the same MIT
 licensed model on ONNX Runtime. It needs about 600 MB of disk for the model and
-580 MB of memory during a search. Run these commands from this directory. The
+580 to 650 MB of memory during a search. Run these commands from this directory. On
+a Mac the build also needs Apple's command line tools. The
 downloads are the only step that contacts Hugging Face.
 
 ```sh

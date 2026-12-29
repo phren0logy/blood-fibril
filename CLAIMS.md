@@ -1440,8 +1440,8 @@ Limits
 
 - The 8-bit conversion comes from a third party. Its digests are pinned, but
   only the comparisons above check it against the original model.
-- Longer notes were compared once. First use after a restart, macOS and Strix
-  were not tested. Results came from one busy machine.
+- Longer notes were compared once. First use after a restart was not tested.
+  These times came from one busy machine. See the [Mac check](#local-worker-on-a-mac-at-a96da2f--observed).
 - `ort` is a release candidate and downloads its ONNX Runtime at build time.
 - `blood-onnx` b8a63c2 lists none of `Scan`, `CumSum`, `ScatterND` or
   `MatMulNBits`, which this model needs. It was not run.
@@ -1664,3 +1664,34 @@ separate combining character does not match the single letter. `ß` matches `ẞ
 and not `ss`, and Turkish `İ` and `ı` do not match `i`. Avidity measured
 accented text about 40 to 55% slower on a busy machine, near 9 ms more for 32,768
 passages, and saw no consistent slowdown for ASCII.
+
+## Local worker on a Mac at a96da2f — observed
+
+A separate session ran the ONNX worker on an Apple M2 Max, macOS 27.4, Rust
+1.100.1 and Apple clang 21, with invented text and the three pinned files.
+
+**The documented build failed.** The tests passed, but linking the program
+stopped at the missing symbol `___isPlatformVersionAtLeast`, which the prebuilt
+ONNX Runtime needs. [A build script](lab/onnx/build.rs) now links Apple's library
+that has it. On 7aed7c1 the plain build failed again without the script and
+passed with it. Afterwards the script gained one line that makes Cargo look again
+when that library changes.
+
+**Results**, from a build with the same library linked by hand:
+
+| | Mac | beefmarchy |
+| --- | --- | --- |
+| p1 and p4, the same text | 6.623470719942658 | 6.621680381958463 |
+| p2 | 6.45288745663634 | 6.452673260101369 |
+| p3 | 6.4059622717763105 | 6.404384621090589 |
+
+The order was the same in all five runs, in 2.28 seconds and then 1.73 to 1.78,
+with a peak of 643 MB. An empty request, a repeated ID, a changed tokenizer byte
+and missing files were each refused with no output.
+
+**Limits.** The build made with the script was only run without model files. No
+test runs the model, so `cargo test` cannot show that the program links or
+scores. Scores depend on the processor, so do not compare them between
+machines. The worker reuses the score of repeated text, so the tie does not test
+the model. The picker, Intel Macs and other macOS versions were not tried. The
+ONNX Runtime was mostly built for macOS 13.4 or later.
