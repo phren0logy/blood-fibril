@@ -86,3 +86,28 @@ test "optional ranking cannot introduce an excluded ID or replace a newer lexica
     }
     assert pool.cursor == 0 && preview_hit(s, c, 1).contains("tile")
 }
+
+test "scores that agree in 32 bits but differ in 64 keep their order and are not called equal" {
+    provide { std.sys.MemFs } {
+        let s = Search {}
+        let session = Session {}
+        let .Some(r) = toy_request(mut s, mut session, 2) else { assert false; return }
+        let small: f32 = 0.00006103515625
+        let query = Rows { positions: [0], values: [1.0, small] }
+        // 1 and 1 + 2^-28. The better passage has the later ID.
+        let docs = toy_docs()
+        docs[0] = Rows { positions: [0], values: [1.0, 0.0] }
+        docs[1] = Rows { positions: [0], values: [1.0, small] }
+        let .Some(pool) = reranked(r, query, docs) else { assert false; return }
+        assert pool.hits[0].id == "p2" && pool.hits[1].id == "p1"
+        assert pool.hits[0].score > pool.hits[1].score && pool.hits[0].score.to_f32() == pool.hits[1].score.to_f32()
+        assert !signed_page(mut s, session.catalogue, mut pool, 1).contains("Equal")
+        // The worker's text reply keeps the same order and refuses the reverse.
+        let (high, low) = ("p2 ${pool.hits[0].score}\n", "p1 ${pool.hits[1].score}\n")
+        let rest = "p3 0\np4 0\n"
+        let read = read_scores(r, "$high$low$rest")?
+        assert read.hits[0].id == "p2" && read.hits[0].score == pool.hits[0].score && read.hits[1].score == pool.hits[1].score
+        assert place(read, "p2") == 1 && place(read, "p1") == 2
+        assert (try read_scores(r, "$low$high$rest")) is .Err(.InvalidReply)
+    }
+}

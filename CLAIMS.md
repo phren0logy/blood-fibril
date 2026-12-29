@@ -1533,3 +1533,38 @@ hotplugged keyboards.
 **Gaps.** Press stacks its count because Blood turns text only on Android. Row
 heights are estimated from bytes, so names in some scripts may show fewer rows
 than fit. No physical mouse, Mac window or screen reader was tried.
+
+## Real pointer events on 818c8a3 — observed
+
+Blood 0.0.26, optimized picker built from 818c8a3, Sway on Linux x86-64
+(beefmarchy). Earlier click tests fed events to the window code directly. Here
+a [virtual mouse](workflow/pointer.blood) sends them through the compositor to
+the picker process, and the saved catalogue decides each result.
+
+**Observed**, 11 cases in each layout. A click on a row and then ATTACH saved
+that tag's ID. Text typed after a click reached the search field. A tag renamed
+before the click was refused as stale. A layout click kept the selection.
+Nothing was attached when no tag was selected, when a letter or an arrow
+arrived while the button was held, when the pointer left the button or moved
+to another row before release, after a click on empty space, or after ×. One
+browse case per layout typed words after a row click, opened the passage by
+click, and left the catalogue unchanged.
+
+**The checks can fail.** Three broken pickers were run in Relay. Suspending on
+press, or not returning the keyboard, failed the cases that must attach.
+Ignoring keys while the button is held attached a tag in both held-key cases.
+The drag, empty-space, unselected and × cases passed in all three, so no
+deliberate break has yet shown that they detect a defect.
+
+**Gaps.** The mouse is virtual, on one compositor at one scale. No physical
+mouse, touch screen or Mac was used. The cases are fixed examples with short
+pauses, and do not cover every order of events.
+
+## Scores that differ only in 64 bits — tested
+
+On 818c8a3 plus this change with Avidity bd86cf8, a query of 1 and 2⁻¹⁴ gives
+two passages the scores 1 and 1 + 2⁻²⁸. They are equal when rounded to 32 bits.
+[Fibril's ranking](fibril/rerank_tests.blood) puts the better passage first,
+does not report a tie, and keeps the order when reading a worker's reply. The
+[ONNX worker](lab/onnx/src/tests.rs) does the same. This is one invented
+example and no model was run.

@@ -305,6 +305,11 @@ Without activation, the draft must stay untagged at revision 5. Immediate
 activation must attach exactly café/Δ at revision 6. Cancellation in this
 second case fails the trial even if no incorrect tag was written.
 
+Run `blood run workflow.main -- desktop-pointer "$PWD/fibril-picker"` to test
+clicks. It adds a virtual mouse to the private compositor and clicks through 36
+cases across the three layouts. Add `Relay`, `Sonar` or `Press` to run one
+layout, so the three can run at the same time.
+
 Earlier pickers, including `90baa57`, attached with plain Enter. After rolling
 back to one, use the guide saved with it.
 

@@ -63,7 +63,7 @@ priv struct Seat {
 }
 
 @derive(Copy)
-priv enum Trial { Existing, MissingChord, ImmediateChord }
+priv enum Trial { Existing, MissingChord, ImmediateChord, Pointer }
 
 priv fn expected_attachment(trial: Trial, reply: str, read: str) -> bool {
     if trial is .MissingChord { return reply == "cancelled" && read.ends_with("[]\nrev 5\n") }
@@ -125,28 +125,29 @@ priv fn first_key(seat: Seat, binary: str, trial: Trial) -> bool
     true
 }
 
-priv fn desktop_trial(binary: str, trial: Trial, probe: str = "", online: str = "") -> bool needs { std.sys.Net, std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
-    if !binary.starts_with("/") { return false }
+priv fn desktop_trial(binary: str, trial: Trial, probe: str = "", online: str = "") -> bool needs { std.sys.Unix, std.sys.Net, std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+    if !binary.starts_with("/") || !std.sys.Fs.exists(binary)? { std.sys.Stdio.eprintln("no picker at $binary"); return false }
     let temp = std.r#test.TempDir.with_prefix("fibril-seat")?
     defer std.r#test.TempDir.close_quiet(move temp)
     let dir = temp.path().clone()
     let config = temp.join("config")?
-    std.sys.write_text(config, "xwayland disable\nfocus_follows_mouse no\nfor_window [app_id=\"fibrilpicker\"] floating enable\n")?
+    std.sys.write_text(config, "xwayland disable\noutput * resolution 1280x720\nfocus_follows_mouse no\nfor_window [app_id=\"fibrilpicker\"] floating enable, border none, move absolute position 100 100\n")?
     let sway = launch_child(isolated("/usr/bin/sway", dir, "", ["-c", config]))?
     defer std.sys.IoChild.abort(move sway)
     let display = socket(dir, "wayland-", "")?
     let ipc = socket(dir, "sway-ipc.", ".sock")?
     if display.is_empty() || ipc.is_empty() { return false }
     let host = Seat { dir: dir.clone(), display: display.clone(), ipc: ipc.clone() }
-    if !(trial is .Existing) { return first_key(host, binary, trial)? }
+    if trial is .MissingChord || trial is .ImmediateChord { return first_key(host, binary, trial)? }
 
     if status("--init", dir)? != .Code(0) { return false }
     let reg = api(dir, r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"private-account","key":"private-key"}"#)?
     let id = first_id(reg) ?? { return false }
     let seed = session("create 1 file fs - seed\ncreate-tag 2 1 amber\ncreate-tag 3 1 kitchen/a\ncreate-tag 4 1 kitchen/b\nquit\n", dir)?
     if !seed.ends_with("rev 5\n") { return false }
-    let seat = launch_child(isolated("/usr/bin/wtype", dir, display, ["-s", "60000"]))?
+    let seat = launch_child(isolated("/usr/bin/wtype", dir, display, ["-s", "300000"]))?
     defer std.sys.IoChild.abort(move seat)
+    if trial is .Pointer { return pointer_trial(move host, binary, probe)? }
     if !online.is_empty() { return online_trial(host, binary, online, probe)? }
     if !probe.is_empty() { return model_trial(host, binary, probe)? }
     for mode in ["cancelled", "stale", "ok"] {

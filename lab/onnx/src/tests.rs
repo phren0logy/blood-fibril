@@ -67,6 +67,22 @@ fn scores_add_the_best_match_for_each_query_row() {
 }
 
 #[test]
+fn scores_equal_in_32_bits_keep_their_64_bit_order() {
+    let row = |y: f32| {
+        let mut r = vec![0.0; WIDTH];
+        (r[0], r[1]) = (1.0, y);
+        r
+    };
+    let small = 2f32.powi(-14);
+    let (low, high) = (max_sim(&row(small), &row(0.0)), max_sim(&row(small), &row(small)));
+    assert!(high > low && high as f32 == low as f32);
+    let mut hits = [("p1", low), ("p2", high)];
+    order(&mut hits);
+    assert_eq!(hits[0].0, "p2");
+    assert_eq!(format!("{high}").parse(), Ok(high));
+}
+
+#[test]
 fn equal_scores_keep_the_blood_worker_order() {
     let mut hits = [("p1", -1.0), ("p9", 1.0), ("p10", 1.0)];
     order(&mut hits);
