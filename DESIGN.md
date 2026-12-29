@@ -65,7 +65,9 @@ keyboard delivery in a new window. Ctrl+K opens the field locally so a
 lost first key leaves the chooser inactive. On reported focus loss the
 chooser suspends the query and clears selection. Reuse Ctrl+K to resume
 and select again. Valid text alone cannot reveal dropped input. This
-rule leaves read-only browsing active. Edits preserve the highlighted
+rule leaves read-only browsing active. Only Ctrl+Enter applies the canonical
+tag shown beside it. Plain Enter can never commit a tag. This separates
+the writing gesture from ordinary Return without a modal. Edits preserve the highlighted
 identity when possible and always require a fresh selection. The chooser
 observes preedit before routing events to Blood UI so the field retains
 native text handling while attachment stays disabled during composition.

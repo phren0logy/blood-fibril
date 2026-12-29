@@ -47,34 +47,42 @@ test "truncated text shows the actual suffix choice and cannot reuse the previou
         assert picker_cli("--init", "")? == ""
         let reply = picker_cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
         let id = std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?
-        assert picker_cli("--store", "create 1 file local - seed\ncreate-tag 2 1 afé/Δ\ncreate-tag 3 1 café/Δ\nquit\n")?.ends_with("rev 4\n")
+        assert picker_cli("--store", "create 1 file local - seed\ncreate-tag 2 1 afé/Δ\ncreate-tag 3 1 café/Δ\nalias 4 café/Δ espresso\nquit\n")?.ends_with("rev 5\n")
         let p = Picker { source: fibril.selection("/db", id) }
         assert p.source.is_some()
         let _ = update(mut p, .Focus, ui.Cmds.new())
+        let _ = update(mut p, .Changed("espresso"), ui.Cmds.new())
+        let _ = update(mut p, .Down, ui.Cmds.new())
+        assert displays(p, "Ctrl+Enter  Attach café/Δ")
+        assert !displays(p, "Ctrl+Enter  Attach espresso")
         let _ = update(mut p, .Changed("café/Δ"), ui.Cmds.new())
         let _ = update(mut p, .Down, ui.Cmds.new())
         assert displays(p, "▶  café/Δ")
+        assert displays(p, "Ctrl+Enter  Attach café/Δ")
         blur(mut p)
         assert displays(p, "Focus changed · Ctrl+K  Resume and review")
         let _ = update(mut p, .Changed("afé/Δ"), ui.Cmds.new())
         let _ = update(mut p, .Down, ui.Cmds.new())
-        let _ = update(mut p, .Accept, ui.Cmds.new())
+        let _ = update(mut p, .Apply, ui.Cmds.new())
         assert !p.closed && p.query == "café/Δ"
         let _ = update(mut p, .Focus, ui.Cmds.new())
-        let _ = update(mut p, .Accept, ui.Cmds.new())
+        let _ = update(mut p, .Apply, ui.Cmds.new())
         assert !p.closed && displays(p, "▷  café/Δ")
         let _ = update(mut p, .Down, ui.Cmds.new())
         assert displays(p, "▶  café/Δ")
         let _ = update(mut p, .Changed("afé/Δ"), ui.Cmds.new())
         assert displays(p, "▷  afé/Δ")
-        let _ = update(mut p, .Accept, ui.Cmds.new())
+        let _ = update(mut p, .Apply, ui.Cmds.new())
         assert p.chosen.is_none() && !p.closed
         let _ = update(mut p, .Down, ui.Cmds.new())
         assert displays(p, "▶  afé/Δ")
+        assert displays(p, "Ctrl+Enter  Attach afé/Δ")
         let _ = update(mut p, .Accept, ui.Cmds.new())
+        assert p.chosen.is_none() && !p.closed
+        let _ = update(mut p, .Apply, ui.Cmds.new())
         let .Some(i) = p.chosen else { assert false; return }
         let .Some(source) = p.source else { assert false; return }
         assert fibril.attach(source, i) == "ok"
-        assert picker_cli("--store", "get 0\nquit\n")?.ends_with("[afé/Δ]\nrev 5\n")
+        assert picker_cli("--store", "get 0\nquit\n")?.ends_with("[afé/Δ]\nrev 6\n")
     }
 }

@@ -7,13 +7,13 @@ priv fn navigation(mut v: ui.View<Message>) {
     v.key(.PageDown, ui.Mods {}, .Next)
     v.key(.PageUp, ui.Mods { cmd: true }, .First)
     v.key(.PageDown, ui.Mods { cmd: true }, .Last)
-    v.key(.Enter, ui.Mods {}, .Accept)
 }
 
 priv fn draw_search(p: Picker, mut v: ui.View<Message>) {
     v.field("query", "#tag, words, or #tag words", p.query, ui.FieldSpec {}) { move text => .Changed(move text) }
     if p.selection == .Composing { return }
     navigation(mut v)
+    v.key(.Enter, ui.Mods {}, .Accept)
     v.key(.Char { ch: 'r' }, ui.Mods { cmd: true }, .Revoke)
     v.text("access", "Ctrl+R  Revoke note access", ui.StyleId.none())
     if p.running { v.text("running", "Local search…   Esc  Cancel", ui.StyleId.none()); return }

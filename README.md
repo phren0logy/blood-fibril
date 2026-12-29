@@ -138,7 +138,7 @@ field. If the start prompt stays visible, press Ctrl+K again. A keyboard
 that first connects after the window opens can lose its first keystroke.
 The picker ignores typing and navigation until it receives Ctrl+K.
 If the attachment window loses focus, Ctrl+K resumes the existing query.
-Review the displayed name, press Down to select it again, then Enter.
+Review the displayed name, press Down to select it again, then Ctrl+Enter.
 Escape cancels at the resume prompt. A valid shorter name can be a
 different tag, so check the canonical name before attaching.
 
@@ -147,12 +147,12 @@ beside ▷ and press Down to select it (▶). Exact matches take priority
 until you navigate. Editing keeps the highlighted tag if it still matches,
 but always requires a fresh selection, even for an exact name or alias.
 When the keyboard reports text composition, finish or cancel it before
-selecting again. Enter during composition cannot attach the previous tag.
+selecting again. Ctrl+Enter during composition cannot attach the previous tag.
 
 Use arrows to select, Page Up and Page Down to move six rows, or Ctrl
-with Page Up or Page Down to jump to the first or last match. Enter
-attaches the displayed selection and Escape cancels. Without a selection
-Enter does nothing. Home and End remain available for editing the query.
+with Page Up or Page Down to jump to the first or last match. Check the
+canonical name beside Ctrl+Enter, then press Ctrl+Enter to attach it.
+Plain Enter never attaches a tag. Escape cancels. Home and End edit the query.
 Only unassigned tags appear. A changed catalogue requires a new selection.
 The CLI continues to work without a window or native graphics runtime.
 

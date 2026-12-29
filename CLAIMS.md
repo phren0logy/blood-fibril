@@ -417,3 +417,21 @@ A valid suffix is indistinguishable from intentional input without another
 signal. These checks cover reported blur and the declared UI, without
 establishing physical display timing or explaining the earlier Strix loss.
 Keep rollout on hold for the coordinated current-pair validation.
+
+## Explicit application on b4739d1 plus this change
+
+Marrow 9a18cb0 confirmed all five focus and activation cases on both
+builds of b4739d1. Its separate control deliberately supplied a valid
+shorter name after activation. Down and plain Return wrote that suffix.
+The updated standalone Sway check failed against b4739d1 with
+`plain Return applied the selected tag`.
+
+With Blood 0.0.26 run `blood test desktop` to inspect the declared
+Ctrl+Enter target for an alias and for café/Δ and afé/Δ. Run the desktop
+and desktop-model commands with a private renderer. Plain Return twice
+after navigation must leave the window open, then Escape must leave
+revision 5 unchanged. Ctrl+Enter still requires selection, fresh focus
+and the original revision. Repeated application adds only one assignment.
+Read-only Enter and optional model search retain their own bindings.
+The shortcut cannot detect an unintended but valid query confirmed with
+Ctrl+Enter. The current pair requires coordinator review before rollout.

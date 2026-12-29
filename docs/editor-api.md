@@ -110,10 +110,11 @@ profile and saved ID. The chooser waits for Ctrl+K in its own window
 before focusing the query. Never synthesize activation in the launcher.
 When the host reports keyboard focus loss, the chooser keeps the query
 and disarms attachment. Ctrl+K resumes. Require fresh navigation before
-Enter can attach, even when the query already identifies one tag.
+Ctrl+Enter can attach, even when the query already identifies one tag.
 Down selects the suggested canonical tag. Further arrows move the selection.
-Any edit clears confirmation, including an exact alias. Enter attaches only
-an explicitly selected row. IME preedit clears selection. Both commit and
+Any edit clears confirmation, including an exact alias. Ctrl+Enter is the
+only attachment shortcut. It applies the selected canonical name shown
+beside the shortcut. Plain Enter never writes. IME preedit clears selection. Both commit and
 cancellation require selecting again. Space types normally in the field. Escape closes
 the innermost action without writing a tag. A changed target or
 revision requires fresh review.

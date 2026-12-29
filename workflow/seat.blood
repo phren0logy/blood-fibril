@@ -86,16 +86,16 @@ priv fn first_key(seat: Seat, binary: str, trial: Trial) -> bool
         }
         // A truncated suffix is itself a valid tag. It must not confirm
         // against the pre-blur prefix while the field is suspended.
-        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", seat.dir, seat.display, ["/A", "-k", "Down", "-k", "Return"]))?
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", seat.dir, seat.display, ["/A", "-k", "Down", "-M", "ctrl", "-k", "Return", "-m", "ctrl"]))?
         if app.wait_within(200000000)?.is_some() || !session("get 0\nquit\n", dir)?.ends_with("[]\nrev 5\n") {
             std.sys.Stdio.eprintln("input after focus loss escaped the resume prompt")
             return false
         }
-        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", seat.dir, seat.display, ["-M", "ctrl", "k", "-m", "ctrl", "/Δ", "-k", "Down", "-k", "Return"]))?
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", seat.dir, seat.display, ["-M", "ctrl", "k", "-m", "ctrl", "/Δ", "-k", "Down", "-M", "ctrl", "-k", "Return", "-m", "ctrl"]))?
     } else if trial is .ImmediateChord {
-        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", seat.dir, seat.display, ["-M", "ctrl", "k", "-m", "ctrl", "café/Δ", "-k", "Down", "-k", "Return", "-k", "Escape"]))?
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", seat.dir, seat.display, ["-M", "ctrl", "k", "-m", "ctrl", "café/Δ", "-k", "Down", "-M", "ctrl", "-k", "Return", "-m", "ctrl", "-k", "Escape"]))?
     } else {
-        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", seat.dir, seat.display, ["café/Δ", "-k", "Down", "-k", "Return", "-k", "Return", "-k", "Escape"]))?
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", seat.dir, seat.display, ["café/Δ", "-k", "Down", "-M", "ctrl", "-k", "Return", "-m", "ctrl", "-M", "ctrl", "-k", "Return", "-m", "ctrl", "-k", "Escape"]))?
     }
     let reply = checked_reply(mut app)?
     let read = session("get 0\nquit\n", dir)?
@@ -142,20 +142,27 @@ priv fn desktop_trial(binary: str, trial: Trial, probe: str = "") -> bool needs 
             let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["-k", "Return"]))?
         }
         let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["-M", "ctrl", "k", "-m", "ctrl", "kitchen", "-k", "Down", "-k", "Down"]))?
+        if mode == "cancelled" {
+            let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["-k", "Return", "-k", "Return"]))?
+            if app.wait_within(200000000)?.is_some() {
+                std.sys.Stdio.eprintln("plain Return applied the selected tag")
+                return false
+            }
+        }
         if mode == "stale" {
             let _ = std.sys.Process.run(isolated("/usr/bin/swaymsg", dir, display, ["-s", "$dir/$ipc", "[app_id=fibrilprior] focus"]))?
             if !session("rename 5 amber orange\nquit\n", dir)?.ends_with("rev 6\n") { return false }
             let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["away"]))?
             let _ = std.sys.Process.run(isolated("/usr/bin/swaymsg", dir, display, ["-s", "$dir/$ipc", "[app_id=fibrilpicker] focus"]))?
-            let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["-k", "Return"]))?
+            let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["-M", "ctrl", "-k", "Return", "-m", "ctrl"]))?
             if app.wait_within(200000000)?.is_some() {
-                std.sys.Stdio.eprintln("Return submitted a selection armed before blur")
+                std.sys.Stdio.eprintln("Ctrl+Enter submitted a selection armed before blur")
                 return false
             }
         }
         let keys: Vec<str> = if mode == "cancelled" { ["-k", "Escape"] }
-            else if mode == "ok" { ["-k", "Return", "-k", "Return"] }
-            else { ["-M", "ctrl", "k", "-m", "ctrl", "-k", "Down", "-k", "Return"] }
+            else if mode == "ok" { ["-M", "ctrl", "-k", "Return", "-k", "Return", "-m", "ctrl"] }
+            else { ["-M", "ctrl", "k", "-m", "ctrl", "-k", "Down", "-M", "ctrl", "-k", "Return", "-m", "ctrl"] }
         let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, move keys))?
         if checked_reply(mut app)? != mode { return false }
         let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["back", "-k", "Return", "-M", "ctrl", "d", "-m", "ctrl"]))?
@@ -174,13 +181,13 @@ priv fn desktop_trial(binary: str, trial: Trial, probe: str = "") -> bool needs 
     for i in 0..8 { seed_more.push("create-tag ${8+i} 1 shelf/$i\n") }
     if !session(seed_more, dir)?.ends_with("rev 16\n") { return false }
     let cases: Vec<Vec<str>> = [
-        ["-M", "ctrl", "k", "-m", "ctrl", "missing", "-k", "Return", "-k", "Escape"],
-        ["-M", "ctrl", "k", "-m", "ctrl", "kitchen", "-k", "Return", "-k", "Return", "-k", "Escape"],
-        ["-M", "ctrl", "k", "-m", "ctrl", "kit", "-k", "Down", "chen", "-k", "Return", "-k", "Return", "-k", "Escape"],
-        ["-M", "ctrl", "k", "-m", "ctrl", "kitchen", "-k", "Down", "-k", "Return"],
-        ["-M", "ctrl", "k", "-m", "ctrl", "shelf", "-k", "Page_Down", "/", "-k", "Return", "-k", "Down", "-k", "Return"],
-        ["-M", "ctrl", "k", "-m", "ctrl", "shelf", "-M", "ctrl", "-k", "Page_Down", "-m", "ctrl", "-k", "Return"],
-        ["-M", "ctrl", "k", "-m", "ctrl", "shelf", "-k", "Page_Down", "-M", "ctrl", "-k", "Page_Up", "-m", "ctrl", "-k", "Return"]
+        ["-M", "ctrl", "k", "-m", "ctrl", "missing", "-M", "ctrl", "-k", "Return", "-m", "ctrl", "-k", "Escape"],
+        ["-M", "ctrl", "k", "-m", "ctrl", "kitchen", "-M", "ctrl", "-k", "Return", "-m", "ctrl", "-M", "ctrl", "-k", "Return", "-m", "ctrl", "-k", "Escape"],
+        ["-M", "ctrl", "k", "-m", "ctrl", "kit", "-k", "Down", "chen", "-M", "ctrl", "-k", "Return", "-m", "ctrl", "-M", "ctrl", "-k", "Return", "-m", "ctrl", "-k", "Escape"],
+        ["-M", "ctrl", "k", "-m", "ctrl", "kitchen", "-k", "Down", "-M", "ctrl", "-k", "Return", "-m", "ctrl"],
+        ["-M", "ctrl", "k", "-m", "ctrl", "shelf", "-k", "Page_Down", "/", "-M", "ctrl", "-k", "Return", "-m", "ctrl", "-k", "Down", "-M", "ctrl", "-k", "Return", "-m", "ctrl"],
+        ["-M", "ctrl", "k", "-m", "ctrl", "shelf", "-M", "ctrl", "-k", "Page_Down", "-m", "ctrl", "-M", "ctrl", "-k", "Return", "-m", "ctrl"],
+        ["-M", "ctrl", "k", "-m", "ctrl", "shelf", "-k", "Page_Down", "-M", "ctrl", "-k", "Page_Up", "-m", "ctrl", "-M", "ctrl", "-k", "Return", "-m", "ctrl"]
     ]
     let expected = [
         "[kitchen/b]\nrev 16\n",
