@@ -92,7 +92,8 @@ priv fn dispatch(mut search: Search, mut session: Session, line: str, path: str)
 
 priv fn respond(mut search: Search, mut session: Session, bytes: std.bytes.Bytes, path: str) -> bool needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError, StoreFailure } {
     let line = bytes.to_str() ?? {
-        std.sys.Stdio.write_out("error: invalid UTF-8\n")?
+        revoke(mut search)
+        std.sys.Stdio.write_out("error: invalid UTF-8 · collection revoked\n")?
         return true
     }
     if line.trim() == "quit" { return false }

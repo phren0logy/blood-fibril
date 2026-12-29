@@ -183,3 +183,45 @@ test "revoking one grant retires pending evidence and keeps the other grant usab
         assert s.root == "/notes" && session.catalogue == before
     }
 }
+
+test "Weftbook refused collection switch cannot search the previous root" {
+    provide { std.sys.MemFs } {
+        let s = Search {}
+        let session = Session { catalogue: notes_catalogue() }
+        let before = session.catalogue.clone()
+        allow_two(mut s, mut session)?
+        for line in ["collection /missing", "collection relative", "collection", "collection\t/notes",
+            "collection/notes", "collection /notes\u{0}bad", "collection /notes/first.md", "collection /notes/.."] {
+            assert picker(mut s, mut session, "search-all sink").contains("sink outside")
+            assert picker(mut s, mut session, line) == "collection revoked · expected absolute directory without links"
+            assert picker(mut s, mut session, "show 1") == "preview unavailable"
+            assert picker(mut s, mut session, "search-all sink").ends_with("no grants")
+            assert picker(mut s, mut session, "allow 0 first.md") == "select a collection first"
+            let _ = picker(mut s, mut session, "collection /notes")
+            assert picker(mut s, mut session, "search-all sink").ends_with("no grants")
+            assert picker(mut s, mut session, "allow 0 first.md") == "allowed #0 · Current"
+        }
+        assert session.catalogue == before
+        assert std.sys.Fs.read("/notes/first.md")? == std.bytes.of_str("sink outside")
+    }
+}
+
+test "Weftbook undecodable collection command retires the old scope" {
+    provide { std.sys.MemFs, std.sys.Stdio.Capture, std.sys.Env.Test, std.sys.Random.Fixed } {
+        std.sys.Fs.make_dir_all("/notes")?
+        std.sys.write_text("/notes/one.md", "invented sink")?
+        std.sys.Stdio.Capture.feed_text("create 0 file local - one\ncollection /notes\nallow 0 one.md\nsearch-all sink\ncollection /")
+        std.sys.Stdio.Capture.feed([255])
+        std.sys.Stdio.Capture.feed_text("\nshow 1\nmore\nsearch-all sink\nallow 0 one.md\ncollection /notes\nsearch-all sink\nallow 0 one.md\nsearch-all sink\nquit\n")
+        assert run_cli()? == 0
+        let parts = std.sys.Stdio.Capture.stdout_text()?.split("error: invalid UTF-8 · collection revoked")
+        assert parts.len() == 2 && parts[0].contains("allowed #0 · Current") && parts[0].contains("invented sink")
+        let after = parts[1].split("collection selected; allow each note separately")
+        assert after.len() == 2 && !after[0].contains("invented sink")
+        assert after[0].contains("preview unavailable") && after[0].contains("no more matches")
+        assert after[0].contains("no grants") && after[0].contains("select a collection first")
+        let granted = after[1].split("allowed #0 · Current")
+        assert granted.len() == 2 && granted[0].contains("no grants") && !granted[0].contains("invented sink")
+        assert granted[1].contains("invented sink")
+    }
+}

@@ -93,13 +93,12 @@ priv fn picker(mut s: Search, mut session: Session, line: str) -> str needs { st
         return "not granted"
     }
     if line == "abort" || line == "cancel" { return cancel(mut s, mut session) }
-    if line == "collection" || line.starts_with("collection ") {
-        invalidate(mut s)
-        if line == "collection" { return "expected absolute directory without links" }
-        let root = line[11..].trim()
-        if !directory(root) { return "expected absolute directory without links" }
-        let info = std.sys.Fs.lstat(root) ?? { return "collection unavailable" }
+    if line.starts_with("collection") {
         revoke(mut s)
+        if !line.starts_with("collection ") { return "collection revoked · expected absolute directory without links" }
+        let root = line[11..].trim()
+        if !directory(root) { return "collection revoked · expected absolute directory without links" }
+        let info = std.sys.Fs.lstat(root) ?? { return "collection revoked · directory unavailable" }
         s.root_id = info.file_id()
         s.root = move root
         return "collection selected; allow each note separately"
