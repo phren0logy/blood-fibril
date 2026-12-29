@@ -1750,5 +1750,41 @@ Marrow's files before this. On beefmarchy only the menu entry's syntax and
 the command were checked.
 
 **Limits.** Nobody opened the catalogue from a live menu, or the real Mac app in a
-window. `blood-fibril` stays on all three machines until Marrow's launchers stop
-using it.
+window. `blood-fibril` was kept until Marrow's launchers stopped using it. It is now
+gone from beefmarchy and Strix.
+
+## A search in several scripts through the picker on 2dfd64e plus this change
+
+The query is `café οδος пруд 東京 café`. Fibril and Avidity worked out the scores by hand
+from the published rules before running it, and agreed.
+
+| Passage | Score | Why |
+| --- | --- | --- |
+| `CAFÉ ΟΔΟΣ ПРУД 東京` | 4 | Left out of the tag search because its note is untagged |
+| `ẞ CAFÉ—ΟΔΟΣ ПРУД` | 3 | A dash separates words |
+| `K 東京 «CAFÉ» Ⱥ`, with the Kelvin sign | 2 | Ties with the next one |
+| `ẞ ПРУД ΟΔΟΣ` | 2 | |
+| `cafe 東京駅` | None | No accent, and a longer word |
+
+ẞ, Ⱥ and the Kelvin sign change length when their case is folded. Byte ranges were
+computed separately in Python.
+
+**Window code, headless.** The test types the query as key events. It opens the
+first passage, then the second, and checks each excerpt and range. An edit of equal
+size elsewhere in the note, Ctrl+R, and removing the tag each take the open passage
+off the screen. Pressing Enter again does not bring it back. A second test
+covers the search without a tag, the order of ties and a tag with no match.
+
+**Real terminal program.** `workflow.main -- terminal` repeats the tag search, the
+second choice and the edit in tmux, and reads the screen. It passed five times in a row.
+
+**Controls.** Five broken copies each failed the typed test at the step meant to catch
+them: a shortened range, always opening the first passage, not rechecking an open
+passage, keeping access after Ctrl+R, and ignoring the tag.
+
+**A fault in the trial.** Ending one tmux session stopped its server while the next
+was starting. That failed 29 of 60 bare starts, and one trial. Keeping the server
+running failed none of 60.
+
+**Limits.** No model was used and no program changed. Neither the headless window nor
+tmux shows how these letters look on a real screen.

@@ -25,9 +25,10 @@ priv fn shows(t: Tmux, text: str) -> bool needs { std.sys.Process, std.sys.Clock
 }
 
 // Standard output goes to a file, so the screen draws on standard error.
+// Without exit-empty off, ending a session stops the server while the next one starts.
 priv fn start(t: Tmux, binary: str, args: str) needs { std.sys.Process, std.sys.Fs } fails { std.sys.IoError, std.sys.Nonzero } {
     std.sys.write_text(t.out, "")?
-    let _ = tmux(t, ["new-session", "-d", "-s", "trial", "-x", "100", "-y", "30", "$binary $args >${t.out}; echo exit=$$?; sleep 30"])?
+    let _ = tmux(t, ["new-session", "-d", "-s", "trial", "-x", "100", "-y", "30", "$binary $args >${t.out}; echo exit=$$?; sleep 30", ";", "set-option", "-s", "exit-empty", "off"])?
 }
 
 priv fn keys(t: Tmux, move names: Vec<str>) needs { std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero } {
@@ -77,5 +78,29 @@ priv fn terminal_trial(binary: str) -> bool needs { std.sys.Env, std.sys.Fs, std
         let _ = tmux(t, ["kill-session", "-t", "trial"])?
         std.sys.Stdio.eprintln("ok: terminal $mode")
     }
+    if !multilingual(t, binary)? { return false }
+    std.sys.Stdio.eprintln("ok: terminal multilingual search")
     session("get 0\nquit\n", dir)?.ends_with("[café/Δ]\nrev 5\n")
+}
+
+// Folding shortens ẞ and the Kelvin sign and lengthens Ⱥ. The second and third
+// passages tie, and the second one is chosen.
+priv fn multilingual(t: Tmux, binary: str) -> bool needs { std.sys.Process, std.sys.Clock, std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError, std.sys.Nonzero } {
+    let note = "# Straẞe\n\nẞ CAFÉ—ΟΔΟΣ ПРУД\n\n\u{212a} 東京 «CAFÉ» Ⱥ\n\nẞ ПРУД ΟΔΟΣ\n\nⱾ cafe 東京駅"
+    std.sys.write_text("${t.dir}/two.md", note)?
+    start(t, binary, "${t.dir} --notes ${t.dir} 1 two.md")?
+    if !shows(t, "Find tagged items")? { return false }
+    keys(t, ["#café/Δ café οδος пруд 東京 café", "Enter"])?
+    if !shows(t, "Passages 3")? { return false }
+    keys(t, ["Down", "Enter"])?
+    if !shows(t, "[43..66]")? || !shows(t, "«CAFÉ» Ⱥ")? { return false }
+    std.sys.write_text("${t.dir}/two.md", note.replace("cafe", "cave"))?
+    if !shows(t, "Source or catalogue changed")? { return false }
+    if tmux(t, ["capture-pane", "-p", "-t", "trial"])?.contains("«CAFÉ»") { return false }
+    keys(t, ["Escape"])?
+    if !shows(t, "Enter Search")? { return false }
+    keys(t, ["Escape"])?
+    if !shows(t, "exit=0")? { return false }
+    let _ = tmux(t, ["kill-session", "-t", "trial"])?
+    true
 }

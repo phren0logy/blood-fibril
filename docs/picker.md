@@ -334,7 +334,9 @@ Ctrl+Enter, Ctrl+T then Ctrl+Enter, and Ctrl+Enter held for 1.5 seconds.
 
 Run `blood run workflow.main -- terminal "$PWD/build/fibril-tui"` with tmux to check
 the terminal picker in a private session: cancel, browse and attach, each with
-its exit code, captured output and catalogue bytes.
+its exit code, captured output and catalogue bytes. It also searches a note
+in several scripts, opens the second of two equal matches and checks that editing
+the note removes it from the screen.
 
 See [the process checks](../workflow/seat.blood) and [historical results](../CLAIMS.md#desktop-and-retrieval-evidence).
 Initial keyboard arrival and loss of an already focused keyboard are separate cases.

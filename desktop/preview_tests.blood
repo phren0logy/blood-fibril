@@ -270,3 +270,86 @@ test "open preview expires on an idle poll after an equal size source edit" {
         assert displays(p, "Source or catalogue changed · reopen to review")
     }
 }
+
+// Folding changes the byte length of ẞ, Ⱥ and the Kelvin sign, so a range
+// taken from the folded text would cut these excerpts in the wrong place.
+const DENSE: str = "# Straẞe\n\nẞ CAFÉ—ΟΔΟΣ ПРУД\n\n\u{212a} 東京 «CAFÉ» Ⱥ\n\nẞ ПРУД ΟΔΟΣ\n\nⱾ cafe 東京駅"
+const WINNER: str = "two.md · Straẞe [12..41] ẞ CAFÉ—ΟΔΟΣ ПРУД"
+const TIED: str = "two.md · Straẞe [43..66] \u{212a} 東京 «CAFÉ» Ⱥ"
+
+priv fn typed(text: str) -> Vec<ui.engine.HostEvent> {
+    [key_event(ui.engine.EV_TEXT, c.to_i32()) for c in text.chars()]
+}
+
+@derive(Copy, Eq)
+priv enum Loss { Edit, Revoke, Untag }
+
+test "typed multilingual words open the chosen passage and lose it after an edit, revoke or tag change" {
+    for loss in [Loss.Edit, .Revoke, .Untag] {
+        provide { std.sys.MemFs, ui.WindowHost } {
+            std.sys.Fs.make_dir_all("/db")?
+            std.sys.write_text("/db/one.md", "CAFÉ ΟΔΟΣ ПРУД 東京")?
+            std.sys.write_text("/db/two.md", DENSE)?
+            std.sys.write_text("/db/miss.md", "cafe 東京駅")?
+            assert picker_cli("--init", "")? == ""
+            assert picker_cli("--store", "create 0 file local - a\ncreate 1 file local - b\ncreate 2 file local - c\ncreate-tag 3 1 home\ncreate-tag 4 2 rest\nquit\n")?.ends_with("rev 5\n")
+            let .Some(b) = fibril.browser("/db", ["/db", "0", "one.md", "1", "two.md", "2", "miss.md"]) else { assert false; return }
+            let browser: Option<fibril.Browser> = .Some(move b)
+            let p = picker.State {}
+            let sh = ui.Window.headless(.Dark)
+            defer sh.close()
+            let scene = ui.Scene.new<picker.Act>(540.0, 520.0)
+            present_picker(p, mut sh, mut scene)
+            let enter = key_event(ui.engine.EV_KEY, 13)
+            let escape = key_event(ui.engine.EV_KEY, 27)
+            let down = key_event(ui.engine.EV_KEY, 63233)
+            route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 107, 1)], mut browser)
+            route_batch(mut p, mut sh, mut scene, typed("#home café οδος пруд 東京 café"), mut browser)
+            assert p.query == "#home café οδος пруд 東京 café"
+            route_batch(mut p, mut sh, mut scene, [enter], mut browser)
+            let .Some(found) = p.results else { assert false; return }
+            // The untagged note holds all four words, so only scope excludes it.
+            assert found.rows == [
+                "Tagged · #1 file · Straẞe · passage 1 · lexical 3",
+                "Tagged · #1 file · Straẞe · passage 2 · lexical 2",
+                "Tagged · #1 file · Straẞe · passage 3 · lexical 2"
+            ]
+            assert p.preview.is_none()
+            route_batch(mut p, mut sh, mut scene, [enter], mut browser)
+            assert p.preview == .Some(WINNER) && displays(p, WINNER)
+            route_batch(mut p, mut sh, mut scene, [escape, down, enter], mut browser)
+            assert p.preview == .Some(TIED) && displays(p, TIED)
+            match loss {
+                // The same number of bytes, in a passage that is not open.
+                .Edit => std.sys.write_text("/db/two.md", DENSE.replace("cafe", "cave"))?,
+                .Revoke => route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 114, 1)], mut browser),
+                .Untag => { assert picker_cli("--store", "remove 5 1 home\nquit\n")?.ends_with("rev 6\n") },
+            }
+            route_batch(mut p, mut sh, mut scene, [], mut browser)
+            assert p.preview.is_none() && !displays(p, TIED)
+            assert displays(p, if loss == .Revoke { "Note access revoked · edit to search again" } else { "Source or catalogue changed · reopen to review" })
+            // Asking again cannot bring the passage back.
+            route_batch(mut p, mut sh, mut scene, [enter, enter], mut browser)
+            assert p.preview.is_none()
+        }
+    }
+}
+
+test "multilingual lookup covers every allowed note, keeps ties in order and reports a miss" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.write_text("/db/one.md", "CAFÉ ΟΔΟΣ ПРУД 東京")?
+        std.sys.write_text("/db/two.md", DENSE)?
+        std.sys.write_text("/db/miss.md", "cafe 東京駅")?
+        assert picker_cli("--init", "")? == ""
+        assert picker_cli("--store", "create 0 file local - a\ncreate 1 file local - b\ncreate 2 file local - c\ncreate-tag 3 2 rest\nquit\n")?.ends_with("rev 4\n")
+        let .Some(b) = fibril.browser("/db", ["/db", "0", "one.md", "1", "two.md", "2", "miss.md"]) else { assert false; return }
+        assert fibril.lookup(mut b, "café οδος пруд 東京 café").passages == 4
+        let seen = [fibril.read_passage(mut b, i) ?? "" for i in 1..5]
+        assert seen == ["one.md · (unheaded) [0..30] CAFÉ ΟΔΟΣ ПРУД 東京", WINNER, TIED, "two.md · Straẞe [68..89] ẞ ПРУД ΟΔΟΣ"]
+        // Neither the unaccented word nor the longer word is a match.
+        let miss = fibril.lookup(mut b, "#rest café 東京")
+        assert miss.passages == 0 && miss.status.ends_with("No matching passages")
+        assert fibril.read_passage(mut b, 1).is_none()
+    }
+}
