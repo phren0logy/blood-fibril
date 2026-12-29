@@ -775,6 +775,46 @@ acf8e09 and the compiler default. Its retained binary matched an explicit
 do not measure picker latency, establish a general deadline guarantee or
 support a speed comparison.
 
+## Collection revocation on 422b6f8 — observed
+
+Blood 0.0.26, Linux x86-64. Before 422b6f8, a refused `collection`
+command or a line of invalid UTF-8 left the earlier directory and grants
+usable. Search could still return passages from the previous collection.
+
+Run `blood test -k 'Weftbook refused collection' -k 'Weftbook undecodable'`.
+The [tests](fibril/picker_tests.blood) use invented notes in MemFs.
+
+| Case | Checked result |
+| --- | --- |
+| Eight refused forms: missing, relative and absent paths, a tab or slash after the word, an embedded NUL, a file and a `..` path | Revoked reply, no preview, no search results and `allow` refused |
+| Invalid UTF-8 through `run_cli` with an open preview | Same, and `more` returns nothing |
+| Valid reselection after either failure | Search reports no grants until `allow` is repeated |
+| Whole refused-form sequence | Catalogue and source bytes checked in the test are unchanged |
+
+As negative controls, removing only the revocation call from each path made
+the matching test fail on its access assertions. The altered copies were
+disposable and are not part of the workflow.
+
+A disposable Blood program also ran the built CLI with real files and
+pipes. It is not tracked, so repeat these checks after a relevant change.
+
+- Unknown commands, including `Collection /x`, left the open preview usable.
+- Selecting the same directory again dropped its grant and preview.
+- A pending catalogue edit survived a refused collection switch and
+  `confirm` applied it.
+- An interactive session with a refused switch exited 0. Damaging the open
+  catalogue made the next command exit 1. Invalid arguments exited 2. A
+  repeated `--init` and a missing catalogue exited 4.
+- `--api` exited 1 for malformed JSON, invalid UTF-8, a missing store and a
+  missing directory argument, each with one JSON reply and empty stderr.
+
+The workflow separately covers a busy API request, a repeated `--init` and
+an invalid catalogue. Exit 3 for a busy `--init` comes from reading the source
+and was not run. These are selected examples, not a proof over all input.
+The nonzero exit that Weftbook asks for on refusal remains open for the
+interactive CLI. Fibril ships no skill or MCP server of its own, so their
+rules in the [guide](docs/weftbook.md) are requirements without evidence.
+
 ## Lookalike attachment names — sampled headless
 
 On the change based on 7eea320, Blood 0.0.26, run
