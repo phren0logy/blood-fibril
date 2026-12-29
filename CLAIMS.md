@@ -1,6 +1,6 @@
 # Fibril verification ledger
 
-Evidence recorded on the working tree based on `8a5b169` with the accompanying
+Evidence recorded on the working tree based on `b41b078` with the accompanying
 source and dependency lock. Re-run on the checked-out revision before relying
 on these results.
 
@@ -135,10 +135,27 @@ connected after map attached afé/Δ in 2 of 10 fresh sessions. The new
 café/Δ, Down, repeated Return and Escape must leave revision 5 unchanged.
 With immediate Ctrl+K, café/Δ, Down, Return and Escape, only cancellation
 at revision 5 or exactly café/Δ at revision 6 is acceptable. Ten pairs
-passed, with ten cancellations without activation and ten correct writes
-with activation. This samples initial keyboard arrival. It cannot recover
+passed. The final SDK build cancelled all ten without activation. With
+activation it wrote the correct tag six times and cancelled four times.
+This samples initial keyboard arrival. It cannot recover
 lost text or establish behavior after disconnection mid-query, with physical
-keyboards, input methods or other compositors.
+keyboards or other compositors.
+
+**Enter during IME preedit.** On `b41b078`, Return attached cafe at
+revision 5 while かな was still marked. The Wayland client trace confirmed
+preedit and done before Return. Run `blood test -k 'IME preedit'` for
+the chooser state regression. The separate process check used a disposable
+adaptation of Marrow `a141f71` (`desktop/ime_tests.blood`) with its optional
+text-input-v3 SDK mounted privately. The fixture stays in Marrow.
+
+For each case, register a draft and seed cafe and cafe仮名 on a different
+object. Bind the input method before opening the picker. Type Ctrl+K,
+cafe, Down. Track input-method done events as the caret moves. Send かな
+as preedit, then Return, Down and two Returns. Cancel with empty preedit
+or commit 仮名, then press Return twice. Both readbacks in each case showed
+an untagged draft at revision 4. Only a fresh Down and Return wrote a tag,
+cafe after cancellation and cafe仮名 after commit at revision 5. This is
+observed on private Sway with a protocol client, without a physical IME.
 
 The integrated trial ran in a disposable snapshot of Marrow's in-progress
 desktop changes based on `7f715060c370f1ca61f649ca1f18ad4c0acfff5d`.

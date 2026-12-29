@@ -113,6 +113,8 @@ Type a case-sensitive prefix of a tag or alias. Check the canonical name
 beside ▷ and press Down to select it (▶). Exact matches take priority
 until you navigate. Editing keeps the highlighted tag if it still matches,
 but always requires a fresh selection, even for an exact name or alias.
+When the keyboard reports text composition, finish or cancel it before
+selecting again. Enter during composition cannot attach the previous tag.
 
 Use arrows to select, Page Up and Page Down to move six rows, or Ctrl
 with Page Up or Page Down to jump to the first or last match. Enter

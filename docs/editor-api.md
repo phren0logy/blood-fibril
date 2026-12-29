@@ -110,7 +110,8 @@ profile and saved ID. The chooser waits for Ctrl+K in its own window
 before focusing the query. Never synthesize activation in the launcher.
 Down selects the suggested canonical tag. Further arrows move the selection.
 Any edit clears confirmation, including an exact alias. Enter attaches only
-an explicitly selected row. Space types normally in the field. Escape closes
+an explicitly selected row. IME preedit clears selection. Both commit and
+cancellation require selecting again. Space types normally in the field. Escape closes
 the innermost action without writing a tag. A changed target or
 revision requires fresh review.
 

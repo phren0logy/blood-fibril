@@ -10,7 +10,7 @@ priv struct Picker {
     matches: Vec<u64> = []
     cursor: u64 = 0
     active: bool = false
-    armed: bool = false
+    selection: SelectionState = .Suggested
     navigated: bool = false
     chosen: Option<u64> = .None
     closed: bool = false
@@ -41,7 +41,7 @@ priv fn filter_rows(mut p: Picker) {
     }
     if !p.navigated && exact is .Some(index) { p.cursor = index }
     // A newly attached keyboard can drop the leading character before focus.
-    p.armed = false
+    p.selection = .Suggested
 }
 
 priv fn navigate(mut p: Picker, msg: Message) {
@@ -49,14 +49,14 @@ priv fn navigate(mut p: Picker, msg: Message) {
     let last = p.matches.len() - 1
     p.cursor = match msg {
         .Up => if p.cursor > 0 { p.cursor - 1 } else { 0 },
-        .Down => if p.armed && p.cursor < last { p.cursor + 1 } else { p.cursor },
+        .Down => if p.selection == .Selected && p.cursor < last { p.cursor + 1 } else { p.cursor },
         .Previous => if p.cursor >= PAGE { p.cursor - PAGE } else { 0 },
         .Next => if last - p.cursor >= PAGE { p.cursor + PAGE } else { last },
         .First => 0,
         .Last => last,
         _ => return,
     }
-    p.armed = true
+    p.selection = .Selected
     p.navigated = true
 }
 
@@ -73,9 +73,10 @@ priv fn draw(p: Picker, mut v: ui.View<Message>) {
         v.field("query", "Tag name or alias", p.query, ui.FieldSpec {}) { move text => .Changed(move text) }
         let start = p.cursor / PAGE * PAGE
         let count = p.matches.len()
-        let status = if p.source.choices.is_empty() { "No unassigned tags available" }
+        let status = if p.selection == .Composing { "Finish composing before selecting a tag" }
+            else if p.source.choices.is_empty() { "No unassigned tags available" }
             else if count == 0 { "No matching tags · shorten the query" }
-            else if !p.armed { "${p.cursor + 1} of $count · check name, then ↓ to select" }
+            else if p.selection == .Suggested { "${p.cursor + 1} of $count · check name, then ↓ to select" }
             else { "${p.cursor + 1} of $count tags" }
         v.text("count", status, ui.StyleId.none())
         for j in start..start+PAGE {
@@ -87,10 +88,11 @@ priv fn draw(p: Picker, mut v: ui.View<Message>) {
                     if alias.starts_with(p.query) { hint = "  ·  alias $alias"; break }
                 }
             }
-            let marker = if j != p.cursor { "    " } else if p.armed { "▶  " } else { "▷  " }
+            let marker = if j != p.cursor { "    " } else if p.selection == .Selected { "▶  " } else { "▷  " }
             v.text("row$j", "$marker${tag.name}$hint", ui.StyleId.none())
         }
-        let help = if p.armed { "Enter  Attach     ↑ ↓  Move     Esc  Cancel" } else { "↓  Select     PgUp/PgDn  Jump     Esc  Cancel" }
+        if p.selection == .Composing { return }
+        let help = if p.selection == .Selected { "Enter  Attach     ↑ ↓  Move     Esc  Cancel" } else { "↓  Select     PgUp/PgDn  Jump     Esc  Cancel" }
         v.text("help", help, ui.StyleId.none())
         v.key(.Down, ui.Mods {}, .Down)
         v.key(.Up, ui.Mods {}, .Up)
@@ -103,12 +105,12 @@ priv fn draw(p: Picker, mut v: ui.View<Message>) {
 }
 
 priv fn update(mut p: Picker, move msg: Message, move cmds: ui.Cmds<Message>) -> ui.Cmds<Message> {
-    if p.closed { return cmds }
+    if p.closed || p.selection == .Composing { return cmds }
     match move msg {
         .Focus => { p.active = true; cmds.focus(ui.key("picker").child("query")) },
         .Changed(text) => { p.query = move text; filter_rows(mut p) },
         .Accept => {
-            if p.cursor < p.matches.len() && p.armed {
+            if p.cursor < p.matches.len() && p.selection == .Selected {
                 p.chosen = .Some(p.matches[p.cursor])
                 p.closed = true
                 cmds.quit()
@@ -131,12 +133,48 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { std
         defer sh.close()
         if !sh.is_open() { return 3 }
         let scene = ui.Scene.new<Message>(540.0, 380.0)
-        let kind = scene.step_with(p, mut sh, ui.OutlineText {}, draw)
-        let _ = sh.present(mut scene, kind, true)
-        sh.run_with(mut scene, mut p, 16, draw, update)
+        // Observe preedit before shortcut dispatch. Consuming it in the field
+        // would prevent the native editor from rendering the marked text.
+        let events = Vec.filled(128, ui.engine.HostEvent { kind: 0, mods: 0, a: 0, b: 0, t_ns: 0 })
+        while sh.is_open() && !p.closed {
+            let kind = scene.step_host_with(p, mut sh, draw)
+            if !(kind is .Idle) || sh.has_pending_submit() {
+                let active = scene.wants_frame()
+                let _ = sh.present(mut scene, kind, active)
+            }
+            let n = sh.poll_window(16, mut events.items.slice_mut(0, 128), mut scene, ui.OutlineText {})
+            for i in 0..n {
+                let event = events[i]
+                let next = after_input(p.selection, event.kind, event.mods)
+                if next != p.selection { p.selection = next; scene.invalidate() }
+                if !sh.route_event_with(event, mut scene, mut p, draw, update) { p.closed = true; break }
+            }
+        }
     }
     let .Some(i) = p.chosen else { std.sys.Stdio.write_out("cancelled\n")?; return 2 }
     let code = fibril.attach(p.source, i)
     std.sys.Stdio.write_out("$code\n")?
     if code == "ok" { 0 } else { 1 }
+}
+
+@derive(Copy, Eq)
+priv enum SelectionState { Suggested, Selected, Composing }
+
+priv fn after_input(state: SelectionState, kind: u32, mods: u32) -> SelectionState {
+    // EV_PREEDIT carries the byte length in mods. Zero cancels composition.
+    if kind == ui.engine.EV_PREEDIT { return if mods == 0 { .Suggested } else { .Composing } }
+    if state == .Composing && (kind == ui.engine.EV_COMMIT || kind == ui.engine.EV_BLUR) {
+        return .Suggested
+    }
+    state
+}
+
+test "IME preedit invalidates a selected tag through cancellation and commit" {
+    let pending = after_input(.Selected, ui.engine.EV_PREEDIT, 6)
+    assert pending == .Composing
+    assert after_input(pending, ui.engine.EV_KEY, 0) == .Composing
+    assert after_input(pending, ui.engine.EV_PREEDIT, 0) == .Suggested
+    assert after_input(pending, ui.engine.EV_COMMIT, 0) == .Suggested
+    assert after_input(pending, ui.engine.EV_BLUR, 0) == .Suggested
+    assert after_input(.Selected, ui.engine.EV_KEY, 0) == .Selected
 }
