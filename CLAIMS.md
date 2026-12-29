@@ -1145,6 +1145,31 @@ IDs. The patch is private and unreleased, so Fibril still ships on the
 affected host and the desktop hold remains. The fixture needs a small C helper
 to pass the keymap descriptor and is not checked in.
 
+### Marrow and the picker together
+
+Marrow built and ran a two-client version on 2026-12-29 with Marrow eee7ad1,
+Fibril ad04e85 and the same private patch in both. Fibril reviewed the driver
+before the run and the logs afterwards. Marrow saved an invented draft and
+opened the picker, all through one synthetic server.
+
+| Case | Before resuming | Final readback |
+| --- | --- | --- |
+| No loss, short name on purpose | Not applicable | afé/Δ, revision 5 |
+| Loss without leave, first letter omitted | Untagged, revision 4 | café/Δ, revision 5 |
+| Leave, then loss, first letter omitted | Untagged, revision 4 | café/Δ, revision 5 |
+
+Each loss case ran once. Before resuming, the picker answered a ping, and the
+catalogue bytes and draft were unchanged. After Ctrl+K and the full name, the
+readback matched the expected tag ID and the one draft was unchanged. Marrow
+received one leave and one re-entry and closed with exit 0. The first run
+saved correctly, then its driver failed while closing Marrow because the server
+stopped answering. Only the unrun loss cases ran with that driver fixed.
+
+This pair was not run on unpatched Blood. The picker-only table above is the
+unpatched comparison. Focus and blur events inside the apps were not counted.
+Marrow was not served while the picker was open. No real compositor, physical
+keyboard, Mac or installed app was used, so the desktop hold remains.
+
 ## Power cuts and the model time limit — simulated
 
 Run `blood test -k 'power cut'`. [The tests](fibril/power_tests.blood) replace a
