@@ -1727,9 +1727,9 @@ library supplied, the same trial fails for that build and passes for the
 corrected one, which is now installed. Marrow reports that its paired check with
 no library supplied does the same.
 
-On Strix the library was supplied during the trial. Outside it, the installed
-picker finds its own copy and starts far enough to print its usage. No window was
-opened that way.
+On Strix the library was supplied during that trial. A later run of
+[the install check](#checking-a-picker-before-it-is-installed--tested-and-observed) opened the
+installed picker's windows with only its own library.
 
 **Limits.** No live desktop, real GPU, physical keyboard or Mac window was used.
 Going back to the old files was not tried.
@@ -1793,3 +1793,41 @@ running failed none of 60.
 
 **Limits.** No model was used and no program changed. Neither the headless window nor
 tmux shows how these letters look on a real screen.
+
+## Checking a picker before it is installed — tested and observed
+
+`workflow.main -- install-check NEW INSTALLED` copies the new picker into a disposable
+folder with links to the installed one's `lib` folders. It clears
+`LD_LIBRARY_PATH`. The picker must print its usage and exit 2, then pass the
+13-step desktop trial on Linux. The check never writes to the installed file. It
+stops if `/usr/local/lib/libwgpu_native.so` exists, because the build sandbox puts one there.
+
+| Case | Machine | Result |
+| --- | --- | --- |
+| Installed picker | beefmarchy, Strix | Passed |
+| Library path naming only `/usr/local/lib` | beefmarchy | Refused, library not found |
+| Built without the wgpu headers | beefmarchy | Refused, no window |
+| Run inside the build sandbox | beefmarchy | Refused before starting |
+| Installed picker beside no `lib` folder | Strix | Refused, library not found |
+| Both installed pickers | Mac | Started. No window was tried |
+| A library path changed to a missing one | Mac | Refused |
+
+On Strix, `/proc/PID/maps` was read 28 times during the trial. Each time the picker had
+loaded the installed `lib/libwgpu_native.so`. Only a software Vulkan driver was
+supplied. A test in the suite covers the disposable folder with a stand-in program.
+
+**Mac launchers.** `workflow.main -- contained HOME PROGRAM` runs a program under
+`sandbox-exec`. It denies reading, changing or running anything in the real home
+folder, and running `open` and `osascript`. Before each use it runs three commands
+to show that the sandbox starts and that `open` and the home folder are denied.
+With the home folder rule removed, it refused and ran nothing.
+
+On the Mac both catalogue launchers opened a new store and found its item from piped
+commands. The first version dropped that input and could be reached by a link into the
+home folder. Both faults were fixed at 1da7f72 and tested again there.
+
+**Limits.** No Mac window, live desktop or real GPU was used. The rules against
+opening apps by other means were accepted by macOS but not triggered. A program can still open
+its own window. A disposable home named by another spelling of the real one is
+not refused, though the sandbox denies its files. `contained` stops a program after
+five seconds.

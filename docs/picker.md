@@ -326,6 +326,7 @@ On a Mac, check launchers with
 `blood run workflow.main -- contained "$TEST_HOME" "$PROGRAM"`. Copy the launcher and
 a new store into `TEST_HOME` first, outside your home folder. The program cannot
 read or change your home folder or run `open`, so it cannot start Terminal that way.
+You can pipe commands to it. It is stopped after five seconds.
 
 Run `blood run workflow.main -- hotplug "$PWD/build/fibril-picker"` to test ten
 pairs of new keyboards with and without the activation shortcut.
