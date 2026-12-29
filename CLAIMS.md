@@ -1990,3 +1990,13 @@ row. It fails with the old comparison.
 
 The full workflow and the private desktop, one pointer layout, terminal, model and
 online trials passed. Bandage reported nothing new.
+
+**Installed.** The picker from `875d239` replaced the test installs on all three
+machines on 2026-12-29. The suite and `install-check` passed on each. The CLI was
+again identical and was kept. Marrow has not run its paired check with this picker.
+
+| Machine | Picker |
+| --- | --- |
+| beefmarchy | `64ef98ef615f` |
+| Strix | `ad4da6b84f13` |
+| Mac | `8c6ec049eade`, `d38ded6b4a0c` |

@@ -303,7 +303,7 @@ and [cancellation tests](../desktop/polling_tests.blood).
 
 ## What has been tested
 
-These were installed for testing on 2026-12-29. The picker is from `1b91b8e`. The
+These were installed for testing on 2026-12-29. The picker is from `875d239`. The
 command `fibril` is from `fc1c9b0` and builds the same from both.
 
 | Machine | Installed | Checked | Not checked |
@@ -312,8 +312,8 @@ command `fibril` is from `fc1c9b0` and builds the same from both.
 | Strix, Linux | Two CLI copies and the picker | The same | The same, and opening it from Marrow |
 | Mac | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, refusal of bad arguments | Any window |
 
-Marrow reports that its paired check with `c86d73f` and this picker passed on
-beefmarchy. On Strix the first run failed for an unknown reason and a second run
+Marrow has not run its paired check with this picker yet. With the one before,
+`1b91b8e`, and Marrow `c86d73f` it reports a pass on beefmarchy. On Strix the first run failed for an unknown reason and a second run
 [passed](../CLAIMS.md#combined-search-across-a-tag-change--tested). On the Mac only the
 command was checked with Marrow. The picker window was not opened.
 There is no phone app to install. The Linux tests did not
