@@ -1,0 +1,85 @@
+namespace desktop
+
+@derive(Copy)
+priv enum Poll { Finish, Edit, Escape, Fail }
+
+// Run the picker's own job path against the lab probe, which checks the exact
+// request and its environment, and marks its start.
+priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Process, ui.WindowHost }
+    fails { std.sys.IoError, std.os.Errno, fibril.StoreFailure, std.Malformed, std.sys.Nonzero } {
+    let tmp = std.r#test.TempDir.new()?
+    defer std.r#test.TempDir.close_quiet(move tmp)
+    // The probe refuses any HOME outside a directory of this name.
+    let dir = tmp.join(".fibril-seat.test")?
+    std.sys.Fs.make_dir_all(dir)?
+    let build = std.sys.command("blood")
+    build.args = ["build", "probe.main", "-o", "$dir/worker"]
+    build.cwd = "lab"
+    let _ = std.sys.Process.run(build)?
+    let mode = match case { .Finish => "finish", .Edit => "revoke", .Escape => "cancel", .Fail => "fail" }
+    std.sys.write_text("$dir/mode", mode)?
+    std.sys.write_text("$dir/a.md", "move sink")?
+    assert picker_cli("--init", "", dir)? == ""
+    let _ = picker_cli("--store", "create 0 file local - a\ncreate-tag 1 0 home\nquit\n", dir)?
+    let browser = fibril.browser(dir, [dir.clone(), "0", "a.md"])
+    let p = Picker { active: true, worker: "$dir/worker", query: "#home sink" }
+    let sh = ui.Window.headless(.Dark)
+    defer sh.close()
+    let scene = ui.Scene.new<Message>(540.0, 520.0)
+    present_picker(p, mut sh, mut scene)
+    route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 13, 1)], mut browser)
+    assert p.running && p.serial == 1
+    let turns: u64 = 0
+    let acted: u64 = 0
+    let edited = false
+    let patch = std.sys.EnvPatch.new().set("HOME", dir)?
+    provide { std.sys.Env.Overlay(move patch) } {
+        run_model(mut p, mut browser) { mut p, mut browser =>
+            turns += 1
+            // Act once the child has the request and is still working.
+            if acted == 0 && (try std.sys.Fs.exists("$dir/$mode.started")) is .Ok(true) {
+                acted = turns
+                if case is .Edit { edited = (try std.sys.write_text("$dir/a.md", "sink move")) is .Ok(_) }
+                if case is .Escape {
+                    present_picker(p, mut sh, mut scene)
+                    route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 27)], mut browser)
+                }
+            }
+            true
+        }
+    }
+    assert !p.running && !p.closed && p.preview.is_none()
+    let page = p.results ?? fibril.Results { status: "none" }
+    let enter = key_event(ui.engine.EV_KEY, 13)
+    scene.invalidate()
+    present_picker(p, mut sh, mut scene)
+    match case {
+        .Finish => {
+            assert page.status == "Local MaxSim · check the source" && page.passages == 1
+            assert page.rows[0].ends_with("MaxSim 1.25")
+            route_batch(mut p, mut sh, mut scene, [enter], mut browser)
+            assert (p.preview ?? "").ends_with("move sink")
+        },
+        .Edit => {
+            // The same-size edit landed between polls of a live worker.
+            assert edited && turns > acted
+            assert page.status == "Source or catalogue changed · reopen to review" && page.passages == 0
+        },
+        .Escape => {
+            // Nothing polls again after the key that cancelled the job.
+            assert acted > 0 && turns == acted
+            assert p.results.is_none() && p.query == "#home sink"
+        },
+        .Fail => {
+            assert page.status == "Model worker failed · Enter for lexical" && page.passages == 0
+            route_batch(mut p, mut sh, mut scene, [enter], mut browser)
+            let found = p.results ?? fibril.Results { status: "none" }
+            assert found.passages == 1 && !found.status.contains("MaxSim")
+        },
+    }
+}
+
+test "model polling completes a real worker reply" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Finish)? } }
+test "model polling refuses an edit made while the worker runs" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Edit)? } }
+test "model polling stops at Escape" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Escape)? } }
+test "model polling failure returns to lexical search" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Fail)? } }

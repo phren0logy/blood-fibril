@@ -68,8 +68,9 @@ priv fn route_batch(mut p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Messag
 }
 
 // Keep the linear child inside one activation. Every return path reaps it.
-priv fn compute(mut p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Message>, mut events: Vec<ui.engine.HostEvent>, mut browser: Option<fibril.Browser>) -> Option<fibril.Results>
-    needs { ui.WindowHost, std.sys.Fs, std.sys.Process, std.sys.Env } fails { std.sys.IoError } {
+// `turn` handles one frame of input and reports whether the window is open.
+priv fn compute(mut p: Picker, mut browser: Option<fibril.Browser>, turn: |mut Picker, mut Option<fibril.Browser>| -> bool from { turn }) -> Option<fibril.Results>
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env } fails { std.sys.IoError } {
     let .Some(b) = std.mem.take(mut browser) else { return .None }
     let request = try fibril.prepare(mut b, p.query)
     browser = .Some(move b)
@@ -84,9 +85,8 @@ priv fn compute(mut p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Message>, 
     child.write_all(std.bytes.of_str(job.input))?
     child.close_stdin()
     let serial = p.serial
-    while sh.is_open() && !p.closed && p.running && p.serial == serial {
-        frame(mut p, mut sh, mut scene, mut events, mut browser)
-        if !p.running || p.closed || !sh.is_open() || p.serial != serial { return .None }
+    while !p.closed && p.running && p.serial == serial {
+        if !turn(mut p, mut browser) || !p.running || p.closed || p.serial != serial { return .None }
         let .Some(exit) = poll_worker(mut child)? else { continue }
         if exit != .Code(0) { return .None }
         let output = std.bytes.Bytes.new()
@@ -100,6 +100,18 @@ priv fn compute(mut p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Message>, 
         return match move result { .Ok(page) => .Some(move page), .Err(e) => model_failure(e) }
     }
     .None
+}
+
+// Run the requested job to its visible result. The window loop and the
+// regression test share this path.
+priv fn run_model(mut p: Picker, mut browser: Option<fibril.Browser>, turn: |mut Picker, mut Option<fibril.Browser>| -> bool from { turn })
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+    let serial = p.serial
+    let reply = compute(mut p, mut browser, turn) catch {
+        std.sys.IoError { kind: .TimedOut, .. } => .Some(fibril.Results { status: "Model timed out · Enter for lexical" }),
+        std.sys.IoError { .. } => .None,
+    }
+    complete_model(mut p, serial, reply)
 }
 
 priv fn complete_model(mut p: Picker, serial: u64, move reply: Option<fibril.Results>) {

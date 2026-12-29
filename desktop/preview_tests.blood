@@ -53,11 +53,11 @@ test "startup case collision opens without note access and later valid grants re
     }
 }
 
-priv fn picker_cli(mode: str, input: str) -> str needs { std.sys.Fs }
+priv fn picker_cli(mode: str, input: str, dir: str = "/db") -> str needs { std.sys.Fs }
     fails { std.sys.IoError, std.os.Errno, fibril.StoreFailure, std.Malformed } {
     provide { std.sys.Env.Test, std.sys.Random.Fixed, std.sys.Stdio.Capture } {
         std.sys.Env.Test.push_arg(mode)
-        std.sys.Env.Test.push_arg("/db")
+        std.sys.Env.Test.push_arg(dir)
         std.sys.Stdio.Capture.feed_text(input)
         if fibril.run_cli()? != 0 { return "failed" }
         std.sys.Stdio.Capture.stdout_text()?

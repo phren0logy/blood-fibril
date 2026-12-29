@@ -166,12 +166,10 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Stdio, std.sys.Env, std.sys
         while sh.is_open() && !p.closed {
             frame(mut p, mut sh, mut scene, mut events, mut browser)
             if p.running && !p.closed && sh.is_open() {
-                let serial = p.serial
-                let reply = compute(mut p, mut sh, mut scene, mut events, mut browser) catch {
-                    std.sys.IoError { kind: .TimedOut, .. } => .Some(fibril.Results { status: "Model timed out · Enter for lexical" }),
-                    std.sys.IoError { .. } => .None,
+                run_model(mut p, mut browser) { mut p, mut browser =>
+                    frame(mut p, mut sh, mut scene, mut events, mut browser)
+                    sh.is_open()
                 }
-                complete_model(mut p, serial, reply)
                 scene.invalidate()
             }
         }

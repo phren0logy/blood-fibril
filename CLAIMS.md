@@ -930,8 +930,32 @@ Limits
 - Asset files were not hashed for this run.
 - This is one sample on a shared host. It supports no latency guarantee,
   speed comparison or claim about search quality.
-- The test is not checked in, so `workflow.main -- verify` does not repeat
-  any of this. A checked-in offscreen loop test remains a gap.
+- The trial's test is not checked in, so `workflow.main -- verify` does not
+  repeat it. The next section covers the polling path without a model.
+
+## Picker polling with the lab probe — observed
+
+`blood test -k 'model polling'` builds [the lab probe](lab/probe/main.blood)
+and runs it as a real child through `run_model`, the private function that
+`main` also calls. Each turn uses a headless scene instead of a window. The
+full workflow includes these four cases on Blood 0.0.26, Linux x86-64.
+
+- A complete reply shows its score and opens the excerpt, after the probe
+  fills its stderr pipe.
+- A same-size edit after the child starts is refused, with later polls seen.
+- Escape after the child starts ends polling at once and shows no result.
+- Exit 4 reports a failed worker. Enter then finds the note lexically.
+
+The probe rejects any other request, argument or environment. In separate
+copies, ignoring cancellation failed the Escape case, skipping the finish
+revision check failed the edit case, and polling only once failed both.
+
+The edit and Escape cases need the test process to run within 900 ms of the
+probe starting. The tests need `blood` on PATH. They do not cover `main`'s
+window loop, `frame`, closing the window during a job, the 180-second limit
+in this path or a real model. Seven disposable offscreen window cases also
+passed after `run_model` was extracted. They are not checked in because they
+need wgpu headers and a software renderer.
 
 ## Lookalike attachment names — sampled headless
 
