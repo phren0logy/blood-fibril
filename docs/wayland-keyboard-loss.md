@@ -1,8 +1,18 @@
 # Wayland keyboard removal can leave focus set
 
-Local report for Blood UI v0.0.26, commit `5e39bf1df33b6f948a10ad29dc8060682bf0233d`.
-This is a source review and a simulated event gap. The private Sway trial
-reported by Marrow delivered keyboard leave and cancelled safely.
+[Blood #11641](https://github.com/anomalyco/blood/issues/11641) reproduced
+the loss of both blur and re-entry focus on Linux with Blood 0.0.26 and
+[UI `5e39bf1`](https://github.com/anomalyco/blood/blob/5e39bf1df33b6f948a10ad29dc8060682bf0233d/pkg/ui/linux/wayland_linux.c#L917-L945).
+A synthetic Wayland server drove the unmodified Blood client. Removing a
+focused keyboard without sending leave, then restoring it on the same
+surface, produced only the initial focus. With leave first, the client
+reported focus, blur, focus. All four controls passed.
+
+The fixture sent no typed input or keymap and required no attached buffer.
+It establishes a gap in host callbacks. It cannot show that a character
+was dropped or how often a compositor uses this sequence. A separate
+private Sway trial delivered leave and cancelled safely. This issue applies
+to the Linux Wayland host. It provides no evidence about macOS.
 
 ## Host sequence to check
 
@@ -23,10 +33,19 @@ followed by capability loss should not duplicate blur.
 
 ## Caller impact
 
-Run `blood test -k 'no keyboard leave signal'` in Fibril. The headless test
+Run `blood test -k 'no keyboard leave signal'` in Fibril. The [headless test](../desktop/focus_tests.blood)
 delivers only the suffix `afé/Δ` of `café/Δ`, Down and Ctrl+Enter after
 activation. Without a gap signal this selects the shorter ID just as an
 intentional query would. The test stops before attachment and verifies
 unchanged catalogue bytes. It cannot simulate the compositor or establish
 whether a real host drops a character. On observed blur the picker suspends
 attachment until Ctrl+K and a fresh selection.
+
+## Before general release
+
+Keep the [desktop pair](picker.md) in testing. After a host fix, verify
+both removal orders, including no duplicate blur after leave, no blur
+while unfocused and one focus on re-entry. Check the real picker with
+Marrow. After loss, the draft must stay untagged until the user resumes
+and selects again. With uninterrupted focus, verify the complete name
+and exact tag ID. Review the results with both maintainers.

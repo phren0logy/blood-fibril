@@ -6,7 +6,7 @@ The in-memory catalogue and offline Circulation prototype are complete.
 Run `blood run cli.main` and enter `demo` for the first scenario below
 or `exchange` for a two-device round trip. Both use isolated fixtures.
 `history` shows operations from the open catalogue. Default sessions are
-ephemeral. Use [local storage](README.md#reopen-a-local-catalogue) to reopen one.
+ephemeral. Use [local storage](docs/cli.md#reopen-a-local-catalogue) to reopen one.
 
 - [Catalogue](fibril/catalogue.blood) owns identities, aliases, assignments
   and path matching. [CLI](fibril/main.blood) owns previews, confirmation,
@@ -67,9 +67,10 @@ commits its focus before routing the next event in the same poll. A failed
 focus check cancels attachment. On window or query field focus loss the
 chooser suspends the query and clears selection and navigation history. Reuse Ctrl+K to resume
 and select again. Valid text alone cannot reveal dropped input. This
-rule leaves read-only browsing active. Only Ctrl+Enter applies the canonical
-tag selected when the key arrives. Queued navigation and confirmation can
-precede the next paint. Plain Enter can never commit a tag. This separates
+rule leaves read-only browsing active. Only Ctrl+Enter (Command+Return on
+macOS) applies the canonical tag selected when the key arrives. Queued
+navigation and confirmation can precede the next paint.
+Plain Enter can never commit a tag. This separates
 the writing gesture from ordinary Return without a modal. Edits preserve the highlighted
 identity within one focused session when possible and always require a fresh selection. The chooser
 observes preedit before routing events to Blood UI so the field retains
@@ -82,8 +83,9 @@ Read-only search keeps revocation available during composition. Revalidate
 an open excerpt on window polls against the complete source and catalogue.
 The [Wayland keyboard loss report](docs/wayland-keyboard-loss.md) describes
 the limits of relying on focus events.
-Keep desktop rollout on hold while the separate Strix keyboard replacement
-failure is investigated. No global shortcuts or external data are required.
+The [desktop installations](docs/picker.md) are for testing only. Keep general
+release on hold pending a Blood UI fix, retests of both removal orders and an
+explanation of the earlier [Strix retry failure](CLAIMS.md#desktop-and-retrieval-evidence).
 
 **Review follow-up.** The CLI uses distinct unrestricted and tagged scopes.
 Both cancellation words discard pending work. A failed search invalidates

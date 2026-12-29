@@ -51,10 +51,10 @@ run the following with Blood 0.0.26.
 blood test -k Weftbook
 blood test -k 'desktop lookup separates'
 blood test -k 'editor rejects malformed'
-blood build cli.main -o blood-fibril
+blood build cli.main --opt 1 -o blood-fibril
 ```
 
-Follow the [disposable trial](../README.md#disposable-weftbook-editor-trial)
+Follow the [disposable trial](#disposable-weftbook-editor-trial)
 for exact input bytes. A failed check, unexpected result or missing grant
 means stop and inspect the selected copy. Never widen access automatically.
 
@@ -83,8 +83,9 @@ Selecting a collection reads no notes. Each `allow` grants one file.
 | Other unknown command, including `colection /x` | None. Directory, grants and previews stay active |
 
 Never use an unknown command to end access. Use `revoke` and check for
-`collection revoked`. After any revocation, the user selects the directory
-and allows each file again. A caller must not replay earlier grants.
+`collection revoked`. After a full revocation, the user selects the directory
+and allows each file again. After `revoke ID`, only the removed file needs
+a new grant. A caller must not replay earlier grants.
 
 Revocation covers notes only. A catalogue edit pending from `preview`
 survives it and can still be confirmed. Use `cancel` to discard that edit.
@@ -167,6 +168,53 @@ gaps, remaining work and return destination. Share excerpts only with the
 user's permission through an authorized route. Distinguish prepared, saved
 locally, delivered and accepted. Check receipts before retrying. If delivery
 is uncertain, report that and stop before risking a duplicate.
+
+## Disposable Weftbook editor trial
+
+A file stays in Review when any directory in its path is named `Proposals`,
+including the selected collection root or an ancestor. Matching ignores
+ASCII case. Even `status: approved` cannot override that rule. Lists and
+quoted front matter values also keep a note in Review. The reader accepts
+[plain flat properties](../DESIGN.md#disposable-weftbook-reader).
+Start front matter on the first line. Fenced code and literal copies of
+the reader’s link or heading annotations also keep the whole file in Review.
+
+Use a fresh, trusted copy of [the invented inputs](../integration/weftbook).
+Start with Decision.md, Pond.md and sources/pond-received.json only.
+Reserve Proposal.md for Marrow. Keep the original copy and all actual user
+profiles out of the trial. Set `vault` to the disposable vault’s absolute
+directory without symlinks. From the workspace root with Blood 0.0.26 run
+
+```sh
+blood build cli.main --opt 1 -o blood-fibril
+blood run workflow.main -- weftbook "$vault" before
+blood run workflow.main -- weftbook "$vault" watch
+```
+
+Wait for Ready and check the original bytes before saving. Change only
+“The morning survey is pending.” to “The morning survey is
+scheduled for Friday.” in Decision.md. Save and press Enter in the waiting
+terminal. The open CLI must refuse its old preview and a fresh CLI must
+show the Friday revision. Run the independent after check before creating
+a proposal.
+
+```sh
+blood run workflow.main -- weftbook "$vault" after
+```
+
+Only with explicit permission, save the separate [draft](../integration/weftbook/Proposal.md)
+through Marrow in the disposable vault root. Keep it in Review. Preserve
+the final newline. Run the following check from the workspace root, then
+move the vault, update `vault` to its new absolute path and repeat.
+
+```sh
+blood run workflow.main -- weftbook "$vault" proposal
+```
+
+The checks require exact bytes before and after each read, including the
+relative JSON source. Only the trial reads that explicit JSON file. The
+picker leaves JSON references unopened. A missing or partial proposal fails
+the proposal phase. Recheck editor settings before accepting any difference.
 
 ## Keeping this guide current
 

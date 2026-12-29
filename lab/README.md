@@ -11,8 +11,11 @@ blood build worker.main --opt 1 --symbols --offline -o "$PWD/local-search"
 ```
 
 The tests use synthetic rows and require no model files. Follow the
-[picker instructions](../README.md#optional-local-search-in-the-read-only-picker)
-for explicit grants and the local asset location below. The [standalone
+[picker instructions](../docs/picker.md#optional-local-search)
+for explicit grants. The [worker](worker/main.blood) reads `tokenizer.json`,
+`1_Dense/model.safetensors` and `model.safetensors` from
+`~/.cache/blood-affinity/7bba8e7cf2075dec747fa8557f41eb90e70361ed`.
+There is no automatic download. The [standalone
 measurement](../CLAIMS.md#distinct-document-worker-on-9440e29-plus-the-lab-pin)
 covers one request. Keep the deadline and lexical fallback.
 
@@ -22,7 +25,8 @@ The frozen disposable test uses the invented notes, prompts and borrowed embeddi
 views from [Avidity's joint trial](https://github.com/phren0logy/blood-avidity/tree/ba49a0683927d5c9e6aa9f878628477019a38299/lab/interop).
 It exercises a separate, explicitly requested search over a bounded pool.
 A lexical miss never starts inference. The normal workspace has no model
-dependency and neither executable starts this worker.
+dependency. The current picker can launch the separately built worker above
+only on explicit request. The historical trial below uses a different worker.
 
 ### Reproduce the historical trial with Blood 0.0.26
 

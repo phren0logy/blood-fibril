@@ -1,0 +1,164 @@
+# Catalogue and search
+
+[Build the CLI](../README.md#quick-start) from the workspace root, then run
+`./blood-fibril` for an empty in-memory session. Use invented data only.
+Type `demo` to find a file, URL and saved draft under `home` in an isolated
+catalogue. The item tagged `homework` stays out.
+
+## Edit tags
+
+Start with an empty session and enter one command per line.
+
+```text
+create 0 file local - contractor-42
+create 1 url web - https://supplier.invalid
+create 2 draft editor alice draft-7
+create-tag 3 0 home/kitchen
+assign 4 1 home/kitchen
+assign 5 2 home/kitchen
+alias 6 home/kitchen kitchen
+find home
+preview remove 7 0 kitchen
+cancel
+get 0
+quit
+```
+
+- Use the displayed revision after each edit verb. Only changes advance it.
+  Direct edits apply immediately. Prefix an edit with `preview` to stage it,
+  then `confirm` or `cancel`. If another edit changes the revision, inspect
+  the catalogue and submit a new edit. Confirmation never retries automatically.
+- `create REV KIND NAMESPACE ACCOUNT KEY` accepts `file`, `url`, `draft` or
+  `app`. Use `-` for no account and a stable owner key for files. The same
+  tuple returns the same session ID. Enter the number without the displayed
+  `#`. Arguments are space-separated single tokens.
+- `create-tag REV ID TAG` creates and attaches a new tag. `assign REV ID TAG`
+  requires an existing tag or alias. `remove REV ID TAG` removes one
+  assignment. `alias REV TAG ALIAS` adds a spelling for an existing tag.
+  `find PATH` resolves exact aliases and matches case-sensitive canonical
+  paths at slash boundaries. Use `get ID` to inspect the local binding.
+- `help` lists commands. EOF or `quit` discards the default memory-only session.
+  The exit status is 5 if any command was refused, even if later ones worked.
+  See [refusals and exit status](weftbook.md#refusals-and-exit-status).
+- `rename REV TAG NAME` preserves the ID and old spelling. `merge REV TAG SURVIVOR`
+  keeps the survivor's ID and combines assignments. Both accept aliases.
+  Child paths stay unchanged. Preview a merge with `preview merge REV TAG SURVIVOR`
+  before confirming. Both tags must exist. A parent path used in a search
+  may have no tag of its own.
+
+## Reopen a local catalogue
+
+Choose an existing private directory for disposable data. Use an absolute
+path with no symbolic links. After building, initialize once and open it
+with the second command each time.
+
+```sh
+./blood-fibril --init /absolute/path/to/disposable-directory
+./blood-fibril --store /absolute/path/to/disposable-directory
+```
+
+Each changed edit replaces `catalogue.fibril` before reporting success.
+Local handles, bindings, tags and the writer ID survive a restart. Pending
+edits, source grants, excerpts and previews do not. Select notes again
+after reopening. The file contains **plaintext** reference metadata.
+Keep the directory private. Never copy a writer's file to another device
+or remove the lock sentinel while the store is in use.
+
+Idle sessions leave the writer lock free. Each write reloads under the lock
+and checks its revision. On contention retry after reviewing current state.
+Initialization refuses an existing file,
+and opening refuses a missing or invalid file (code 4). On an uncertain
+save, reopen and check the revision before retrying. The current format is
+experimental, limited to 16 MiB and has no migration or backup recovery.
+The rename and merge checkpoint uses `fibril-2`. Initialize a fresh,
+disposable directory for it. Older images are refused and left intact.
+
+## Try scoped passage search
+
+Type `kitchen` for the complete four-step trial in a disposable memory
+filesystem. The contractor note first matches without a tag. The kitchen
+filter excludes it until assignment. Revoking access discards a delayed
+reply and closes the preview. All four references remain tagged.
+
+The [ranker](../fibril/ranker.blood) calls the pinned [Avidity lexical library](https://github.com/phren0logy/blood-avidity/tree/bd86cf8c4894df9bdda2b35075192be83ad6556f/avidity)
+in process. It scores distinct whole query terms with ASCII case folding.
+Only authorized passages within the chosen tag scope reach Avidity.
+Lexical matches can appear even when no source answers the question.
+Shared leaders and ties across the display limit are flagged. Type `more`
+to show up to ten new passages after rechecking grants, revision and the
+previous ranking. Earlier passage numbers remain available through `show`.
+
+### Try supplied-vector reranking
+
+Type `rerank-demo` for an isolated example using invented cabinet quotes
+and fixed token vectors. Avidity retrieves four lexical candidates from the
+authorized scope and reranks all four before showing two pages of two.
+The signed MaxSim score sums the best document-token match for each query
+token. Higher scores come first, then ascending passage ID on ties. Zero
+and negative scores remain eligible. Scores describe these supplied
+vectors only. The demo never loads a model or reads your notes. Ordinary
+searches remain lexical.
+
+### Search one note
+
+For a manual trial, use an invented UTF-8 file `quote.md` in a disposable
+directory. Give it a heading `# Kitchen` and the next line
+`The contractor pays to move the sink.` Substitute the absolute directory
+below and begin with an empty session.
+
+```text
+create 0 file local - note
+collection /absolute/path/to/notes
+allow 0 quote.md
+search-all move the sink
+create-tag 1 0 home/kitchen
+search home move the sink
+show 1
+start home move the sink
+revoke
+finish GENERATION
+find home
+quit
+```
+
+Replace `GENERATION` with the number printed by `start`. This simulates delayed
+delivery. Expect `discarded`, then `#0 file [home/kitchen]` at revision 2.
+The refusal makes the session exit 5 on `quit` even though `find` worked.
+The [grant checks](../fibril/picker.blood) run on each search or preview.
+
+`search TAG QUERY` and `start TAG QUERY` always take a literal
+tag, including `-`. Only `search-all QUERY` and `start-all QUERY` search
+all allowed notes. `cancel` and `abort` discard pending edits, searches
+and passage previews and report which were present. Rows show at most
+160 bytes of each passage. Use `show NUMBER` to inspect full local evidence.
+
+Selecting a directory never scans it. Each `allow` binds one file reference
+and authorizes reading the named note. Use `revoke ID` to drop one grant
+or `revoke` to clear the collection. Neither cancels a staged catalogue edit.
+Use `cancel` to discard that edit.
+Both forms of revocation discard pending search results and previews.
+Changing a note clears pending evidence and removes that grant on the next
+check. Allow it again explicitly. Losing the collection revokes all grants.
+Use only trusted disposable directories. See [collection changes](weftbook.md#changing-or-losing-the-collection)
+and [source limits](../DESIGN.md#source-and-handoff-rules).
+
+## Try offline replication
+
+Type `history` to inspect the current session's operations. Type `exchange`
+to run two separate invented catalogues through the pinned
+[Circulation](https://github.com/phren0logy/blood-circulation) library.
+The first device sends a file reference and one tag. The second receives
+an unbound reference, retries the batch and sends a new assignment back.
+
+```text
+received 2, retry 0
+left: #0 file [home/kitchen, private, quotes]
+right: #1 file (unbound) [home/kitchen, quotes]
+```
+
+Lists leave out the first device’s local binding (`laptop - local-key`). In an
+open session, `get ID` shows a local binding. The receiver never gets the
+sender’s. The [regression](../fibril/exchange_tests.blood) checks this exact output.
+
+The demo never shares or persists your session. There is no networking.
+See the [replay rules and assumptions](../DESIGN.md#circulation-prototype).

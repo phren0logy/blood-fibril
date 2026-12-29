@@ -7,7 +7,7 @@ Save the draft in the editor first. Keep the returned immutable draft ID and
 the stable ID of its owning profile. **Retry only tagging.** Fibril cannot
 save a draft or retrieve its content.
 
-Run `blood-fibril --api DIR` against an [initialized private store](../README.md#reopen-a-local-catalogue).
+Run `./blood-fibril --api DIR` against an [initialized private store](cli.md#reopen-a-local-catalogue).
 Write one UTF-8 JSON object (at most 16 KiB) to stdin and close it. Read one
 JSON object followed by a newline on stdout. Exit 0 means `ok`, exit 1 means
 a reported failure. Treat missing, truncated or unrecognized replies as an
@@ -108,22 +108,19 @@ The separate picker prints `ok` on success (exit 0) or a transaction code
 on failure (exit 1). Dismissal prints `cancelled` (exit 2). Invalid arguments
 also exit 2 without that reply. An unavailable draft or window exits 3.
 Treat missing replies after launch as uncertain.
-Marrow shows “Saved locally” before launch and keeps the invoking control,
-profile and saved ID. The chooser waits for Ctrl+K in its own window
-before focusing the query. Never synthesize activation in the launcher.
-On macOS use Command for the Ctrl shortcuts here. When the window or
-query field loses focus, the chooser keeps the query
-and disarms attachment. Ctrl+K resumes. Require fresh navigation before
-Ctrl+Enter can attach, even when the query already identifies one tag.
-Down selects the suggested canonical tag. Further arrows move the selection.
-Any edit clears confirmation, including an exact alias. Ctrl+Enter is the
-only attachment shortcut. It applies the selected canonical tag. Queued
-keys can confirm before the next repaint. Plain Enter never writes. IME preedit clears selection. Both commit and
-cancellation require selecting again. Space types normally in the field. Escape closes
-the innermost action without writing a tag. A changed target or
-revision requires fresh review.
 
-On return, restore the invoking control only if the user has not switched
-elsewhere. Show “Saved locally · Tagging cancelled” or “Saved locally ·
-Tagging failed” as appropriate. Offer a tagging retry after failure and
-reconcile uncertain results first. Never target whichever draft now has focus.
+The [Marrow caller](https://github.com/phren0logy/blood-marrow/blob/a507205327d8747996253240dfdda8d3e6ac47c0/desktop/tagging.blood)
+keeps the saved profile and draft ID. The picker receives the store and
+registered reference. Never synthesize activation in the launcher. In the
+[chooser](picker.md#attach-a-tag-to-a-saved-draft), use Ctrl+K on Linux or
+Command+K on macOS, select with Down and review the canonical name before
+Ctrl+Enter or Command+Return. Plain Enter never writes. After focus loss,
+resume and select again. A changed revision requires fresh review.
+
+Marrow reports “Saved to Inbox. Tagging cancelled.” or “Saved to Inbox.
+Tagging failed.” Press R in the saved view to retry tagging or Escape to
+close it. For an uncertain picker reply, Marrow checks current tags first.
+If unavailable, R retries that check. Review the result before reopening the
+picker. A failed snapshot after an acknowledged attachment leaves it
+acknowledged. Never resubmit the draft or switch targets during recovery.
+Restore focus only if the user has stayed in the invoking application.

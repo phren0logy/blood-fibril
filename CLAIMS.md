@@ -117,7 +117,7 @@ by Oath. Rerun when the verifier supports the project pin.
 The [private seat drill](workflow/seat.blood) exercised three cold picker
 windows on Linux with Blood 0.0.26, headless Sway, pixman, Mesa lavapipe,
 wgpu-native 29.0.1.1, Foot and a persistent wtype keyboard. See the
-[commands](README.md#keyboard-tag-picker-on-linux). A missing swaybg
+[commands](docs/picker.md#linux-process-checks). A missing swaybg
 produced a wallpaper warning. No click was used. Ctrl+K, kitchen and Down twice
 then Escape left revision 5 unchanged. One unrelated rename during a focus
 switch caused one stale rejection in one attempt at revision 6. Foot
@@ -397,7 +397,7 @@ move and rejection of a modified JSON source. The two Evidence passages
 start at 303 and 348 before the edit and 303 and 361 after it. Rationale
 stays at 171. A disposable terminal trial also exercised the watch prompt.
 This is simulated evidence. Record actual editor version, settings and
-results separately following the [trial steps](README.md#disposable-weftbook-editor-trial).
+results separately following the [trial steps](docs/weftbook.md#disposable-weftbook-editor-trial).
 
 ## Attachment after focus loss on a516c59 plus this change
 
