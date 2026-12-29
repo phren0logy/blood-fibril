@@ -51,6 +51,14 @@ struct State {
 // Where to return after opening a tag from the list or following a link.
 struct Step { query: str, row: str, item: Option<u64> }
 
+priv fn begins(tag: fibril.Choice, text: str) -> bool {
+    tag.name.starts_with(text) || tag.aliases.any { alias => alias.starts_with(text) }
+}
+
+priv fn holds(tag: fibril.Choice, part: str) -> bool {
+    std.text.lower(tag.name).contains(part) || tag.aliases.any { alias => std.text.lower(alias).contains(part) }
+}
+
 fn filter_rows(mut p: State) {
     let .Some(source) = p.source else { return }
     // Choice indices identify immutable tag IDs for this window's lifetime.
@@ -59,18 +67,14 @@ fn filter_rows(mut p: State) {
     p.cursor = 0
     p.navigated = false
     let exact: Option<u64> = .None
-    let any = std.text.lower(p.query)
-    let prefix = source.choices.any { tag => tag.name.starts_with(p.query) || tag.aliases.any { alias => alias.starts_with(p.query) } }
+    // With no name that starts this way, offer names that contain it.
+    let prefix = source.choices.any { tag => begins(tag, p.query) }
+    let part = std.text.lower(p.query)
     for i in 0..source.choices.len() {
         let tag = source.choices[i]
-        // With no name that starts this way, offer names that contain it.
-        let found = if prefix { tag.name.starts_with(p.query) } else { std.text.lower(tag.name).contains(any) }
         if tag.name == p.query { exact = .Some(p.matches.len()) }
-        for alias in tag.aliases {
-            if alias == p.query { exact = .Some(p.matches.len()) }
-            if (if prefix { alias.starts_with(p.query) } else { std.text.lower(alias).contains(any) }) { found = true }
-        }
-        if found {
+        for alias in tag.aliases { if alias == p.query { exact = .Some(p.matches.len()) } }
+        if (if prefix { begins(tag, p.query) } else { holds(tag, part) }) {
             if i == selected && !p.query.is_empty() {
                 p.cursor = p.matches.len()
                 p.navigated = true

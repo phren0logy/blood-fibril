@@ -98,7 +98,8 @@ priv fn multilingual(t: Tmux, binary: str) -> bool needs { std.sys.Process, std.
     if !shows(t, "Tags or notes changed")? { return false }
     if tmux(t, ["capture-pane", "-p", "-t", "trial"])?.contains("«CAFÉ»") { return false }
     keys(t, ["Escape"])?
-    if !shows(t, "Enter Search")? { return false }
+    // The message above also offers Enter. Only the start screen offers Close.
+    if !shows(t, "Esc Close")? { return false }
     keys(t, ["Escape"])?
     if !shows(t, "exit=0")? { return false }
     let _ = tmux(t, ["kill-session", "-t", "trial"])?
