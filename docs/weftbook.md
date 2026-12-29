@@ -230,9 +230,9 @@ an interface that handles notes.
 2. If it changed, read the five sources against Fibril's callers. Update the
    rules, all five links, the full revision and the date together. Update
    affected Blood tests in the same change.
-3. Compare with the shared rules in `docs/weftbook.md` of the
-   `blood-language-experiments` working tree on `experiment/next`. This guide
-   adapts those rules to Fibril and is not a verbatim copy.
+3. Compare with `docs/weftbook.md` on `main` in Marrow, Avidity, Affinity and
+   Circulation. Agree on changes to shared rules with their maintainers. Each
+   guide adapts the rules to its project and is not a verbatim copy.
 4. Recheck the tables here against the built CLI after a command, exit status
    or compiler change.
 5. Run `blood run workflow.main -- verify` from the workspace root. Record

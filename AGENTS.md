@@ -78,9 +78,10 @@ delete superseded APIs and adapters in the same change.
 
 ## Everyday verification
 
-Before handoff or release, refresh [the shared overview](docs/blood-ecosystem.md)
-verbatim from the same path in the `blood-language-experiments` working tree
-on `experiment/next`. Verify the copies match byte for byte.
+Before handoff or release, compare [the shared overview](docs/blood-ecosystem.md)
+with the same path on `main` in Marrow, Avidity, Affinity and Circulation.
+All five copies must match byte for byte. If one differs, agree on the text
+with the other maintainers and update every copy verbatim.
 
 Run focused native tests while iterating. Run `blood check` and `blood test`
 after edits. Both auto-sync disk. Test observable behavior against independent
