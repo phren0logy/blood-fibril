@@ -156,6 +156,11 @@ but always requires a fresh selection, even for an exact name or alias.
 When the keyboard reports text composition, finish or cancel it before
 selecting again. Ctrl+Enter during composition cannot attach the previous tag.
 
+Rows, alias hints and the attachment confirmation show invisible characters
+such as zero-width space and narrow no-break space as `\u{200b}` and
+`\u{202f}`. A literal backslash appears as `\\`. Type the original prefix
+to search. These display escapes do not change names or tag IDs.
+
 Use arrows to select, Page Up and Page Down to move six rows, or Ctrl
 with Page Up or Page Down to jump to the first or last match. Check the
 canonical name beside Ctrl+Enter, then press Ctrl+Enter to attach it.

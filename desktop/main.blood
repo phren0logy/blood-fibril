@@ -92,7 +92,7 @@ priv fn draw(p: Picker, mut v: ui.View<Message>) {
             else if source.choices.is_empty() { "No unassigned tags available" }
             else if count == 0 { "No matching tags · shorten the query" }
             else if p.selection == .Suggested { "${p.cursor + 1} of $count · check name, then ↓ to select" }
-            else { "$modifier+Enter  Attach ${source.choices[p.matches[p.cursor]].name}" }
+            else { "$modifier+Enter  Attach ${tag_label(source.choices[p.matches[p.cursor]].name)}" }
         v.text("count", status, ui.StyleId.none())
         for j in start..start+PAGE {
             if j >= count { break }
@@ -100,11 +100,11 @@ priv fn draw(p: Picker, mut v: ui.View<Message>) {
             let hint = ""
             if !tag.name.starts_with(p.query) {
                 for alias in tag.aliases {
-                    if alias.starts_with(p.query) { hint = "  ·  alias $alias"; break }
+                    if alias.starts_with(p.query) { hint = "  ·  alias ${tag_label(alias)}"; break }
                 }
             }
             let marker = if j != p.cursor { "    " } else if p.selection == .Selected { "▶  " } else { "▷  " }
-            v.text("row$j", "$marker${tag.name}$hint", ui.StyleId.none())
+            v.text("row$j", "$marker${tag_label(tag.name)}$hint", ui.StyleId.none())
         }
         if p.selection == .Composing { return }
         let help = if p.selection == .Selected { "↑ ↓  Move     PgUp/PgDn  Jump     Esc  Cancel" } else { "↓  Select     PgUp/PgDn  Jump     Esc  Cancel" }

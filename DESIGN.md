@@ -100,6 +100,13 @@ preserve selection by ID on refresh. Use safe local disambiguators and never
 ingest titles automatically. Keep labels out of the API and replay. Recheck
 source access before display and preview, outside the typing path.
 
+The attachment picker formats names and aliases only when drawing them.
+[One formatter](desktop/names.blood) escapes terminal hazards, non-ASCII
+whitespace, selected invisible characters and literal backslashes. It keeps
+joiners between non-ASCII neighbors other than joiners so joined emoji and
+script forms remain readable. Prefix matching uses original text and
+attachment uses the selected catalogue ID.
+
 ## Tag identity review
 
 [Tag transitions](fibril/tags.blood) apply to both local commands and

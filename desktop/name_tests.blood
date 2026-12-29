@@ -1,0 +1,56 @@
+namespace desktop
+
+test "lookalike picker rows confirm and attach each original tag ID" {
+    let names = [r#"p\u{200b}q"#, "pq", "p\u{200b}q", "p\u{202f}q"]
+    let labels = [r#"p\\u{200b}q"#, "pq", r#"p\u{200b}q"#, r#"p\u{202f}q"#]
+    let modifier = if std.os.macos() { "Cmd" } else { "Ctrl" }
+    for target in 0..4 {
+        provide { std.sys.MemFs, ui.WindowHost } {
+            std.sys.Fs.make_dir_all("/db")?
+            assert picker_cli("--init", "")? == ""
+            let reply = picker_cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
+            let id = std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?
+            let get = r#"{"version":1,"op":"get","id":"ID"}"#.replace("ID", id)
+            let setup = "create 1 file local - seed\ncreate-tag 2 1 ${names[0]}\ncreate-tag 3 1 ${names[1]}\ncreate-tag 4 1 ${names[2]}\ncreate-tag 5 1 ${names[3]}\nalias 6 pq a${names[2]}\nquit\n"
+            assert picker_cli("--store", setup)?.ends_with("rev 7\n")
+            let before = picker_cli("--api", get)?
+            let p = Picker { source: fibril.selection("/db", id) }
+            filter_rows(mut p)
+            let sh = ui.Window.headless(.Dark)
+            defer sh.close()
+            let scene = ui.Scene.new<Message>(540.0, 380.0)
+            let browser: Option<fibril.Browser> = .None
+            present_picker(p, mut sh, mut scene)
+            let k = key_event(ui.engine.EV_KEY, 107, 1)
+            let down = key_event(ui.engine.EV_KEY, 63233)
+            route_batch(mut p, mut sh, mut scene, [k], mut browser)
+            let _ = update(mut p, .Changed("a"), ui.Cmds.new())
+            assert displays(p, r#"▷  pq  ·  alias ap\u{200b}q"#)
+            let _ = update(mut p, .Changed(""), ui.Cmds.new())
+            for row in 0..target+1 {
+                route_batch(mut p, mut sh, mut scene, [down], mut browser)
+                assert displays(p, "▶  ${labels[row]}")
+                assert displays(p, "$modifier+Enter  Attach ${labels[row]}")
+            }
+            assert picker_cli("--api", get)? == before
+            route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 13, 1)], mut browser)
+            let .Some(i) = p.chosen else { assert false; return }
+            let .Some(src) = p.source else { assert false; return }
+            assert fibril.attach(src, i) == "ok"
+            let read = picker_cli("--api", get)?
+            let tag = std.json.Cursor.new(read).field("objects")?.index(0)?.field("tags")?.index(0)?
+            assert tag.field("name")?.as_str()? == names[target]
+            assert tag.field("id")?.as_str()? == id.replace(":1", ":${target + 3}")
+        }
+    }
+}
+
+test "lookalike escapes preserve multilingual words and joined emoji" {
+    for name in ["café Δ", "東京", "👩‍💻", "می‌روم"] { assert tag_label(name) == name }
+    for c in [0xadu32, 0x2003, 0x200b, 0x200c, 0x200d, 0x202e, 0x202f, 0x2060, 0x2800, 0x3000, 0x3164, 0xfeff, 0xe0041] {
+        let scalar = std.text.from_scalar(c)
+        assert tag_label("a${scalar}b") == "a\\u{${std.text.fmt_hex_u64(c.to_u64(), 4)}}b"
+    }
+    let join = std.text.from_scalar(0x200d)
+    assert tag_label("${join}東${join}${join}京$join") == r#"\u{200d}東\u{200d}\u{200d}京\u{200d}"#
+}

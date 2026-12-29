@@ -774,3 +774,16 @@ acf8e09 and the compiler default. Its retained binary matched an explicit
 `--opt 3` rebuild, correcting the earlier O1 attribution. These observations
 do not measure picker latency, establish a general deadline guarantee or
 support a speed comparison.
+
+## Lookalike attachment names — sampled headless
+
+On the change based on 7eea320, Blood 0.0.26, run
+`blood test -k lookalike --engine native`. The original selected-row
+assertion failed before the formatter. Four fresh MemFs catalogues cover
+plain pq, an internal U+200B, an internal U+202F and literal escape text.
+The tests check an alias hint, each Down selection and its confirmation,
+unchanged draft readback before applying, then the original name and exact
+ID via API get after attachment. A second test covers individual escapes,
+joined emoji, Persian, Japanese and accented text. This checks label strings
+and routing. It does not establish font rendering, visibility of long names
+in a narrow window or distinction of every Unicode lookalike.

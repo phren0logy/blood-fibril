@@ -1,0 +1,26 @@
+namespace desktop
+
+// Keep script and emoji joiners between non-ASCII neighbors.
+priv fn join_neighbor(c: u32) -> bool {
+    c >= 128 && c != 0x200c && c != 0x200d
+}
+
+priv fn tag_label(name: str) -> str {
+    let chars: Vec<std.text.Char> = []
+    for c in name.chars() { chars.push(c) }
+    let out = ""
+    for i in 0..chars.len() {
+        let c = chars[i]
+        let isolated = (c == 0x200c || c == 0x200d) &&
+            (i == 0 || i + 1 == chars.len() || !join_neighbor(chars[i-1]) || !join_neighbor(chars[i+1]))
+        if c == 92 { out.push("\\\\") }
+        else if isolated || std.text.is_term_hazard(c) || (c != 32 && std.text.is_whitespace(c)) ||
+            c == 0xad || c == 0x200b || c == 0x2060 || c == 0xfeff ||
+            c == 0x3164 || c == 0x2800 || (c >= 0xe0000 && c <= 0xe007f) {
+            out.push("\\u{")
+            std.text.push_hex_u64(mut out, c.to_u64(), 4)
+            out.push("}")
+        } else { std.text.push_char(mut out, c) }
+    }
+    out
+}
