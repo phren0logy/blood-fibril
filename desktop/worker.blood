@@ -79,7 +79,7 @@ priv fn compute(mut p: Picker, mut browser: Option<fibril.Browser>, turn: |mut P
     let cmd = std.sys.command(p.worker)
     cmd.env = .Some(["HOME=$home", "BLOOD_THREADS=4"])
     cmd.cwd = "/"
-    cmd.timeout_ns = 180000000000
+    cmd.timeout_ns = p.worker_ns
     let child = std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())?
     defer std.sys.IoChild.abort(move child)
     child.write_all(std.bytes.of_str(job.input))?

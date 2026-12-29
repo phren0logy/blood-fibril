@@ -1,7 +1,7 @@
 namespace desktop
 
 @derive(Copy)
-priv enum Poll { Finish, Edit, Escape, Close, Fail }
+priv enum Poll { Finish, Edit, Escape, Close, Fail, Expire }
 
 priv fn children() -> str needs { std.sys.Fs } {
     let listed: Option<str> = try std.sys.Fs.read_text("/proc/thread-self/children")
@@ -24,13 +24,16 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
     // The test report names only `Nonzero`, so let the build explain itself.
     build.stderr = .Inherit
     let _ = std.sys.Process.run(build)?
-    let mode = match case { .Finish => "finish", .Edit => "revoke", .Escape | .Close => "cancel", .Fail => "fail" }
+    let mode = match case { .Finish => "finish", .Edit => "revoke", .Escape | .Close | .Expire => "cancel", .Fail => "fail" }
     std.sys.write_text("$dir/mode", mode)?
     std.sys.write_text("$dir/a.md", "move sink")?
     assert picker_cli("--init", "", dir)? == ""
     let _ = picker_cli("--store", "create 0 file local - a\ncreate-tag 1 0 home\nquit\n", dir)?
     let browser = fibril.browser(dir, [dir.clone(), "0", "a.md"])
     let p = Picker { active: true, worker: "$dir/worker", query: "#home sink" }
+    assert p.worker_ns == 180000000000
+    // The probe sleeps for 900 ms after it starts.
+    if case is .Expire { p.worker_ns = 300000000 }
     let sh = ui.Window.headless(.Dark)
     defer sh.close()
     let scene = ui.Scene.new<Message>(540.0, 520.0)
@@ -92,8 +95,9 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
             complete_model(mut p, 1, .Some(fibril.Results { status: "late" }))
             assert !displays(p, "late") && !p.running
         },
-        .Fail => {
-            assert page.status == "Model worker failed · Enter for lexical" && page.passages == 0
+        .Fail | .Expire => {
+            let status = if case is .Expire { "Model timed out · Enter for lexical" } else { "Model worker failed · Enter for lexical" }
+            assert page.status == status && page.passages == 0
             route_batch(mut p, mut sh, mut scene, [enter], mut browser)
             let found = p.results ?? fibril.Results { status: "none" }
             assert found.passages == 1 && !found.status.contains("MaxSim")
@@ -106,3 +110,4 @@ test "model polling refuses an edit made while the worker runs" { provide { std.
 test "model polling stops at Escape" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Escape)? } }
 test "model polling stops when the window closes" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Close)? } }
 test "model polling failure returns to lexical search" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Fail)? } }
+test "model polling stops a worker at its time limit" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Expire)? } }

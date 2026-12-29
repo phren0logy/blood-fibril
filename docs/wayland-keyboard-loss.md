@@ -48,6 +48,14 @@ the compositor or establish whether a real host drops a character. On
 observed blur the picker suspends attachment until Ctrl+K and a fresh
 selection.
 
+## Checked fix
+
+Adding `set_focus(s, false)` at the end of `release_wl_keyboard` produced the
+expected events in both removal orders. With a synthetic Wayland server, the
+real picker saved the wrong tag on Blood 0.0.26 and left the draft untagged
+with this change. See the [results and limits](../CLAIMS.md#keyboard-loss-with-a-patched-blood-host--observed-synthetic-server).
+The change is private. It is not in any Blood release.
+
 ## Before general release
 
 Keep the [desktop pair](picker.md) in testing. After a host fix, verify

@@ -9,6 +9,7 @@ priv struct Picker {
     results: Option<fibril.Results> = .None
     preview: Option<str> = .None
     worker: str = ""
+    worker_ns: u64 = 180000000000
     running: bool = false
     serial: u64 = 0
     pending: bool = false

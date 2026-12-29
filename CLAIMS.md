@@ -164,7 +164,8 @@ replacement, seven tied passages and a reviewed Circulation removal before
 preview. Private Sway drove an empty search and a scoped preview, checked
 the number of Escape presses to close, silent exit, byte-identical store
 and return of keyboard input to Foot. Lexical ranking is synchronous on
-submission. Large collections and long wrapped rows remain unmeasured.
+submission. See [catalogue size timings](#catalogue-size-timings--observed).
+Long wrapped rows remain unmeasured.
 
 With this build, Marrow `73efb21` and its optional SDK,
 `blood test -k 'picker composition disarms' --show-output` passed ten
@@ -929,7 +930,8 @@ Limits
 
 - The test repeats the body of `main`'s window loop. It does not run `main`,
   its arguments, a standard window, a keyboard, a compositor or a seat.
-- Polls were not counted. The 180-second limit was not reached here.
+- Polls were not counted. The 180-second limit was not reached here. A later
+  [test](#power-cuts-and-the-model-time-limit--simulated) covers expiry with a shorter limit.
 - Asset files were not hashed for this run.
 - This is one sample on a shared host. It supports no latency guarantee,
   speed comparison or claim about search quality.
@@ -1010,8 +1012,8 @@ for 5ac5152 is separate and comes from Linux x86-64.
 
 The edit, Escape and closed window cases need the test process to run within 900 ms of the
 probe starting. The tests need `blood` on PATH. They do not cover `main`'s
-window loop, `frame`, closing a real window, the 180-second limit
-in this path or a real model. Seven disposable offscreen window cases also
+window loop, `frame`, closing a real window or a real model. A later
+[test](#power-cuts-and-the-model-time-limit--simulated) covers the time limit. Seven disposable offscreen window cases also
 passed after `run_model` was extracted. They are not checked in because they
 need wgpu headers and a software renderer.
 
@@ -1113,3 +1115,66 @@ The cause remains an inference because the original tag was not recorded.
 The reproduction used no compositor, physical keyboard or Strix run. It is
 separate from [removal without leave](docs/wayland-keyboard-loss.md), which
 still holds general release.
+
+## Keyboard loss with a patched Blood host — observed, synthetic server
+
+On 2026-12-29 the [#11641](docs/wayland-keyboard-loss.md) sequence ran against the real
+picker built from 0344fae, Blood 0.0.26, Linux x86-64. A synthetic Wayland
+server sent the keymap, focus and key events. Each case used a new catalogue
+holding afé/Δ and café/Δ and an untagged draft at revision 4. CLI readback
+followed the picker's exit. The two builds differ only in Blood UI. The patch
+adds `set_focus(s, false)` at the end of `release_wl_keyboard`.
+
+| Keys and keyboard events after Ctrl+K | Blood 0.0.26 | Patched |
+| --- | --- | --- |
+| Full name, no loss | café/Δ | café/Δ |
+| Short name typed on purpose | afé/Δ | afé/Δ |
+| Loss without leave, then the name without its first letter | **afé/Δ saved** | Untagged, cancelled |
+| Leave, loss, then the name without its first letter | Untagged, cancelled | Untagged, cancelled |
+| Loss without leave, Ctrl+K again, full name | café/Δ | café/Δ |
+
+Every save reached revision 5. Four recorded runs of each build gave identical
+results. The separate host event fixture failed one of five cases on 0.0.26,
+loss without leave, and none with the patch. It found one blur per loss, none
+repeated after leave, none while unfocused and one focus on re-entry.
+
+The server omitted the first letter on purpose. This does not show that a
+real compositor drops one or sends this sequence. No compositor, physical
+keyboard, Marrow window or Mac was used. The readback checked tag names, not
+IDs. The patch is private and unreleased, so Fibril still ships on the
+affected host and the desktop hold remains. The fixture needs a small C helper
+to pass the keymap descriptor and is not checked in.
+
+## Power cuts and the model time limit — simulated
+
+Run `blood test -k 'power cut'`. [The tests](fibril/power_tests.blood) replace a
+saved catalogue on Blood 0.0.26's simulated disk. Cutting power on either side
+of every disk change, with every built-in crash seed, left the complete old or
+new catalogue readable. After a save was reported, all 64 seeded crashes kept
+the new one. An unsynced replacement lost it in some of the same crashes.
+Removing the syncs from `publish` in a disposable copy failed both tests.
+This covers replacement of an existing catalogue in an existing directory.
+It does not cover first creation, real hardware or a disk that ignores syncs.
+
+Run `blood test -k 'time limit'`. The picker's real job path starts the lab
+probe with a 300 ms limit. The worker is stopped and reaped, the picker shows
+Model timed out, and Enter returns to lexical search. The test also checks
+that the default remains 180 seconds. It does not wait that long.
+
+## Catalogue size timings — observed
+
+A release CLI built from 0344fae opened disposable catalogues on beefmarchy,
+Linux x86-64, while other work was running. Each time is the median of five
+fresh processes that ran `get 0` and `quit`.
+
+| Items | File size | Whole process |
+| --- | --- | --- |
+| 100 | 37 KiB | 1.3 ms |
+| 500 | 189 KiB | 7.8 ms |
+| 1,000 | 380 KiB | 19.7 ms |
+
+Each command reads the whole catalogue again, so a long script slows as it
+grows. Creating 1,000 items in one session took 6.9 seconds. Single commands
+stay quick at this size, so no index or cache was added. Search time was lost
+in the noise and is not claimed. Larger catalogues, picker rendering and long
+wrapped rows remain unmeasured.

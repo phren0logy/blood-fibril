@@ -85,6 +85,7 @@ The [Wayland keyboard loss report](docs/wayland-keyboard-loss.md) describes
 the limits of relying on focus events.
 The [desktop installations](docs/picker.md) are for testing only. Keep general
 release on hold pending a Blood UI fix and retests of both removal orders.
+A [one-line host change](docs/wayland-keyboard-loss.md#checked-fix) passed a synthetic check.
 The earlier [Strix retry failure](CLAIMS.md#strix-retry-failure-on-90baa57--likely-explained)
 is likely explained by a dropped first letter, fixed in 9701c9f.
 
