@@ -1674,7 +1674,8 @@ A separate session ran the ONNX worker on an Apple M2 Max, macOS 27.4, Rust
 stopped at the missing symbol `___isPlatformVersionAtLeast`, which the prebuilt
 ONNX Runtime needs. [A build script](lab/onnx/build.rs) now links Apple's library
 that has it. On 7aed7c1 the plain build failed again without the script and
-passed with it. Afterwards the script gained one line that makes Cargo look again
+passed with it. The published aa0a319 also builds there, and a second build redoes
+nothing. Its script has one more line, meant to make Cargo look again
 when that library changes.
 
 **Results**, from a build with the same library linked by hand:
@@ -1689,7 +1690,9 @@ The order was the same in all five runs, in 2.28 seconds and then 1.73 to 1.78,
 with a peak of 643 MB. An empty request, a repeated ID, a changed tokenizer byte
 and missing files were each refused with no output.
 
-**Limits.** The build made with the script was only run without model files. No
+**Limits.** The builds made with the script were only run without model files, and
+no compiler update was tried. On Strix, Linux x86-64, the worker is untested. Two
+attempts on 2026-12-29 stopped before starting because the machine was busy. No
 test runs the model, so `cargo test` cannot show that the program links or
 scores. Scores depend on the processor, so do not compare them between
 machines. The worker reuses the score of repeated text, so the tie does not test
