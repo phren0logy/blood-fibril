@@ -10,6 +10,19 @@ Use invented data and private disposable directories. **Desktop installations
 are for testing only.** A [Wayland focus issue (Blood #11641)](docs/wayland-keyboard-loss.md)
 blocks general release. The CLI works without a window.
 
+## Where other projects fit
+
+The [catalogue package](fibril/package.blood) pins Avidity for word search
+and Circulation for the operation journal. Blood fetches both libraries.
+You can use the catalogue offline without a running peer or a Marrow
+installation. Marrow can register a saved draft by reference through
+the [editor API](docs/editor-api.md).
+
+Only the separately built [local search worker](lab/README.md) needs
+Affinity and local model files. It uses its own Avidity pin for MaxSim.
+The [online worker](online/package.blood) contacts a configured service
+only on request. See [how the Blood projects fit together](docs/blood-ecosystem.md).
+
 ## Quick start
 
 From the workspace root, use [Blood 0.0.26](workspace.blood) and Clang 16+
@@ -72,8 +85,7 @@ and the [process test](workflow/refusal.blood).
   and up to eight tagged passages to the service you name.
   `rerank-demo` uses fixed vectors.
 - [Offline replication](docs/cli.md#try-offline-replication) demonstrates
-  a Circulation retry with invented catalogues. See [how the projects fit
-  together](docs/blood-ecosystem.md) for ownership and boundaries.
+  a Circulation retry with invented catalogues.
 
 ## Verification
 

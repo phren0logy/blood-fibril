@@ -326,9 +326,10 @@ outcomes hand-written. No shared build or model downloads are required.
 | Revocation | Delay the lexical response until access is withdrawn | No excerpt appears, even if a later request reuses `p1` |
 
 Fibril's test double records inputs and returns canned hits or failures.
-Avidity owns tokenization, ranking tests and retrieval quality. The normal
-workflow exercises both the real library and the fault injection tests. Defer
-embeddings until measured against lexical search on fixed questions.
+Avidity splits lexical terms and owns ranking tests and retrieval quality.
+The normal workflow exercises both the real library and the fault injection
+tests. The [optional local worker](#user-requested-local-ranking) uses
+Affinity for model tokenization and encoding.
 
 ## Source and handoff rules
 
@@ -346,7 +347,9 @@ CRLF, so a line break cannot strip a preceding negation from the preview.
 Flatten wraps for the one-line worker protocol and CLI result summaries.
 See the [reader subset](#disposable-weftbook-reader) for metadata rules. A changed
 source requires a new grant. The CLI displays local excerpts only. Gather
-and external disclosure remain future work.
+remains future work. In the read-only desktop picker, [online and combined
+search](#online-and-combined-search) can send the query and granted
+passages to the configured service on explicit request.
 
 Begin with one explicitly selected Markdown collection. Exclude private
 subtrees and refuse links escaping the selected root. Retain collection ID,
