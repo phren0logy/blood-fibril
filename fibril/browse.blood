@@ -30,6 +30,8 @@ pub struct Row {
     pub text: str = ""
     pub rank: str = ""
     pub links: Vec<str> = []
+    // Where a passage is, as `file [start..end]`. Two rows can look the same.
+    pub place: str = ""
 }
 
 priv fn item_tags(c: Catalogue, item: u64) -> Vec<str> {
@@ -42,7 +44,25 @@ priv fn passage_row(c: Catalogue, item: u64, loc: Location, move rank: str) -> R
     let heading = loc.section.heading
     Row {
         item: .Some(item), title: if heading == "(unheaded)" { loc.relative.clone() } else { heading.clone() },
-        text: summary(loc.section.text, 80), rank, links: item_tags(c, item)
+        text: summary(loc.section.text, 80), rank, links: item_tags(c, item),
+        place: "${loc.relative} [${loc.section.start}..${loc.section.end}]"
+    }
+}
+
+// Rows from different notes can share a heading. A narrow screen may cut them
+// before their words differ, so those rows start with the note's own name.
+priv fn name_notes(mut rows: Vec<Row>, previews: [Preview]) {
+    let owners: Map<str, str> = Map.new()
+    let shared: Set<str> = Set.new()
+    for p in previews {
+        let heading = p.location.section.heading
+        let note = owners.get(heading) ?? p.location.relative
+        if note != p.location.relative { let _ = shared.insert(heading.clone()) }
+        owners.insert(heading.clone(), note.clone())
+    }
+    for i in 0..previews.len() {
+        let loc = previews[i].location
+        if rows[i].title != loc.relative && shared.contains(loc.section.heading) { rows[i].title = "${loc.relative} · ${rows[i].title}" }
     }
 }
 
@@ -132,6 +152,7 @@ pub fn lookup(mut b: Browser, text: str) -> Results needs { std.sys.Fs } {
             result.rows.push(passage_row(b.catalogue, i, preview.location, rank))
             seen.push(i)
         }
+        name_notes(mut result.rows, b.search.previews)
         result.passages = result.rows.len()
         gap = if failed { ("Search failed", "Search again.") }
             else if b.search.notes.is_empty() { ("No notes open to search", "Browse a #tag, or reopen with the notes you want.") }

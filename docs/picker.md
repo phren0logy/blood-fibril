@@ -138,7 +138,8 @@ handles and their collection-relative paths.
 Use arrows to navigate and Enter to browse a tag, search or preview a
 passage. Escape goes back one step, so a tag opened from the list returns to
 the list, then closes the window. A result shows the heading, or the file name
-without one, then the start of the passage. The selected row also shows how many
+without one, then the start of the passage. If notes share a heading, the file name
+comes first. The selected row also shows how many
 of your words match. Listed and open note text is checked
 on idle polls too. A changed source or catalogue clears the preview.
 After a changed note, search again to use the others. After a changed catalogue,
@@ -312,8 +313,9 @@ command `fibril` is from `fc1c9b0` and builds the same from both.
 | Mac | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, refusal of bad arguments | Any window |
 
 Marrow reports that its paired check with `c86d73f` and this picker passed on
-beefmarchy. Strix last passed with the `fc1c9b0` picker. On the Mac only the command
-was checked with Marrow. The picker window was not opened.
+beefmarchy. On Strix the first run failed for an unknown reason and a second run
+[passed](../CLAIMS.md#combined-search-across-a-tag-change--tested). On the Mac only the
+command was checked with Marrow. The picker window was not opened.
 There is no phone app to install. The Linux tests did not
 exercise [keyboard loss without leave](wayland-keyboard-loss.md). For the earlier
 pair, Marrow `a507205` and Fibril picker `0d8de63`, Marrow reported

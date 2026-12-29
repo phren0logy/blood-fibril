@@ -91,8 +91,8 @@ test "a narrower search leaves nothing of the wider one behind" {
     }
 }
 
-// Avidity's case. Only the item number tells these two rows apart.
-test "rows that look the same open their own notes, also after a narrower search" {
+// Avidity's case. The two notes differ only after the text that a row can show.
+test "rows under the same heading name their note and open their own notes, also after a narrower search" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all("/db")?
         let same = "red blue. red blue. red blue. red blue. red blue. red blue. red blue. red blue. "
@@ -103,9 +103,9 @@ test "rows that look the same open their own notes, also after a narrower search
         let p = State { active: true, notes: true, query: "red blue", pending: true }
         for number in [0u64, 1] {
             assert settle(mut p, mut b)
-            assert p.results is .Some(r) && r.passages == 2 && row_label(r.rows[0]) == row_label(r.rows[1])
+            assert p.results is .Some(r) && r.passages == 2 && r.rows[0].text == r.rows[1].text
             let _ = act(mut p, .Pick(number))
-            assert row(p).starts_with("#$number Plan · red blue.")
+            assert row(p).starts_with(if number == 0 { "#0 a.md · Plan · red blue." } else { "#1 b.md · Plan · red blue." })
             let _ = act(mut p, .Accept)
             assert settle(mut p, mut b)
             let own = if number == 0 { ("a.md · Plan [", "north") } else { ("b.md · Plan [", "south") }
@@ -119,13 +119,19 @@ test "rows that look the same open their own notes, also after a narrower search
         let _ = act(mut p, .Changed("#home red blue"))
         let _ = act(mut p, .Accept)
         assert settle(mut p, mut b)
-        assert p.results is .Some(one) && one.rows.len() == 1 && row(p).starts_with("#1 ")
+        assert p.results is .Some(one) && one.rows.len() == 1 && row(p).starts_with("#1 Plan · ")
         // A row from the wider list cannot be picked.
         let _ = act(mut p, .Pick(1))
         assert p.cursor == 0
         let _ = act(mut p, .Accept)
         assert settle(mut p, mut b)
         assert (p.preview ?? "").starts_with("b.md · Plan [") && (p.preview ?? "").ends_with("south")
+        // A model's ranking names them too.
+        seed_more("assign 3 0 home")?
+        let .Some(both) = fibril.browser("/db", ["/db", "0", "a.md", "1", "b.md"]) else { assert false; return }
+        let job = fibril.prepare(mut both, "#home red")?
+        let page = fibril.finish_job(mut both, move job, .Local, ["p2 2\np1 1\n"])?
+        assert [r.title.clone() for r in page.rows] == ["b.md · Plan", "a.md · Plan"]
     }
 }
 

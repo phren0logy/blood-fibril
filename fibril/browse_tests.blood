@@ -27,7 +27,7 @@ test "desktop lookup separates tags from grants and rechecks each preview" {
         assert lookup(mut b, "#missing sink").status == "Nothing has that tag"
         assert lookup(mut b, "#home absent").status.ends_with("No matching passages")
         let page = lookup(mut b, "#house sink")
-        assert page.passages == 1 && page.rows == [Row { item: .Some(1), title: "Inside", text: "sink inside", rank: "1 word matches", links: ["home"] }, Row { item: .Some(2), title: "draft", text: "home", links: ["home"] }]
+        assert page.passages == 1 && page.rows == [Row { item: .Some(1), title: "Inside", text: "sink inside", rank: "1 word matches", links: ["home"], place: page.rows[0].place.clone() }, Row { item: .Some(2), title: "draft", text: "home", links: ["home"] }]
         assert read_passage(mut b, 0).is_none() && read_passage(mut b, 2).is_none()
         assert (read_passage(mut b, 1) ?? "").contains("sink inside")
         revoke_notes(mut b)

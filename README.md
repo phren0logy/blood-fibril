@@ -27,17 +27,17 @@ but not to run the finished program. Follow Blood's
 [setup steps](https://github.com/anomalyco/blood#get-started) and check
 `blood --version`. Use the newest [release](https://github.com/anomalyco/blood/releases),
 including prereleases. This version was tested with Blood 0.0.26. The first
-`blood` command downloads the packages Fibril uses. Stop if `git diff` reports
-a change.
+`blood` command downloads the packages Fibril uses. Each step runs only if the
+one before it worked, so a change reported by `git diff` stops the build.
 
 ```sh
-git clone https://github.com/phren0logy/blood-fibril.git
-cd blood-fibril
-blood pkg fetch
-git diff --exit-code HEAD -- package.lock
-blood pkg fetch --frozen
-blood check --offline
-blood build cli.main --opt 1 -o build/fibril
+git clone https://github.com/phren0logy/blood-fibril.git &&
+cd blood-fibril &&
+blood pkg fetch &&
+git diff --exit-code HEAD -- package.lock &&
+blood pkg fetch --frozen &&
+blood check --offline &&
+blood build cli.main --opt 1 -o build/fibril &&
 ./build/fibril
 ```
 

@@ -117,5 +117,6 @@ pub fn finish_job(mut b: Browser, move job: Job, method: Method, replies: [str])
     b.search.preview_scope = r.scope.clone()
     b.search.preview_revision = r.revision
     for row in ranked { b.search.previews.push(Preview { location: row.location.clone(), score: 0 }) }
+    name_notes(mut result.rows, b.search.previews)
     result
 }

@@ -337,8 +337,11 @@ fn search_now(mut p: State, mut b: fibril.Browser) needs { std.sys.Fs } {
     if back is .Some(step) {
         let at: Option<u64> = .None
         for i in 0..found.rows.len() {
-            if found.rows[i] == step.row { at = .Some(i); break }
-            if at.is_none() && step.row.item.is_some() && found.rows[i].item == step.row.item { at = .Some(i) }
+            let row = found.rows[i]
+            if row.item != step.row.item { continue }
+            // The rank and the note's name depend on the other results.
+            if row.place == step.row.place && (row.title == step.row.title || !row.place.is_empty()) { at = .Some(i); break }
+            if at.is_none() && row.item.is_some() { at = .Some(i) }
         }
         if at is .Some(i) { p.cursor = i } else { found.status.push(" · The earlier row is no longer listed") }
     }

@@ -1949,5 +1949,44 @@ CLI was identical to the installed `fc1c9b0` one, so it was kept.
 | Strix | `3e3fb95035b3` |
 | Mac | `0aefa7608e59`, `4ee1cd977d04` |
 
-Marrow reports that its paired check with `c86d73f` passed on beefmarchy with this picker.
-It has not reported one for Strix or the Mac with this picker.
+Marrow reports its paired check with `c86d73f` (binary `98d414b2e285`), this picker and
+CLI `49c45748a9ce`:
+
+- **beefmarchy.** Passed.
+- **Strix, first run.** Failed with `std.sys.IoError`. It ran at idle priority on a busy
+  machine. The log names no step or path, and does not show whether the picker had
+  opened. The cause is unknown.
+- **Strix, second run.** Passed at `nice` 15 with the same binaries and time limits. It
+  covered cancelling, a stale refusal, a retry, and opening and editing the first note
+  after a second had arrived. Cancelling and committing input method text passed in a
+  separate run.
+- **Mac.** Checked without a window. Neither picker was opened.
+
+Both Strix logs are kept there in `~/.local/state/blood-dogfood/marrow-c86d73f-uYWspVMw`.
+
+## Notes that share a heading — tested and observed
+
+Checked on 2026-12-29 with Blood 0.0.26, on the tree committed with this section.
+
+Two notes could each have a "Plan" section. Their rows differed only by item number,
+because a row is cut before the words differ. If a heading appears in more than one
+note in the results, those rows now start with the file name. This applies to word
+and model results.
+
+The [test](picker/notice_tests.blood) uses two notes with the same heading and first 80
+characters. The names were also read in private windows 540 and 360 wide and in
+terminals of 60 and 40 columns, in all three layouts.
+
+**Limits.** Long folder names can still be cut alike, leaving the item number. Two passages
+of one note with the same start look alike until opened, when the exact range shows.
+The phone layout uses the same row text but was not viewed.
+
+**Going back to a passage.** Avidity found that following a tag and going back could
+select the wrong one of two passages that look the same. The picker compared what
+the rows show. It now compares the item, file and byte range, so a changed match count or
+file name in the row does not matter either. The [test](picker/link_tests.blood)
+opens the second passage again, after a word search and with a model's rank on the
+row. It fails with the old comparison.
+
+The full workflow and the private desktop, one pointer layout, terminal, model and
+online trials passed. Bandage reported nothing new.

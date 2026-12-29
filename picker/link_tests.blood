@@ -110,3 +110,31 @@ test "a changed catalogue refuses a tag link" {
         assert r.rows.is_empty() && r.status == "The catalogue cannot be read"
     }
 }
+
+// Avidity's case. Both passages show the same row.
+test "going back returns to the same passage among rows that look the same" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        let same = "red blue. red blue. red blue. red blue. red blue. red blue. red blue. red blue. "
+        std.sys.write_text("/db/two.md", "# Plan\n${same}north\n\n${same}south")?
+        seed("create 0 file local - two\ncreate-tag 1 0 home")?
+        // By words, then as a model's ranking left it.
+        for rank in ["2 words match", "MaxSim 1.25"] {
+            let b = fibril.browser("/db", ["/db", "0", "two.md"])
+            let p = State { active: true, notes: true, query: "red blue", pending: true }
+            assert settle(mut p, mut b)
+            assert p.results is .Some(r) && row_label(r.rows[0]) == row_label(r.rows[1]) && r.rows[0].place != r.rows[1].place
+            let _ = act(mut p, .Pick(1))
+            let shown = std.mem.take(mut p.results) ?? { assert false; return }
+            shown.rows[1].rank = rank.clone()
+            p.results = .Some(move shown)
+            let _ = act(mut p, .Follow(0))
+            assert settle(mut p, mut b) && p.query == "#home"
+            let _ = act(mut p, .Dismiss)
+            assert settle(mut p, mut b) && p.query == "red blue" && p.cursor == 1
+            let _ = act(mut p, .Accept)
+            assert settle(mut p, mut b)
+            assert (p.preview ?? "").ends_with("south")
+        }
+    }
+}
