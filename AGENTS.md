@@ -1,8 +1,8 @@
 # Working on Fibril
 
-This Blood workspace lists its packages and compiler pin in [workspace.blood](workspace.blood).
-Read the pinned [Blood skill](.agents/skills/blood/SKILL.md) before planning,
-reviewing or editing. Prefer the pinned compiler's guide if upstream advice
+This Blood workspace lists its packages in [workspace.blood](workspace.blood).
+Read the [Blood skill](.agents/skills/blood/SKILL.md) before planning,
+reviewing or editing. Prefer the installed compiler's guide if other advice
 differs. Run `blood guide` for syntax and laws, `blood guide list` for topics,
 and consult `blood guide std`, `blood guide packages`, `blood guide style`
 and `blood guide testing`. Check signatures with `blood map --sig` and
@@ -12,7 +12,7 @@ and `blood guide testing`. Check signatures with `blood map --sig` and
 
 For each change, including delegated work, first demonstrate the behavior
 with real callers, failure cases and integration checks. Then simplify
-using pinned Blood guidance, existing types, packages and ownership rules.
+using current Blood guidance, existing types, packages and ownership rules.
 Recheck the behavior before optimizing. Compare speed and resource use
 on matched workloads with the same coverage. Keep the simpler version
 when measured gains do not justify the added complexity.
@@ -27,9 +27,16 @@ when measured gains do not justify the added complexity.
   Fibril's control. In a fresh checkout run `blood pkg fetch`, verify the tracked
   lock is unchanged, then run `blood pkg fetch --frozen` and `blood check --offline`
   after dependency changes.
-- Read `blood guide upgrading` before changing the compiler pin. Refresh
-  the complete local skill from the new compiler's `share/skill` and include
-  its license. Recheck dependencies, proofs, replay and builds.
+- Use the newest published Blood release, including prereleases, as soon as it
+  is out. Before starting work, run `blood update --check` and compare with the
+  [releases](https://github.com/anomalyco/blood/releases), because a paused rollout
+  also reports up to date. Do not set `toolchain:` or `BLOOD_TOOLCHAIN`, and do not
+  use branch snapshots. If a release cannot be used, record the hold here with
+  its reason and the condition that ends it. There are no holds now.
+- To upgrade, read `blood guide upgrading` and the release's `UPGRADE.md`, then
+  run `blood update` and `blood pkg update` in the root and `lab`. Replace the
+  local skill with the release's `share/skill` and include its license. Recheck
+  dependencies, proofs, replay and builds, and record the new version in CLAIMS.
 - Follow [DESIGN.md](DESIGN.md). Keep tag assignments independent of source
   access. Never replicate local bindings, grants, excerpts or indexes.
   Use invented references and disposable stores. Keep live libraries out
@@ -65,7 +72,7 @@ deprecated aliases, dual formats or migrations. Recreate disposable stores
 and fixtures after format changes. Never reset live user data.
 
 Coordinate breaking changes with consumers. Update callers, tests, docs and
-pins together, then verify the new contract end to end. At handoff, note
+dependency locks together, then verify the new contract end to end. At handoff, note
 what was simplified or why the current design still earns its place.
 Apply these rules to delegated work as well.
 
@@ -109,9 +116,11 @@ exercises two CLI processes. Repeat after any subsequent edits.
 - Require negative controls to fail for the intended reason. A timeout or
   compilation failure cannot demonstrate that an assertion detects a defect.
   Use `blood run workflow.main -- oath` for the revision predicate with
-  Blood Oath on PATH. It must embed the pinned compiler. Replay against the
+  Blood Oath on PATH. It fails if Oath embeds another Blood version than the
+  one in use. Never go back to an old compiler to make it pass. Record the
+  proof as a gap until Oath catches up. Replay against the
   same source and require the inverted implementation to be refuted. Prove
-  again after changing the rule, the compiler pin or Oath.
+  again after changing the rule, the compiler or Oath.
 
 ## Additional checks by risk
 

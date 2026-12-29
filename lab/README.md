@@ -43,7 +43,7 @@ to score, and exits 4 if text is too long. Messages never quote notes. See the
 ## Blood worker
 
 The [worker manifest](worker/package.blood) pins Affinity 7acff29 and
-Avidity 425325b. Use Blood 0.0.26 from this directory.
+Avidity 425325b. Run these with current Blood from this directory.
 
 ```sh
 blood pkg fetch --frozen
@@ -70,8 +70,9 @@ A lexical miss never starts inference. The normal workspace has no model
 dependency. The current picker can launch the separately built worker above
 only on explicit request. The historical trial below uses a different worker.
 
-### Reproduce the historical trial with Blood 0.0.26
+### Reproduce the historical trial
 
+This trial ran on Blood 0.0.26 and has not been repeated on another version.
 Use fresh disposable copies of Fibril and Avidity. Check out Avidity
 `ba49a0683927d5c9e6aa9f878628477019a38299`. Its joint workspace pins
 Affinity `1678ff154814ccca0fce9e22df198182f50bb532` and Avidity

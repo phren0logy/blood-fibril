@@ -29,7 +29,7 @@ apps, a visible window, physical keys or an input method. General release is on 
 
 ## Build and use the window
 
-For Linux, build from the workspace root with Blood 0.0.26, Blood UI's native
+For Linux, build from the workspace root with current Blood, Blood UI's native
 headers, wgpu-native and a Wayland renderer. Set `DIR` to the absolute
 catalogue directory. Choose one mode per launch.
 

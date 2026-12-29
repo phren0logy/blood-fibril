@@ -200,7 +200,7 @@ priv fn pointer_browse(hand: Hand, binary: str, look: str) -> bool
 
 priv fn pointer_trial(move host: Seat, binary: str, only: str) -> bool
     needs { std.sys.Unix, std.sys.Net, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
-    fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+    fails { std.sys.IoError } {
     let hand = Hand { seat: move host, fd: std.sys.Unix.connect("${host.dir}/${host.display}")? }
     defer Hand.close_quiet(move hand)
     if !plug_in(hand.fd)? { return false }

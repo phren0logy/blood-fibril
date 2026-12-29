@@ -2,7 +2,7 @@
 
 These are Fibril project rules for people and agents. The
 [reader design](../DESIGN.md#disposable-weftbook-reader) defines the supported
-Markdown subset. The pinned Blood compiler supplies the language and tools.
+Markdown subset. The installed Blood compiler supplies the language and tools.
 
 Reviewed on 2026-12-28 against
 [Weftbook](https://github.com/phren0logy/weftbook) `b0c6064c14b4818dc93c0b4a5410d8f5e20a59bb`
@@ -45,7 +45,7 @@ edit, move, scope change or revocation. Reopen and select again.
 ## Commands and callers
 
 Use an invented, disposable copy for these checks. From the workspace root
-run the following with Blood 0.0.26.
+run the following with the newest Blood release.
 
 ```sh
 blood test -k Weftbook
@@ -186,7 +186,7 @@ Use a fresh, trusted copy of [the invented inputs](../integration/weftbook).
 Start with Decision.md, Pond.md and sources/pond-received.json only.
 Reserve Proposal.md for Marrow. Keep the original copy and all actual user
 profiles out of the trial. Set `vault` to the disposable vault’s absolute
-directory without symlinks. From the workspace root with Blood 0.0.26 run
+directory without symlinks. From the workspace root run
 
 ```sh
 blood build cli.main --opt 1 -o blood-fibril

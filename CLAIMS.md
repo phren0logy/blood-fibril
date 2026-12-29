@@ -4,8 +4,9 @@ Evidence recorded on the working tree based on `90baa57` with the accompanying
 source and dependency lock. Re-run on the checked-out revision before relying
 on these results.
 
-Run `blood run workflow.main -- verify` from the workspace root with Blood
-0.0.26. The workflow checks locked dependencies, runs uncached tests and lint,
+Run `blood run workflow.main -- verify` from the workspace root with the newest
+Blood release. Versions named below are the ones each result ran on. The
+workflow checks locked dependencies, runs uncached tests and lint,
 builds the executable and exercises it across child processes. The models call
 Fibril directly. All fixtures are invented. Review these claims whenever a
 transition, assumption, toolchain or expected count changes.
@@ -108,12 +109,12 @@ On 71d2b10 plus this change, [the Oath workflow](workflow/oath.blood) proved
 and replayed the [revision equality rule](fibril/revision.blood) for every pair
 of 32-bit revisions, with none excluded and no added axioms. It used Blood Oath
 0.7.4 on Linux x86-64 (beefmarchy), with embedded Blood 0.0.26 at `5e39bf1`,
-the commit of the pinned release, BIR v32 and model `oath-bir-v4`.
+the commit of the 0.0.26 release, BIR v32 and model `oath-bir-v4`.
 [Catalogue edits](fibril/catalogue.blood) and the
 [editor service](fibril/editor.blood) both call this function.
 
 Reproduce it with `blood run workflow.main -- oath`. The run fails unless Oath
-embeds the compiler named in `workspace.blood`. With the comparison inverted in
+embeds the version that `blood --version` reports. With the comparison inverted in
 a temporary copy, Oath reports `REFUTED` with an ensures violation at (0, 0),
 and refuses the original certificate for that copy.
 
@@ -122,6 +123,11 @@ the check, that revisions advance correctly, or that saving, replication or
 search are correct. The proof is about Blood's compiled intermediate code and
 not the machine code Clang produces. Oath is experimental software and is
 trusted here together with its embedded compiler.
+
+Oath's embedded compiler (`#ab760444`) and the installed one (`#9278c48e`) are
+different builds of the same release. The proof covers what Oath's copy
+produced. Blood does not report its BIR version, so the workflow compares the
+release version only.
 
 ## Desktop and retrieval evidence
 
@@ -1505,7 +1511,8 @@ generation) and 13 mini simulators. Back stayed fully visible sideways with the
 keyboard open. Two drawing glitches remain. The list shows its old position for
 about 20 ms before moving to the selected row, because the row's place is known
 only after a first draw. The screen is stretched for about 0.3 s while the
-keyboard moves. The tester suspects Blood's controller, which is unconfirmed.
+keyboard moves. Marrow reports the same stretch in its own app at 33a32d8, on
+an instrumented simulator, so Fibril is not the cause. Blood is the likely one.
 A flick moves the list but does not glide on.
 
 **Gaps.** No physical iPhone has run this. `/var` is a symbolic link there, and
@@ -1561,11 +1568,14 @@ to another row before release, after a click on empty space, or after ×. One
 browse case per layout typed words after a row click, opened the passage by
 click, and left the catalogue unchanged.
 
-**The checks can fail.** Three broken pickers were run in Relay. Suspending on
-press, or not returning the keyboard, failed the cases that must attach.
-Ignoring keys while the button is held attached a tag in both held-key cases.
-The drag, empty-space, unselected and × cases passed in all three, so no
-deliberate break has yet shown that they detect a defect.
+**The checks can fail.** Six broken pickers were run in Relay, and each of the
+11 cases failed in at least one. Suspending on press, or not returning the
+keyboard, failed the cases that must attach. Ignoring keys while the button is
+held attached a tag in both held-key cases. Never suspending on lost focus
+attached a tag in the held-key, drag, row-to-row and empty-space cases. An
+ATTACH button that ignored the missing selection failed the unselected case,
+and a × that attached failed its case. The last three were added on 7a8736c,
+whose picker code is the same.
 
 **Gaps.** The mouse is virtual, on one compositor at one scale. No physical
 mouse, touch screen or Mac was used. The cases are fixed examples with short

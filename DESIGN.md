@@ -15,8 +15,8 @@ ephemeral. Use [local storage](docs/cli.md#reopen-a-local-catalogue) to reopen o
   explicitly selected batches and deterministic replay. Live transport remains open.
 - [Verification](CLAIMS.md) covers eight finite models, seeded VM
   runs and process recovery. The extended Coag run sampled 512 histories.
-  Blood Oath 0.7.4 proves the revision equality rule on the pinned
-  compiler and nothing wider. Blood also warns about loop vectorization in Clang 23.1.5.
+  Blood Oath 0.7.4 proves the revision equality rule on Blood 0.0.26
+  and nothing wider. Blood also warns about loop vectorization in Clang 23.1.5.
   Use Clang 23.1.8 or newer when available.
 
 **Scoped search uses the published Avidity library.** Run `kitchen` to
@@ -424,8 +424,8 @@ See the [claims ledger](CLAIMS.md) for the tested bounds and gaps, and
 the [workflow commands](README.md#verification) for reproduction.
 
 Use Blood for implementation, dependencies, fixtures, tests and automation.
-Start new projects with `blood new`. Read the pinned Blood skill before coding
-and consult `blood guide upgrading` before changing the workspace pin.
+Start new projects with `blood new`. Read the local Blood skill before coding
+and follow the [compiler rules](AGENTS.md#implementation) for new releases.
 
 Write named regressions with independent expected results. Use Blood
 `verify` on small operation sequences to check assignment uniqueness and
