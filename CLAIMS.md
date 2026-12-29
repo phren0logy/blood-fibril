@@ -1993,10 +1993,18 @@ online trials passed. Bandage reported nothing new.
 
 **Installed.** The picker from `875d239` replaced the test installs on all three
 machines on 2026-12-29. The suite and `install-check` passed on each. The CLI was
-again identical and was kept. Marrow has not run its paired check with this picker.
+again identical and was kept.
 
 | Machine | Picker |
 | --- | --- |
 | beefmarchy | `64ef98ef615f` |
 | Strix | `ad4da6b84f13` |
 | Mac | `8c6ec049eade`, `d38ded6b4a0c` |
+
+Marrow reports that its paired check on beefmarchy passed with this picker, CLI
+`49c45748a9ce` and an unpublished Marrow build, `1817304da1a4`. It covered cancelling, a stale
+refusal, a retry and reopening. Editing or archiving the note after the picker had
+opened still tagged only the original item, and Marrow's data was unchanged. An
+earlier run failed with `std.sys.IoError` while this picker was being installed.
+The log names no step, so the cause is unknown. Strix and the Mac have not run the
+paired check with this picker.
