@@ -434,3 +434,12 @@ partial, unordered, duplicate, foreign or nonfinite replies. Refresh grants
 and catalogue before display and again before preview. Exit the child scope
 on cancellation so even a busy encoder is killed and reaped. No background
 index, persistent vectors, automatic retries or combined score.
+
+### Per-file revocation
+
+Receiving two selected notes confers no authority over either. The CLI can
+now drop one grant by the displayed object handle without reopening or
+rereading other files. Invalidate every pending ranking and preview because
+even the row numbers can change. Preserve other grants, catalogue membership
+and the selected directory. Bare `revoke` still clears the whole collection.
+The reviewed pair replaces the single-envelope input in the transfer drill.

@@ -211,7 +211,8 @@ all allowed notes. `cancel` and `abort` discard pending edits, searches
 and passage previews and report which were present. Rows show at most
 160 bytes of each passage. Use `show NUMBER` to inspect full local evidence.
 Selecting a directory never scans it. Each `allow` binds one file reference
-and authorizes reading the named note. Use `revoke` before rebinding.
+and authorizes reading the named note. Use `revoke ID` to drop one grant or `revoke` to clear the collection.
+Either discards all pending search results and previews. Rebind explicitly.
 Changing a note clears pending evidence and removes that grant on the next
 check. Allow it again explicitly. Losing the collection revokes all grants.
 Use only trusted disposable directories. See [source limits](DESIGN.md#source-and-handoff-rules).

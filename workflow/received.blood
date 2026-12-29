@@ -1,31 +1,35 @@
 namespace workflow
 
-// Exact invented delivery agreed with Marrow and Circulation. No general
-// importer, no transmission of bindings or grants, no caller profile.
-priv const DELIVERY: str = r#"{"destination":"lab-peer","account":"00000000000000000000000000000001","id":1,"revision":0,"note":{"text":"pond","tags":["lake"],"flagged":true}}"#
+// Exact invented delivery agreed with Marrow and Circulation.
+priv const DELIVERY: str = r#"[{"destination":"lab-peer","account":"00000000000000000000000000000001","id":1,"revision":0,"note":{"text":"pond","tags":["lake"],"flagged":true}},{"destination":"lab-peer","account":"00000000000000000000000000000001","id":3,"revision":0,"note":{"text":"willow","tags":["tree"],"flagged":false}}]"#
 
 priv fn received(path: str) -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
     if !path.starts_with("/") { return false }
     let raw = std.sys.Fs.read_regular_bounded_nofollow(path, DELIVERY.len()) ?? { return false }
     let text = raw.to_str() ?? { return false }
     if text != DELIVERY { return false }
-    let body = std.json.Cursor.new(text).field("note") ?? { return false }
-    let content = body.field("text") ?? { return false }
-    let note = content.as_str() ?? { return false }
     let temp = std.r#test.TempDir.with_prefix("fibril-received")?
     defer std.r#test.TempDir.close_quiet(move temp)
     let dir = temp.path().clone()
-    std.sys.write_text("$dir/shared.md", note)?
-    std.sys.write_text("$dir/withheld.md", "pond withheld-marker")?
-    let setup = "create 0 file local - shared\ncreate 1 file local - withheld\ncollection $dir\n"
-    let query = "search-all pond\n"
-    let output = session("${setup}${query}allow 0 shared.md\n${query}revoke\nshow 1\n${query}quit\n")?
+    for i in 0..2 {
+        let item = std.json.Cursor.new(text).index(i) ?? { return false }
+        let body = item.field("note") ?? { return false }
+        let content = body.field("text") ?? { return false }
+        let note = content.as_str() ?? { return false }
+        std.sys.write_text("$dir/$i.md", note)?
+    }
+    std.sys.write_text("$dir/withheld.md", "pond willow withheld-marker")?
+    let setup = "create 0 file local - first\ncreate 1 file local - second\ncreate 2 file local - withheld\ncollection $dir\n"
+    let query = "search-all pond willow\n"
+    let output = session("${setup}${query}allow 0 0.md\nsearch-all willow\n${query}revoke 0\nshow 1\n${query}quit\n")?
     let phases = output.split("Tagged 0 · Passages ")
-    if phases.len() != 4 || output.contains("withheld-marker") { return false }
-    if phases[1] != "0\nno grants\nrev 2\nallowed #0 · Current\nrev 2\n" ||
-        phases[2] != "1\nLexical matches only · check the source\n#0 file\n  Passage 1 · lexical 1 · pond\nrev 2\ncollection revoked\nrev 2\npreview unavailable\nrev 2\n" ||
-        phases[3] != "0\nno grants\nrev 2\n" { return false }
-    std.sys.Stdio.eprintln("ok: received fixture denied, one local grant, withheld excluded, revoked")
+    if phases.len() != 5 || output.contains("withheld-marker") { return false }
+    if phases[1] != "0\nno grants\nrev 3\nallowed #0 · Current\nrev 3\n" ||
+        phases[2] != "0\nno hits\nrev 3\n" ||
+        phases[3] != "1\nLexical matches only · check the source\n#0 file\n  Passage 1 · lexical 1 · pond\nrev 3\nrevoked #0\nrev 3\npreview unavailable\nrev 3\n" ||
+        phases[4] != "0\nno grants\nrev 3\n" { return false }
+    if (std.sys.Fs.read_regular_bounded_nofollow(path, DELIVERY.len())?.to_str() ?? "") != DELIVERY { return false }
+    std.sys.Stdio.eprintln("ok: pair unchanged, only pond granted, willow and withheld excluded, pond revoked")
     true
 }
 
@@ -35,6 +39,9 @@ priv fn received_control() -> bool needs { std.sys.Fs, std.sys.Process, std.sys.
     let path = temp.join("snapshot")?
     std.sys.write_text(path, DELIVERY)?
     if !received(path)? { return false }
-    std.sys.write_text(path, DELIVERY.replace("pond", "reed"))?
-    !received(path)?
+    for altered in [DELIVERY.replace("pond", "reed"), DELIVERY.replace("willow", "hidden"), "$DELIVERY\n"] {
+        std.sys.write_text(path, altered)?
+        if received(path)? { return false }
+    }
+    true
 }

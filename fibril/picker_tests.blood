@@ -162,3 +162,24 @@ test "expansion rejects drift in earlier scores and the unseen next hit" {
         }
     }
 }
+
+test "revoking one grant retires pending evidence and keeps the other grant usable" {
+    provide { std.sys.MemFs } {
+        let s = Search {}
+        let session = Session { catalogue: notes_catalogue() }
+        allow_two(mut s, mut session)?
+        let before = session.catalogue.clone()
+        let _ = picker(mut s, mut session, "start-all sink")
+        let g = s.generation
+        assert picker(mut s, mut session, "revoke 8") == "unknown object"
+        assert s.generation == g && s.notes.len() == 2
+        assert picker(mut s, mut session, "revoke 0") == "revoked #0"
+        assert s.pending.is_none() && s.previews.is_empty()
+        assert picker(mut s, mut session, "revoke 0") == "not granted"
+        let found = picker(mut s, mut session, "search-all sink")
+        assert found.contains("sink inside") && !found.contains("outside")
+        assert picker(mut s, mut session, "revoke 1") == "revoked #1"
+        assert picker(mut s, mut session, "show 1") == "preview unavailable"
+        assert s.root == "/notes" && session.catalogue == before
+    }
+}

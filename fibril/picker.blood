@@ -80,6 +80,18 @@ priv fn picker(mut s: Search, mut session: Session, line: str) -> str needs { st
         revoke(mut s)
         return "collection revoked"
     }
+    if line.starts_with("revoke ") {
+        let .Some(handle) = object_id(session.catalogue, line[7..].trim()) else { return "unknown object" }
+        for i in 0..s.notes.len() {
+            if s.notes[i].object == session.catalogue.objects[handle].id {
+                let _ = s.notes.try_remove(i)
+                invalidate(mut s)
+                s.grant += 1
+                return "revoked #$handle"
+            }
+        }
+        return "not granted"
+    }
     if line == "abort" || line == "cancel" { return cancel(mut s, mut session) }
     if line == "collection" || line.starts_with("collection ") {
         invalidate(mut s)

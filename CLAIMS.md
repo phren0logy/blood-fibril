@@ -232,7 +232,7 @@ invented. These observations give no estimate of retrieval quality.
 ### Local approval after receipt
 
 On the tree based on `41ee2a4`, the [received snapshot drill](workflow/received.blood)
-accepts only the agreed invented Inbox snapshot. Run
+accepted only the single invented Inbox snapshot. At that revision run
 `blood run workflow.main -- received ABSOLUTE_FIXTURE_PATH` after building
 the CLI. The test stages the received body as a disposable Markdown copy,
 alongside a withheld note with the same search term. The CLI reports zero
@@ -360,3 +360,15 @@ Escape, Ctrl+R during ranking, and preview navigation after a completed
 reply. Ctrl+M failed to start the worker in the focused field. Ctrl+Enter
 worked. No real model ran in the compositor. The ASCII pin remains until
 both roles pass joint NFC and mixed-space checks. No live rollout.
+
+## Reviewed pair on 8370a24 plus this change
+
+With Blood 0.0.26 build `blood build cli.main -o blood-fibril` and run
+`blood run workflow.main -- received ABSOLUTE_FIXTURE_PATH`. Marrow f01d4bd
+defines the 296-byte pair. The drill accepts those exact bytes, checks the
+file again after use and rejects edits to either body or an extra newline.
+It grants only a disposable copy of pond. Willow is delivered but unavailable.
+A separate invented decoy matches both words and stays excluded. Revoking
+pond retires its preview. The picker test with two simultaneous grants checks
+that the remaining grant still works. These are local checks. Circulation
+owns the network run. The earlier single-note CPU experiment stays frozen.
