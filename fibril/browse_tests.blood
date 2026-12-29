@@ -89,25 +89,25 @@ test "explicit local model request is scoped, complete and superseded by lexical
         let query = "#home Where can I borrow a novel?"
         let reply = "p2 6.5\np3 6.4\n"
         for text in ["borrow", "#home", "#absent borrow", "#home borrow\np1 injected"] {
-            assert prepare(mut b, text).is_none()
+            assert (try prepare(mut b, text)) is .Err(.Unsupported)
         }
         for bad in ["", "p2 1\n", "p2 2\np2 1\n", "p1 2\np2 1\n", "p2 1\np3 2\n", "p2 NaN\np3 1\n", "p2 2\np3 1"] {
-            let .Some(j) = prepare(mut b, query) else { assert false; return }
-            assert finish_job(mut b, move j, bad).is_none()
+            let j = prepare(mut b, query)?
+            assert (try finish_job(mut b, move j, bad)) is .Err(.InvalidReply)
             assert read_passage(mut b, 1).is_none()
         }
-        let .Some(job) = prepare(mut b, query) else { assert false; return }
+        let job = prepare(mut b, query)?
         assert job.input == "Where can I borrow a novel?\np2 library desk\np3 bicycle shed\n"
-        let .Some(page) = finish_job(mut b, move job, reply) else { assert false; return }
+        let page = finish_job(mut b, move job, reply)?
         assert page.passages == 2 && page.rows[0].ends_with("MaxSim 6.5")
         assert (read_passage(mut b, 1) ?? "").ends_with("library desk")
-        let .Some(old) = prepare(mut b, query) else { assert false; return }
+        let old = prepare(mut b, query)?
         assert lookup(mut b, "shed").passages == 1
-        assert finish_job(mut b, move old, reply).is_none()
+        assert (try finish_job(mut b, move old, reply)) is .Err(.Superseded)
         assert (read_passage(mut b, 1) ?? "").ends_with("bicycle shed")
-        let .Some(last) = prepare(mut b, query) else { assert false; return }
+        let last = prepare(mut b, query)?
         revoke_notes(mut b)
-        assert finish_job(mut b, move last, reply).is_none()
+        assert (try finish_job(mut b, move last, reply)) is .Err(.Superseded)
         assert read_passage(mut b, 1).is_none()
     }
 }
@@ -119,12 +119,12 @@ test "local model refuses large pools and changed sources before display" {
         assert publish("/db/catalogue.fibril", notes_catalogue()) == .Saved
         std.sys.write_text("/notes/b.md", "1\n\n2\n\n3\n\n4\n\n5\n\n6\n\n7\n\n8\n\n9")?
         let .Some(large) = browser("/db", ["/notes", "1", "b.md"]) else { assert false; return }
-        assert prepare(mut large, "#home five").is_none()
+        assert (try prepare(mut large, "#home five")) is .Err(.Unsupported)
         std.sys.write_text("/notes/b.md", "desk")?
         let .Some(b) = browser("/db", ["/notes", "1", "b.md"]) else { assert false; return }
-        let .Some(job) = prepare(mut b, "#home desk") else { assert false; return }
+        let job = prepare(mut b, "#home desk")?
         std.sys.write_text("/notes/b.md", "changed")?
-        assert finish_job(mut b, move job, "p1 1\n").is_none()
+        assert (try finish_job(mut b, move job, "p1 1\n")) is .Err(.Changed)
         assert read_passage(mut b, 1).is_none()
     }
 }
@@ -140,16 +140,42 @@ test "local model preserves UTF-8 spelling and enforces the full pipe byte budge
         for extra in ["", "x"] {
             std.sys.write_text("/db/b.md", "$body$extra")?
             let .Some(b) = browser("/db", ["/db", "1", "b.md"]) else { assert false; return }
-            let job = prepare(mut b, "#home café")
+            let job = try prepare(mut b, "#home café")
             if extra.is_empty() {
-                let .Some(j) = job else { assert false; return }
+                let .Ok(j) = job else { assert false; return }
                 assert j.input == "café\np1 $body\n" && j.input.len() == 4096
-                assert finish_job(mut b, move j, "p1 1.25\n").is_some()
+                let _ = finish_job(mut b, move j, "p1 1.25\n")?
                 assert (read_passage(mut b, 1) ?? "").ends_with(body)
             } else {
-                assert job.is_none()
+                assert job is .Err(.Unsupported)
                 assert lookup(mut b, "#home desk").passages == 1
             }
         }
+    }
+}
+
+test "model full Unicode pool rejects partial and superseded scores at 4096 bytes" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        assert publish("/db/catalogue.fibril", notes_catalogue()) == .Saved
+        let unit = std.text.from_scalar(0x1d160)
+        let body = ""
+        let query = ""
+        for i in 0..455 {
+            body.push(unit)
+            if i < 111 { query.push(unit) }
+        }
+        std.text.push_scalar(mut query, 0xf81)
+        std.sys.write_text("/db/b.md", "$body\n\n$body")?
+        let .Some(b) = browser("/db", ["/db", "1", "b.md"]) else { assert false; return }
+        let job = prepare(mut b, "#home $query")?
+        assert job.input.len() == 4096 && job.input == "$query\np1 $body\np2 $body\n"
+        assert (try finish_job(mut b, move job, "p1 2\n")) is .Err(.InvalidReply)
+        assert read_passage(mut b, 1).is_none()
+        let old = prepare(mut b, "#home $query")?
+        let result = lookup(mut b, "#home $query")
+        assert result.status.contains("No matching passages")
+        assert (try finish_job(mut b, move old, "p1 2\np2 1\n")) is .Err(.Superseded)
+        assert read_passage(mut b, 1).is_none()
     }
 }

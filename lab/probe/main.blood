@@ -11,6 +11,12 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdi
     if mode != "cancel" && mode != "revoke" && mode != "finish" { return 4 }
     std.sys.write_text("$dir/$mode.started", "ok")?
     if mode != "finish" { std.sys.Clock.sleep(std.time.millis(900)) }
+    if mode == "finish" {
+        // More than a typical pipe holds. Completion requires draining stderr.
+        let line = ""
+        for i in 0..1024 { line.push("x") }
+        for i in 0..128 { std.sys.Stdio.eprintln(line) }
+    }
     std.sys.write_text("$dir/$mode.finished", "ok")?
     std.sys.Stdio.write_out("p1 1.25\n")?
     0

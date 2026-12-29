@@ -1,7 +1,7 @@
 namespace desktop
 
 @derive(Copy, Eq)
-priv enum FocusCase { Stale, Full, Resume, ClickResume, Cancel, Commit, Arrows }
+priv enum FocusCase { Stale, Full, Resume, ClickResume, Cancel, Commit, Arrows, Held }
 
 priv fn check_focus(mode: FocusCase) needs { ui.WindowHost } fails { std.sys.IoError, std.os.Errno, fibril.StoreFailure, std.Malformed, std.json.Bad } {
     provide { std.sys.MemFs } {
@@ -32,10 +32,12 @@ priv fn check_focus(mode: FocusCase) needs { ui.WindowHost } fails { std.sys.IoE
             key_event(ui.engine.EV_TEXT, 102), key_event(ui.engine.EV_TEXT, 233),
             key_event(ui.engine.EV_TEXT, 47), key_event(ui.engine.EV_TEXT, 916), down, apply
         ]
-        if mode == .Arrows {
-            let up = key_event(ui.engine.EV_KEY, 63232)
+        if mode == .Arrows || mode == .Held {
+            let mods = if mode == .Held { ui.engine.MOD_REPEAT } else { 0 }
+            let up = key_event(ui.engine.EV_KEY, 63232, mods)
+            let next = key_event(ui.engine.EV_KEY, 63233, mods)
             let modifier = if std.os.macos() { "Cmd" } else { "Ctrl" }
-            for arrow in [down, down, up, down] {
+            for arrow in [down, next, up, next] {
                 route_batch(mut p, mut sh, mut scene, [arrow], mut browser)
                 present_picker(p, mut sh, mut scene)
                 assert p.selection == .Selected && scene.focused() == ui.key("picker").child("query")
@@ -97,3 +99,24 @@ test "picker active empty resume" { provide { ui.WindowHost } { check_focus(.Res
 test "picker resumes after margin click with a fresh selection" { provide { ui.WindowHost } { check_focus(.ClickResume)? } }
 test "picker IME commit then fresh navigation" { provide { ui.WindowHost } { check_focus(.Commit)? } }
 test "picker arrows select the displayed tag ID across separate polls" { provide { ui.WindowHost } { check_focus(.Arrows)? } }
+test "picker held arrows navigate and attach the second tag" { provide { ui.WindowHost } { check_focus(.Held)? } }
+
+test "picker held arrows move search rows only outside composition and without modifiers" {
+    provide { ui.WindowHost, std.sys.MemFs } {
+        let p = Picker { active: true, results: .Some(fibril.Results { status: "", rows: ["a", "b", "c"] }), selection: .Selected }
+        let sh = ui.Window.headless(.Dark)
+        defer sh.close()
+        let scene = ui.Scene.new<Message>(540.0, 520.0)
+        let browser: Option<fibril.Browser> = .None
+        present_picker(p, mut sh, mut scene)
+        for mods in [1u32, 2, 4, 8] {
+            route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 63233, mods | ui.engine.MOD_REPEAT)], mut browser)
+            assert p.cursor == 0
+        }
+        let down = key_event(ui.engine.EV_KEY, 63233, ui.engine.MOD_REPEAT)
+        route_batch(mut p, mut sh, mut scene, [down], mut browser)
+        assert p.cursor == 1
+        route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_PREEDIT, 0, 1), down], mut browser)
+        assert p.cursor == 1 && p.selection == .Composing
+    }
+}

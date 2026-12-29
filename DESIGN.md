@@ -68,13 +68,14 @@ focus check cancels attachment. On window or query field focus loss the
 chooser suspends the query and clears selection. Reuse Ctrl+K to resume
 and select again. Valid text alone cannot reveal dropped input. This
 rule leaves read-only browsing active. Only Ctrl+Enter applies the canonical
-tag shown beside it. Plain Enter can never commit a tag. This separates
+tag selected when the key arrives. Queued navigation and confirmation can
+precede the next paint. Plain Enter can never commit a tag. This separates
 the writing gesture from ordinary Return without a modal. Edits preserve the highlighted
 identity when possible and always require a fresh selection. The chooser
 observes preedit before routing events to Blood UI so the field retains
 native text handling while attachment stays disabled during composition.
 Refresh shortcuts when composition ends, before routing queued keys.
-Outside composition the picker handles unmodified Up and Down before
+Outside composition the picker handles plain and repeated Up and Down before
 the single-line editor can consume them as caret movement. Use Command
 on macOS for the shortcuts shown here with Ctrl.
 Keep desktop rollout on hold while the separate Strix keyboard replacement
@@ -455,7 +456,12 @@ only HOME in the environment and no note text in arguments. A trusted local
 executable is required. This is process separation without a sandbox.
 Choose a bounded complete tagged pool because lexical pruning loses
 zero-overlap candidates. Send query, passage handles and text only. Reject
-partial, unordered, duplicate, foreign or nonfinite replies. Refresh grants
+partial, unordered, duplicate, foreign or nonfinite replies. Distinguish
+changed sources, unsupported requests, supersession and invalid replies
+at the browser boundary. Only the picker owns child errors and the
+180-second deadline. Poll with a 1 ms wait to drain both pipes. The
+trusted worker must bound its diagnostics because the process layer
+buffers them before validation. Refresh grants
 and catalogue before display and again before preview. Exit the child scope
 on cancellation so even a busy encoder is killed and reaped. No background
 index, persistent vectors, automatic retries or combined score.

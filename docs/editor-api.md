@@ -114,8 +114,8 @@ and disarms attachment. Ctrl+K resumes. Require fresh navigation before
 Ctrl+Enter can attach, even when the query already identifies one tag.
 Down selects the suggested canonical tag. Further arrows move the selection.
 Any edit clears confirmation, including an exact alias. Ctrl+Enter is the
-only attachment shortcut. It applies the selected canonical name shown
-beside the shortcut. Plain Enter never writes. IME preedit clears selection. Both commit and
+only attachment shortcut. It applies the selected canonical tag. Queued
+keys can confirm before the next repaint. Plain Enter never writes. IME preedit clears selection. Both commit and
 cancellation require selecting again. Space types normally in the field. Escape closes
 the innermost action without writing a tag. A changed target or
 revision requires fresh review.

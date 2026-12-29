@@ -512,3 +512,31 @@ A separate native test dispatches Down, Down, Up, Down in individual polls
 and checks the displayed target, draft ID and stored tag ID at revision 5.
 Keep the 20 activation splits independent of that navigation check.
 Require Mac verification and a separate integrated desktop run before release.
+
+## Held arrows and optional worker on 67946b2 plus this change
+
+Blood 0.0.26. Run `blood test -k 'held arrows' -k 'model '`. The held
+arrow controls failed in both modes before accepting the repeat flag.
+Modified repeats and composition leave the list cursor alone. Attachment
+checks the final saved ID. Keys in one poll can confirm before a repaint.
+
+Before the fixes, native controls failed for first Down, immediate query
+replacement, Enter after worker failure and a blocked child past its
+deadline. The replacement control delivers an older completion after
+the new serial starts. The deadline test holds a pipe open to /bin/cat,
+requires TimedOut and aborts the child on scope exit. The desktop-model
+probe now emits 128 KiB of diagnostics before completing. Rebuild it with
+`blood build probe.main` in lab. The worker is trusted to bound its output.
+
+Avidity's invented 4096-byte pool uses U+1D160 repeated 455 times per
+paragraph and 111 times plus U+0F81 for the query. Avidity reported
+1005 query rows and 4096 rows per document. Native tests reject a partial
+answer and discard late results after lexical lookup. A disposable Linux
+trial replaced the headless window poll with a 16 ms step and shortened
+the deadline to 1.2 seconds. A Blood stand-in checked those exact bytes,
+wrote one row, filled stderr and delayed the second row. Zero-duration
+waits reached the deadline without finishing the diagnostic write.
+With a 1 ms wait, the diagnostic write finished. Timeout and a separate
+Escape after that write left no preview, allowed immediate lexical Enter
+and left neither child PID in /proc nor a delayed completion marker.
+No full inference or production latency measurement was performed.

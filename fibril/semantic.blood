@@ -7,50 +7,54 @@ pub struct Job {
     request: Request
 }
 
-pub fn prepare(mut b: Browser, text: str) -> Option<Job> needs { std.sys.Fs } {
+@derive(Copy)
+pub enum ModelError { Changed, Unsupported, Superseded, InvalidReply }
+
+pub fn prepare(mut b: Browser, text: str) -> Job needs { std.sys.Fs } fails { ModelError } {
     invalidate(mut b.search)
-    if !current(mut b) { return .None }
+    if !current(mut b) { fail .Changed }
     let query = text.trim()
-    if !query.starts_with("#") || query.contains("\n") || query.contains("\r") { return .None }
-    let end = query.find(" ") ?? { return .None }
-    let .Some(r) = begin(mut b.search, b.catalogue, query[end+1..].trim(), .Tagged(query[1..end].clone()), 8) else { return .None }
-    if r.input.passages.is_empty() || r.input.passages.len() > 8 { return .None }
+    if !query.starts_with("#") || query.contains("\n") || query.contains("\r") { fail .Unsupported }
+    let end = query.find(" ") ?? { fail .Unsupported }
+    let .Some(r) = begin(mut b.search, b.catalogue, query[end+1..].trim(), .Tagged(query[1..end].clone()), 8) else { fail .Unsupported }
+    if r.input.passages.is_empty() || r.input.passages.len() > 8 { fail .Unsupported }
     let input = "${r.input.query}\n"
     for p in r.input.passages {
         let body = p.text.replace("\r\n", " ").replace("\n", " ")
-        if body.contains("\r") { return .None }
+        if body.contains("\r") { fail .Unsupported }
         input.push("${p.id} $body\n")
     }
-    if input.len() > 4096 { return .None }
-    .Some(Job { input: move input, request: move r })
+    if input.len() > 4096 { fail .Unsupported }
+    Job { input: move input, request: move r }
 }
 
-pub fn finish_job(mut b: Browser, move job: Job, output: str) -> Option<Results> needs { std.sys.Fs } {
+pub fn finish_job(mut b: Browser, move job: Job, output: str) -> Results needs { std.sys.Fs } fails { ModelError } {
     let r = job.request
     if b.search.generation != r.generation || b.search.grant != r.grant ||
-        b.catalogue.revision != r.revision || !current(mut b) { return .None }
+        b.catalogue.revision != r.revision { fail .Superseded }
+    if !current(mut b) { fail .Changed }
     invalidate(mut b.search)
-    if output.len() > 4096 || !output.ends_with("\n") { return .None }
+    if output.len() > 4096 || !output.ends_with("\n") { fail .InvalidReply }
     let hits: Vec<avidity.MaxSimHit> = []
     for line in output[..output.len()-1].clone().split("\n") {
         let pair = line.split(" ")
-        if pair.len() != 2 { return .None }
-        let score = std.num.parse_f64(pair[1]) ?? { return .None }
+        if pair.len() != 2 { fail .InvalidReply }
+        let score = std.num.parse_f64(pair[1]) ?? { fail .InvalidReply }
         hits.push(avidity.MaxSimHit { id: pair[0].clone(), score })
     }
     let indices: Vec<u64> = []
     for i in 0..r.locations.len() { indices.push(i) }
-    let .Some(pool) = validated_pool(r, indices, move hits) else { return .None }
+    let .Some(pool) = validated_pool(r, indices, move hits) else { fail .InvalidReply }
     let result = Results { status: "Local MaxSim · check the source", passages: pool.hits.len() }
     let selected = tagged_objects(b.catalogue, r.scope)
     for i in 0..pool.locations.len() {
         let loc = pool.locations[i]
-        let .Some(handle) = by_id(b.catalogue, loc.object) else { return .None }
-        if !selected.contains(handle) || !authorized(b.search, loc) { return .None }
+        let .Some(handle) = by_id(b.catalogue, loc.object) else { fail .InvalidReply }
+        if !selected.contains(handle) || !authorized(b.search, loc) { fail .InvalidReply }
         result.rows.push("#$handle · ${loc.section.heading} · passage ${i+1} · MaxSim ${pool.hits[i].score}")
     }
     b.search.preview_scope = r.scope.clone()
     b.search.preview_revision = r.revision
     for loc in pool.locations { b.search.previews.push(Preview { location: loc.clone(), score: 0 }) }
-    .Some(move result)
+    result
 }

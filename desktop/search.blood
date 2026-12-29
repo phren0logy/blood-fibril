@@ -15,9 +15,9 @@ priv fn draw_search(p: Picker, mut v: ui.View<Message>) {
     v.key(.Enter, ui.Mods {}, .Accept)
     v.key(.Char { ch: 'r' }, ui.Mods { cmd: true }, .Revoke)
     v.text("access", "$modifier+R  Revoke note access", ui.StyleId.none())
-    if p.running { v.text("running", "Local search…   Esc  Cancel", ui.StyleId.none()); return }
     if !p.worker.is_empty() {
         v.key(.Enter, ui.Mods { cmd: true }, .Semantic)
+        if p.running { v.text("running", "Local search…   Esc  Cancel", ui.StyleId.none()); return }
         v.text("model", "$modifier+Enter  Local model · #tag words · up to 8 passages", ui.StyleId.none())
     }
     if p.preview is .Some(text) {
@@ -65,7 +65,7 @@ priv fn search_input(mut p: Picker, move msg: Message, move cmds: ui.Cmds<Messag
             if !p.running && !p.worker.is_empty() { clear_results(mut p); p.serial += 1; p.running = true }
         },
         .Accept => {
-            if p.running { clear_results(mut p) }
+            if p.running || (p.results is .Some(empty) && empty.rows.is_empty()) { clear_results(mut p) }
             if p.preview.is_some() { return cmds }
             if p.results is .Some(r) {
                 if p.query.trim().is_empty() && p.cursor < r.rows.len() {

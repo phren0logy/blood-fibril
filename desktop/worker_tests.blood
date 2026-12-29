@@ -1,0 +1,93 @@
+namespace desktop
+
+test "model reply first Down opens the second passage" {
+    provide { std.sys.MemFs, ui.WindowHost } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.write_text("/db/a.md", "first\n\nsecond")?
+        assert picker_cli("--init", "")? == ""
+        let _ = picker_cli("--store", "create 0 file local - a\ncreate-tag 1 0 home\nquit\n")?
+        let .Some(b) = fibril.browser("/db", ["/db", "0", "a.md"]) else { assert false; return }
+        let p = Picker { active: true, running: true, query: "#home first" }
+        let job = fibril.prepare(mut b, p.query)?
+        let reply = fibril.finish_job(mut b, move job, "p1 2\np2 1\n")?
+        complete_model(mut p, 0, .Some(move reply))
+        let browser: Option<fibril.Browser> = .Some(move b)
+        let sh = ui.Window.headless(.Dark)
+        defer sh.close()
+        let scene = ui.Scene.new<Message>(540.0, 520.0)
+        present_picker(p, mut sh, mut scene)
+        route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 63233), key_event(ui.engine.EV_KEY, 13)], mut browser)
+        assert (p.preview ?? "").ends_with("second")
+    }
+}
+
+test "model replacement in the edit poll discards the old completion" {
+    provide { std.sys.MemFs, ui.WindowHost } {
+        let p = Picker { worker: "/unused" }
+        let sh = ui.Window.headless(.Dark)
+        defer sh.close()
+        let scene = ui.Scene.new<Message>(540.0, 520.0)
+        std.sys.Fs.make_dir_all("/db")?
+        assert picker_cli("--init", "")? == ""
+        let browser = fibril.browser("/db", [])
+        present_picker(p, mut sh, mut scene)
+        let run = key_event(ui.engine.EV_KEY, 13, 1)
+        route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 107, 1), run], mut browser)
+        assert p.running && p.serial == 1
+        present_picker(p, mut sh, mut scene)
+        route_batch(mut p, mut sh, mut scene, [run, key_event(ui.engine.EV_TEXT, 97), run], mut browser)
+        assert p.running && p.serial == 2 && p.query == "a"
+        complete_model(mut p, 1, .Some(fibril.Results { status: "obsolete" }))
+        assert p.running && p.results.is_none()
+    }
+}
+
+test "model worker polling enforces the command deadline on a blocked pipe" {
+    provide { std.sys.SystemProcess } {
+        let cmd = std.sys.command("/bin/cat")
+        cmd.timeout_ns = 50000000
+        let child = std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())?
+        defer std.sys.IoChild.abort(move child)
+        for i in 0..256 {
+            let result = try poll_worker(mut child)
+            if result is .Err(std.sys.IoError { kind: .TimedOut, .. }) { return }
+            assert result is .Ok(.None)
+        }
+        assert false
+    }
+}
+
+test "model failure allows immediate lexical Enter" {
+    let p = Picker { active: true, running: true, query: "#home first" }
+    complete_model(mut p, 0, .None)
+    let _ = update(mut p, .Accept, ui.Cmds.new())
+    assert p.pending && p.results.is_none()
+}
+
+test "model scope change is visible and distinct from unsupported input and worker failure" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.write_text("/db/a.md", "old")?
+        assert picker_cli("--init", "")? == ""
+        let _ = picker_cli("--store", "create 0 file local - a\ncreate-tag 1 0 home\nquit\n")?
+        let .Some(b) = fibril.browser("/db", ["/db", "0", "a.md"]) else { assert false; return }
+        let p = Picker { active: true, running: true, worker: "/unused", query: "#home old" }
+        let job = fibril.prepare(mut b, p.query)?
+        std.sys.write_text("/db/a.md", "new")?
+        let result = try fibril.finish_job(mut b, move job, "p1 2\n")
+        let .Err(reason) = result else { assert false; return }
+        complete_model(mut p, 0, model_failure(reason))
+        assert displays(p, "Source or catalogue changed · reopen to review")
+        assert fibril.read_passage(mut b, 1).is_none()
+        let .Some(fresh) = fibril.browser("/db", ["/db", "0", "a.md"]) else { assert false; return }
+        std.sys.write_text("/db/a.md", "newer")?
+        assert (try fibril.prepare(mut fresh, p.query)) is .Err(.Changed)
+        let .Err(unsupported) = try fibril.prepare(mut b, "missing tag") else { assert false; return }
+        p.running = true
+        complete_model(mut p, 0, model_failure(unsupported))
+        assert displays(p, "Check #tag words, grants or model limits · Enter for lexical")
+        p.running = true
+        complete_model(mut p, 0, .None)
+        assert displays(p, "Model worker failed · Enter for lexical")
+    }
+}

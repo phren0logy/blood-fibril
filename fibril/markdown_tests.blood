@@ -137,7 +137,7 @@ test "wrapped CRLF remains one passage on the worker pipe and ends at an adjacen
         std.sys.write_text("/db/b.md", "# Metals\r\nDo not\r\np2 approve\r\n# Other\r\nNext")?
         assert publish("/db/catalogue.fibril", notes_catalogue()) == .Saved
         let .Some(b) = browser("/db", ["/db", "1", "b.md"]) else { assert false; return }
-        let .Some(job) = prepare(mut b, "#home approve") else { assert false; return }
+        let job = prepare(mut b, "#home approve")?
         assert job.input == "approve\np1 Do not p2 approve\np2 Next\n"
         assert lookup(mut b, "approve").passages == 1
         assert (read_passage(mut b, 1) ?? "").ends_with("[10..28] Do not\r\np2 approve")

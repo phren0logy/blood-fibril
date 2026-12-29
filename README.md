@@ -157,7 +157,7 @@ Plain Enter never attaches a tag. Escape cancels. Home and End edit the query.
 Only unassigned tags appear. A changed catalogue requires a new selection.
 The CLI continues to work without a window or native graphics runtime.
 On macOS use Command in place of Ctrl for these shortcuts. Plain Up and
-Down navigate the list. Modified arrows remain available to the editor.
+Down navigate the list, including repeats. Modified arrows remain available to the editor.
 
 After the normal verification workflow builds the CLI, run
 `blood run workflow.main -- desktop "$PWD/fibril-picker"` on Linux with
@@ -293,7 +293,9 @@ UTF-8 input limit including IDs and delimiters. The optional worker uses
 Affinity’s Unicode 9 normalization for both roles. Rebuild the worker and
 picker together. Original Markdown spelling and byte ranges are preserved. Oversize requests and
 truncated encodings fail as a whole. Use Enter for lexical search, including
-while the worker is busy. Escape stops the worker. Editing, composing,
+while the worker is busy or after a failed model request. The picker stops
+the worker after 180 seconds and discards partial results. A valid request
+can exceed that deadline. Escape stops the worker. Editing, composing,
 leaving the window and Ctrl+R also cancel it. Enter on a result previews it.
 The picker starts no worker on a lexical miss.
 
