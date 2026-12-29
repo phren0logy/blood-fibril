@@ -690,8 +690,10 @@ catalogue validation. Scheduling and filesystem time can delay refresh.
 With cafe and cafeteria, activate, type caf, press Down twice, blur,
 refocus, resume, type e and press Down then Ctrl/Cmd+Enter. The test
 checks cafe ID `:3` before attaching and reads back cafe at revision 5.
-The [missing leave case](docs/wayland-keyboard-loss.md) exercises only
-the delivered suffix and stops before writing. This Linux checkpoint
+The [missing leave case](docs/wayland-keyboard-loss.md) exercised only
+the delivered suffix and stopped before writing. A
+[later check](#missing-keyboard-leave-on-a405ca4-plus-this-change--observed)
+covers the write. This Linux checkpoint
 does not verify native macOS delivery or unobserved keyboard removal.
 
 ### Independent Mac composition and preview recheck
@@ -1058,3 +1060,19 @@ or preview returned. Marrow a507205 ran its own receiver once and exited 0.
 This was one run over one existing private route with invented data and
 disposable stores. The replay was local, not a second transfer. It does not
 establish independent-network behavior or power-loss safety.
+
+## Missing keyboard leave on a405ca4 plus this change — observed
+
+Blood 0.0.26, Linux headless, with invented tags in MemFs. The
+[missing leave case](docs/wayland-keyboard-loss.md) now follows the
+picker's attachment call through to saved data. Run
+`blood test -k 'no keyboard leave' -k 'picker blur' -k 'activation and first character' -k 'truncated text' --engine native`.
+All four tests passed.
+
+With only the suffix of `café/Δ` delivered and no blur, the picker saves
+`afé/Δ` at revision 5. API readback confirms the shorter tag's exact ID and
+name. Removing the attachment call makes the test fail because no tag is
+saved. The pass documents a remaining risk and is not a safeguard. The same
+events also describe intentional input, so Fibril cannot detect the missing
+character. This does not exercise a compositor or show that a real host
+drops one.

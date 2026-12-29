@@ -41,6 +41,14 @@ priv fn check_focus(mode: FocusCase) needs { ui.WindowHost } fails { std.sys.IoE
             let .Some(src) = p.source else { assert false; return }
             assert src.choices[i].name == "afé/Δ" && src.choices[i].id == id.replace(":1", ":3")
             assert std.sys.Fs.read("/db/catalogue.fibril")? == before
+            // Follow main's write path for the same bytes as an intentional short query.
+            assert fibril.attach(src, i) == "ok"
+            let get = r#"{"version":1,"op":"get","id":"ID"}"#.replace("ID", id)
+            let read = picker_cli("--api", get)?
+            let tag = std.json.Cursor.new(read).field("objects")?.index(0)?.field("tags")?.index(0)?
+            assert tag.field("id")?.as_str()? == id.replace(":1", ":3")
+            assert tag.field("name")?.as_str()? == "afé/Δ"
+            assert picker_cli("--store", "get 0\nquit\n")?.ends_with("[afé/Δ]\nrev 5\n")
             return
         }
         if mode == .Arrows || mode == .Held {

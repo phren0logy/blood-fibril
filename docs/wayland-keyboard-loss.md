@@ -36,10 +36,17 @@ followed by capability loss should not duplicate blur.
 Run `blood test -k 'no keyboard leave signal'` in Fibril. The [headless test](../desktop/focus_tests.blood)
 delivers only the suffix `afé/Δ` of `café/Δ`, Down and Ctrl+Enter after
 activation. Without a gap signal this selects the shorter ID just as an
-intentional query would. The test stops before attachment and verifies
-unchanged catalogue bytes. It cannot simulate the compositor or establish
-whether a real host drops a character. On observed blur the picker suspends
-attachment until Ctrl+K and a fresh selection.
+intentional query would. Routing alone leaves the catalogue unchanged.
+The test then calls the same attachment function as the picker. It saves
+the wrong tag `afé/Δ` at revision 5, confirmed by API readback of its exact
+ID and name.
+
+Current safeguards cannot catch this. Down makes a fresh selection,
+Ctrl+Enter can confirm it before the next paint, and the catalogue
+revision is current. The test uses an in-memory store. It cannot simulate
+the compositor or establish whether a real host drops a character. On
+observed blur the picker suspends attachment until Ctrl+K and a fresh
+selection.
 
 ## Before general release
 
