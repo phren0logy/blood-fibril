@@ -5,7 +5,7 @@ Package {
     caps: [.Clock, .Env, .Fs, .Net, .Process, .Random, .Scheduler, .Stdio]
     deps: [
         Dep { name: "fibril", caps: [.Env, .Fs, .Random, .Stdio] }
-        Dep { name: "avidity", source: .Git { url: "https://github.com/phren0logy/blood-avidity.git", rev: "bd86cf8c4894df9bdda2b35075192be83ad6556f", path: "avidity" }, caps: [] }
+        Dep { name: "avidity", source: .Git { url: "https://github.com/phren0logy/blood-avidity.git", rev: "79a1f9ef4c93bcc3e5f97720807820943d859958", path: "avidity" }, caps: [] }
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
     ]
 }

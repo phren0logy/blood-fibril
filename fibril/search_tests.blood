@@ -214,3 +214,26 @@ priv fn complete(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<avid
 priv fn preview_hit(s: Search, c: Catalogue, number: u64) -> str {
     show_hit(s, c, number) catch { Refusal { reason } => reason }
 }
+
+test "a word beside curly quotes, dashes or an ellipsis is found at its original bytes" {
+    provide { std.sys.MemFs } {
+        let raw = "They called it “saffron” at once.\n\nThe sink—tile order came late.\n\nThe gardener’s notes were lost…\n\nCopper\u{202e}pipe"
+        std.sys.Fs.make_dir_all("/notes")?
+        std.sys.write_text("/notes/a.md", raw)?
+        let session = Session { catalogue: notes_catalogue() }
+        let s = Search {}
+        let _ = picker(mut s, mut session, "collection /notes")
+        let _ = picker(mut s, mut session, "allow 0 a.md")
+        let missed: Vec<str> = []
+        for query in ["saffron", "sink", "tile", "gardener", "gardener's", "lost", "“lost”"] {
+            if !picker(mut s, mut session, "search-all $query").contains("Passages 1") || s.previews.len() != 1 { missed.push(query.clone()); continue }
+            let part = s.previews[0].location.section
+            assert raw[part.start..part.end] == part.text
+        }
+        assert std.text.join(missed, " ") == ""
+        // An invisible direction control joins the word it sits in.
+        for query in ["“”", "—", "…", "saff", "copper", "pipe"] {
+            assert picker(mut s, mut session, "search-all $query").contains("no hits")
+        }
+    }
+}

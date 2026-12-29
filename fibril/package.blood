@@ -10,5 +10,5 @@ Package {
         Dep { name: "coag.fit", caps: [.Fs], source: .Git { url: "https://github.com/elcoosp/coag.git", rev: "de60d4c096b4d5224091556265917881773c158a", path: "fit" } }
         Dep { name: "coag.report", caps: [.Fs], source: .Git { url: "https://github.com/elcoosp/coag.git", rev: "de60d4c096b4d5224091556265917881773c158a", path: "report" } }
     ]
-    deps: [Dep { name: "circulation", source: .Git { url: "https://github.com/phren0logy/blood-circulation.git", rev: "b86ec998d9ac41a7dd94657a63dd83b40b455048" } }, Dep { name: "avidity", source: .Git { url: "https://github.com/phren0logy/blood-avidity.git", rev: "bd86cf8c4894df9bdda2b35075192be83ad6556f", path: "avidity" } }]
+    deps: [Dep { name: "circulation", source: .Git { url: "https://github.com/phren0logy/blood-circulation.git", rev: "b86ec998d9ac41a7dd94657a63dd83b40b455048" } }, Dep { name: "avidity", source: .Git { url: "https://github.com/phren0logy/blood-avidity.git", rev: "79a1f9ef4c93bcc3e5f97720807820943d859958", path: "avidity" } }]
 }

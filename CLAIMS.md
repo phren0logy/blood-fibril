@@ -65,7 +65,7 @@ and action string. Strict replay checks reject 27 or 29 draws. See the [campaign
   bytes across same-length log replacement and retries. Selecting a lone
   assignment never implicitly exports its prerequisite or a source binding.
 - [Lexical ranking](fibril/ranker.blood) uses published Avidity revision
-  `bd86cf8c4894df9bdda2b35075192be83ad6556f`. The normal workflow covers
+  `79a1f9ef4c93bcc3e5f97720807820943d859958`. The normal workflow covers
   the kitchen trial, literal lexical fixtures and remote removal with the
   real API. Scripted replies exercise failures independently.
 
@@ -1629,3 +1629,20 @@ lists the folder, so with one name granted it does not notice another differing
 only in case. A collision ends every grant until the user selects the folder
 again. No Mac, other case-insensitive disk or power loss was tested. The joint
 trial held each stop once.
+
+## Words beside typographic punctuation on 870cb81 plus this change
+
+Blood 0.0.26, Linux x86-64, invented notes. With Avidity bd86cf8, word search
+returned no hits for a word touching a curly quote, em dash or ellipsis, such
+as saffron in “saffron”. Avidity 79a1f9e also splits words at Unicode spaces,
+guillemets, U+2010–2029 and U+202F–205E. [The picker test](fibril/search_tests.blood)
+failed for all seven queries before the update and passes after it. Each result
+keeps its original byte range. A query made only of such marks finds nothing.
+Run `blood test -k 'curly quotes'`.
+
+**Limits.** Non-ASCII letters are not case folded or normalized, so `É` misses
+`é`. A word holding an invisible direction control still misses its plain
+spelling. Chinese and Japanese text is not split into words. Avidity's scanner
+model covers short inputs only. Avidity saw no clear change in ASCII search
+time on a busy machine. The separate lab worker keeps Avidity 425325b, because
+it uses only vector scoring.
