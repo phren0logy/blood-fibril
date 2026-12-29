@@ -19,7 +19,8 @@ and invented files.
 
 ## What has been tested
 
-Fibril `1de4900` was installed for testing on 2026-12-29.
+These were installed for testing on 2026-12-29. The command `fibril` is from
+`273be88`. The picker is from `1de4900`, and its source is the same in both.
 
 | Machine | Installed | Checked | Not checked |
 | --- | --- | --- | --- |

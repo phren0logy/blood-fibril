@@ -1733,3 +1733,22 @@ opened that way.
 
 **Limits.** No live desktop, real GPU, physical keyboard or Mac window was used.
 Going back to the old files was not tried.
+
+## The command renamed to fibril on 273be88 — tested and observed
+
+`workflow.main -- verify` passed with 192 tests and no lint findings. The change
+affects the program's name, its help text and where builds are written.
+
+`fibril` was then installed on beefmarchy, Strix and the Mac. The beefmarchy and
+Strix builds are identical. The beefmarchy picker rebuilt from this revision is
+identical to the one installed there.
+
+On Strix and the Mac, tests with new stores opened the catalogue through its
+launchers with `blood-fibril` and every Marrow file absent. With `fibril` missing,
+they refused and named the file. The Mac launchers had refused to open without
+Marrow's files before this. On beefmarchy only the menu entry's syntax and
+the command were checked.
+
+**Limits.** Nobody opened the catalogue from a live menu, or the real Mac app in a
+window. `blood-fibril` stays on all three machines until Marrow's launchers stop
+using it.
