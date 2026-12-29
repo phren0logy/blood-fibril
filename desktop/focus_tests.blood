@@ -1,7 +1,7 @@
 namespace desktop
 
 @derive(Copy, Eq)
-priv enum FocusCase { Stale, Full, Resume, OnePoll, ClickResume, Cancel, Commit, Arrows, Held }
+priv enum FocusCase { Stale, Full, Resume, OnePoll, QueuedMerge, ClickResume, Cancel, Commit, Arrows, Held }
 
 priv fn check_focus(mode: FocusCase) needs { ui.WindowHost } fails { std.sys.IoError, std.os.Errno, fibril.StoreFailure, std.Malformed, std.json.Bad } {
     provide { std.sys.MemFs } {
@@ -65,11 +65,24 @@ priv fn check_focus(mode: FocusCase) needs { ui.WindowHost } fails { std.sys.IoE
             let exit = if mode == .Commit { ui.engine.EV_COMMIT } else { ui.engine.EV_PREEDIT }
             let end: Vec<ui.engine.HostEvent> = [key_event(exit, 0), down, apply]
             route_batch(mut p, mut sh, mut scene, end, mut browser)
-        } else if mode == .OnePoll {
+        } else if mode == .OnePoll || mode == .QueuedMerge {
             let cycle: Vec<ui.engine.HostEvent> = [blur, focus, k]
             for event in full { cycle.push(event) }
             route_batch(mut p, mut sh, mut scene, cycle, mut browser)
             assert p.query == "café/Δ"
+            if mode == .QueuedMerge {
+                let .Some(i) = p.chosen else { assert false; return }
+                let .Some(src) = p.source else { assert false; return }
+                assert src.choices[i].name == "café/Δ"
+                // main attaches only after the window closes. Retire the
+                // selected ID in that interval, leaving its name as an alias.
+                assert picker_cli("--store", "merge 4 café/Δ afé/Δ\nquit\n")?.ends_with("rev 5\n")
+                let before = std.sys.Fs.read_text("/db/catalogue.fibril")?
+                assert fibril.attach(src, i) == "stale"
+                assert std.sys.Fs.read_text("/db/catalogue.fibril")? == before
+                assert picker_cli("--store", "get 0\nquit\n")?.ends_with("[]\nrev 5\n")
+                return
+            }
         } else if mode == .Resume {
             let cycle: Vec<ui.engine.HostEvent> = [blur, focus, down, apply, k]
             route_batch(mut p, mut sh, mut scene, cycle, mut browser)
@@ -102,6 +115,7 @@ test "picker full input after margin click" { provide { ui.WindowHost } { check_
 test "picker IME cancellation then fresh navigation" { provide { ui.WindowHost } { check_focus(.Cancel)? } }
 test "picker active empty resume" { provide { ui.WindowHost } { check_focus(.Resume)? } }
 test "picker blur focus resume and intact text in one poll" { provide { ui.WindowHost } { check_focus(.OnePoll)? } }
+test "picker queued confirmation cannot follow a merged tag to its survivor" { provide { ui.WindowHost } { check_focus(.QueuedMerge)? } }
 test "picker resumes after margin click with a fresh selection" { provide { ui.WindowHost } { check_focus(.ClickResume)? } }
 test "picker IME commit then fresh navigation" { provide { ui.WindowHost } { check_focus(.Commit)? } }
 test "picker arrows select the displayed tag ID across separate polls" { provide { ui.WindowHost } { check_focus(.Arrows)? } }

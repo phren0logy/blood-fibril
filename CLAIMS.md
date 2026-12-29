@@ -552,3 +552,36 @@ Ctrl+K, café/Δ, Down and Ctrl+Enter together. It verifies the exact query,
 tag and revision 5. The `missing activation trial` test rejects cancellation
 for ImmediateChord. Earlier hotplug counts used a weaker criterion and do
 not establish that every activation succeeded. No new release trial.
+
+## Queued confirmation and shared checks on 5c05341 plus this test
+
+Run `blood test -k 'queued confirmation'` with Blood 0.0.26. The native
+headless picker resumes after blur and receives the complete café/Δ query,
+Down and Ctrl+Enter in one poll. A second caller merges café/Δ into afé/Δ
+between selection at revision 4 and attachment. The original selection
+must return stale, leave the post-merge catalogue byte-identical and leave
+the original draft untagged at revision 5. Never resolve the old spelling
+again on behalf of the user. A new choice requires fresh review.
+
+[Marrow’s Linux trial](https://github.com/phren0logy/blood-marrow/blob/1df97d6ebb1b7532ff3d2e3e01c98af473064616/CLAIMS.md#revised-picker-integration--sampled-locally-rollout-on-hold)
+paired 2f4b2a8 with Fibril 4b38960 on beefmarchy. Of 100 replacements,
+49 focused attempts attached the intended tag immediately, 42 inactive
+attempts cancelled and nine partial deliveries cancelled safely. The nine
+remain inconclusive for input delivery. Both stale traces passed and the
+diagnostic caller matched nine confirmations to the draft and tag IDs.
+This sample establishes neither a repaint before confirmation nor delivery
+on another host. The follow-up test changes no release pin.
+
+## Scoped Unicode readback on 947e240
+
+Observed on beefmarchy with Blood 0.0.26 and the optional worker built
+with `--opt 1`, Avidity 425325b and Affinity f964c39. A disposable native
+caller used `#home` with café first composed and then decomposed. File 0
+was granted but outside the tag, so its p1 never crossed the worker pipe.
+File 1 supplied p2 café, p3 cafe followed by U+0301 and p4 bicycle shed.
+Both replies put p2 then p3 at 2.136215285078994, then p4 at
+1.794974440802931. Previews retained original byte ranges [8..13],
+[24..30] and [40..52]. Avidity independently checked both captured
+requests, scores, order and readbacks and rejected the reversed tie.
+This invented sample used no held-out material. It establishes no latency
+bound. Keep the model optional and lexical lookup independently usable.
