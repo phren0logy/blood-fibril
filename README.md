@@ -8,8 +8,7 @@ grants access. Revoking access leaves the tags intact.
 
 Use invented data and private disposable directories. **Desktop installations
 are for testing only.** A [Wayland focus issue (Blood #11641)](docs/wayland-keyboard-loss.md)
-and an unexplained [Strix retry failure](CLAIMS.md#desktop-and-retrieval-evidence)
-block general release. The CLI works without a window.
+blocks general release. The CLI works without a window.
 
 ## Quick start
 

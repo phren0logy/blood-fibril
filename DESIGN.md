@@ -84,8 +84,9 @@ an open excerpt on window polls against the complete source and catalogue.
 The [Wayland keyboard loss report](docs/wayland-keyboard-loss.md) describes
 the limits of relying on focus events.
 The [desktop installations](docs/picker.md) are for testing only. Keep general
-release on hold pending a Blood UI fix, retests of both removal orders and an
-explanation of the earlier [Strix retry failure](CLAIMS.md#desktop-and-retrieval-evidence).
+release on hold pending a Blood UI fix and retests of both removal orders.
+The earlier [Strix retry failure](CLAIMS.md#strix-retry-failure-on-90baa57--likely-explained)
+is likely explained by a dropped first letter, fixed in 9701c9f.
 
 **Review follow-up.** The CLI uses distinct unrestricted and tagged scopes.
 Both cancellation words discard pending work. A failed search invalidates

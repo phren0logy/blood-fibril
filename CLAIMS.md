@@ -173,7 +173,8 @@ reselection. A deliberately stale serial failed the unchanged-state check
 at revision 5 without any preedit in the picker trace. This explains a
 possible fixture race. The original burst failure remains inconclusive.
 Ten local hotplug pairs passed. The separate Strix retry failure at
-revision 5 lacks a direct tag readback and remains a desktop release blocker.
+revision 5 lacks a direct tag readback. It is now
+[likely explained](#strix-retry-failure-on-90baa57--likely-explained) and fixed.
 
 The earlier integrated trial ran in a disposable snapshot of Marrow's in-progress
 desktop changes based on `7f715060c370f1ca61f649ca1f18ad4c0acfff5d`.
@@ -328,8 +329,8 @@ Sway desktop workflow checked unchanged replies and focus return. After
 cancellation, one stale confirmation and one successful retry, the trace
 matched exactly two rows. Both identified query kitchen and kitchen/b
 by the same stable tag ID, with displayed revisions 5 and 6 respectively.
-This verifies instrumentation only. The earlier Strix failure remains
-unexplained and the desktop hold remains in force.
+This verifies instrumentation only. It did not explain the earlier Strix
+failure. See the [later reproduction](#strix-retry-failure-on-90baa57--likely-explained).
 
 ## Weftbook reader on fdfa5f3 plus this change
 
@@ -1076,3 +1077,39 @@ saved. The pass documents a remaining risk and is not a safeguard. The same
 events also describe intentional input, so Fibril cannot detect the missing
 character. This does not exercise a compositor or show that a real host
 drops one.
+
+## Strix retry failure on 90baa57 — likely explained
+
+Marrow reported two failures on Strix with Marrow e3d8c3e and Fibril
+90baa57. Iteration 8 reached revision 5 without the draft under café/Δ.
+In a separate run iteration 84 timed out with the draft untagged at
+revision 4. The tag saved in iteration 8 was not recorded.
+
+Even iterations of that fixture must cancel at revision 4 before retrying.
+The wrong save in iteration 8 therefore came from the retry, which sent
+Ctrl+K, café/Δ, Down and Return without a pause. At 90baa57 the picker
+routed a whole poll before mounting its field, so letters queued behind
+Ctrl+K were dropped.
+
+On 2026-12-29 a disposable Linux export of 90baa57, Blood 0.0.26, moved that
+loop unchanged into a function. The real headless UI routed the nine events
+with the first poll ending at each of ten boundaries.
+
+| Events in the first poll | Saved result |
+| --- | --- |
+| 1 | café/Δ at revision 5 |
+| 2 or 7 | afé/Δ at revision 5 |
+| 0, 3 to 6, 8 or 9 | Untagged at revision 4, still waiting |
+
+This one defect can produce both reported symptoms. 9701c9f fixed it by mounting
+and focusing the field before routing the next event. Run
+`blood test -k 'activation and first character'` for all ten boundaries on
+first activation and on resume. Marrow later reported 100 unpaced
+replacements on Strix with 21a6380, which includes the fix, and no wrong
+assignment. Its separate paced trial hit the time limit in the fifth case,
+whose final state is unknown.
+
+The cause remains an inference because the original tag was not recorded.
+The reproduction used no compositor, physical keyboard or Strix run. It is
+separate from [removal without leave](docs/wayland-keyboard-loss.md), which
+still holds general release.
