@@ -97,7 +97,7 @@ test "an online search needs a new key press after a frame that names the host" 
 }
 
 @derive(Copy, Eq, Show)
-priv enum Online { Alone, Both, LocalFails, Edited, Escaped, Revoked, Refused, Silent }
+priv enum Online { Alone, Both, LocalFails, Edited, Retagged, Escaped, Revoked, Refused, Silent }
 
 // Answer one waiting connection. The listener does not block.
 priv fn answer(listener: std.os.Fd, status: str) -> Option<str> needs { std.sys.Net, std.sys.Fs, std.sys.Clock } fails { std.sys.IoError, std.Malformed } {
@@ -132,12 +132,12 @@ test "picker search sends text to the named server only when every earlier step 
         }
         assert picker_cli("--init", "", dir)? == ""
         let _ = picker_cli("--store", "create 0 file local - private-name\ncreate-tag 1 0 home\nquit\n", dir)?
-        for case in [Online.Alone, .Both, .LocalFails, .Edited, .Escaped, .Revoked, .Refused, .Silent] {
+        for case in [Online.Alone, .Both, .LocalFails, .Edited, .Retagged, .Escaped, .Revoked, .Refused, .Silent] {
             let listener = std.sys.Net.listen(std.sys.SocketAddr.localhost(0), std.sys.ListenOptions {})?
             defer std.sys.Fs.close_quiet(move listener)
             std.sys.Net.set_nonblocking(listener, true)?
             let host = "127.0.0.1:${std.sys.Net.local_port(listener)?}"
-            let mode = match case { .LocalFails => "fail", .Edited => "revoke", .Escaped | .Revoked => "cancel", _ => "finish" }
+            let mode = match case { .LocalFails => "fail", .Edited | .Retagged => "revoke", .Escaped | .Revoked => "cancel", _ => "finish" }
             std.sys.write_text("$dir/mode", mode)?
             std.sys.Fs.remove("$dir/$mode.started") ?? ()
             std.sys.write_text("$dir/secret-path.md", "move sink")?
@@ -151,8 +151,17 @@ test "picker search sends text to the named server only when every earlier step 
             defer sh.close()
             let scene = ui.Scene.new<picker.Act>(540.0, 520.0)
             present_picker(p, mut sh, mut scene)
+            let enter = key_event(ui.engine.EV_KEY, 13)
+            if case == .Retagged {
+                // Start with a passage on screen.
+                route_batch(mut p, mut sh, mut scene, [enter], mut browser)
+                route_batch(mut p, mut sh, mut scene, [enter], mut browser)
+                assert std.text.join(texts(p), "\n").contains("move sink")
+                scene.invalidate()
+                present_picker(p, mut sh, mut scene)
+            }
             route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 13, 1)], mut browser)
-            assert p.running
+            assert p.running && !std.text.join(texts(p), "\n").contains("move sink")
             scene.invalidate()
             present_picker(p, mut sh, mut scene)
             let sent: Vec<str> = []
@@ -163,6 +172,10 @@ test "picker search sends text to the named server only when every earlier step 
                 picker.run_model(mut p, mut browser) { mut p, mut browser =>
                     if case == .Edited && !edited && (try std.sys.Fs.exists("$dir/revoke.started")) is .Ok(true) {
                         edited = (try std.sys.write_text("$dir/secret-path.md", "sink move")) is .Ok(_)
+                    }
+                    if case == .Retagged && !edited && (try std.sys.Fs.exists("$dir/revoke.started")) is .Ok(true) {
+                        let reply: Option<str> = try picker_cli("--store", "create-tag 2 0 late\nquit\n", dir)
+                        edited = (reply ?? "").ends_with("rev 3\n")
                     }
                     if (case == .Escaped || case == .Revoked) && !stopped && (try std.sys.Fs.exists("$dir/cancel.started")) is .Ok(true) {
                         stopped = true
@@ -193,13 +206,21 @@ test "picker search sends text to the named server only when every earlier step 
                 .Alone => "Online ranking · check the source",
                 .Both => "Local + online · check the source",
                 .LocalFails => "The local model failed",
-                .Edited => "Tags or notes changed",
+                .Edited | .Retagged => "Tags or notes changed",
                 .Refused => "Online search failed",
                 .Silent => "Online search timed out",
             }
-            assert edited == (case == .Edited)
+            assert edited == (case == .Edited || case == .Retagged)
             assert page.passages == (if case == .Alone || case == .Both { 1 } else { 0 })
             if case == .Both { assert page.rows[0].rank == "local 1 · online 1" }
+            if case == .Retagged {
+                assert std.text.join(texts(p), "\n").contains("Search again to browse tags. Reopen to search notes.") && !std.text.join(texts(p), "\n").contains("move sink")
+                scene.invalidate()
+                present_picker(p, mut sh, mut scene)
+                route_batch(mut p, mut sh, mut scene, [enter], mut browser)
+                let again = p.results ?? fibril.Results { status: "none" }
+                assert again.status == "Tagged 1 · Passages 0 · No notes open to search" && again.rows.len() == 1
+            }
             if case == .Refused {
                 scene.invalidate()
                 present_picker(p, mut sh, mut scene)

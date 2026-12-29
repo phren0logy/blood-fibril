@@ -82,7 +82,8 @@ pub fn current(mut b: Browser) -> bool needs { std.sys.Fs } {
 
 pub fn changed(b: Browser) -> Results {
     if !b.readable { return Results { refused: true, status: "The catalogue cannot be read", help: "Check that its folder is there and undamaged, then search again." } }
-    Results { refused: true, status: "Tags or notes changed", help: "Search again to continue. Reopen to use a changed note." }
+    let help = if has_notes(b) { "Search again to continue. Reopen to use a changed note." } else { "Search again to browse tags. Reopen to search notes." }
+    Results { refused: true, status: "Tags or notes changed", help }
 }
 
 pub fn has_notes(b: Browser) -> bool { !b.search.notes.is_empty() }

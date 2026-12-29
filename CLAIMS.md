@@ -1899,9 +1899,7 @@ The full workflow and the private desktop, pointer, terminal, model, online and
 hotplug trials passed. Screens were read at 540×380 and 920×520, and in terminals of
 60×18 and 110×24. Bandage reported nothing new. The same 17 long functions remain.
 
-**Limits.** All of this used private headless windows and invented notes. The combined
-search is tested when a note changes between its local and online steps. A catalogue
-change there relies on the shared check above. A phone was not used.
+**Limits.** All of this used private headless windows and invented notes. A phone was not used.
 
 **Installed.** `fc1c9b0` replaced the test installs on all three machines on 2026-12-29.
 The suite, a disposable store check and `install-check` passed on each. Old files
@@ -1921,3 +1919,22 @@ the files above. The check covers cancelling, a stale refusal, a retry and openi
 note afterwards. Strix also passed cancelling input method text. On the Mac, registering,
 tagging and finding a note through the command passed and left the note unchanged. The
 two Mac pickers were only matched by hash, not opened.
+
+## Combined search across a tag change — tested
+
+Checked on 2026-12-29 with Blood 0.0.26, on the tree committed with this section.
+
+- **Tag change between the two steps.** The [online test](desktop/online_tests.blood) opens a passage,
+  starts a combined search and adds a tag while the local step runs. The passage
+  leaves the screen when the search starts. The real online worker never connects to
+  the test server. Searching again by words lists the tagged item. With the check
+  before the online step removed, the server received a request and the test failed.
+- **Clearer advice.** A tag change closes every note. The message used to say only to
+  reopen a changed note. With no notes left open it now says "Search again to browse
+  tags. Reopen to search notes."
+- **Rows that look the same.** Two notes shared a heading and their first 80 characters.
+  Each [row](picker/notice_tests.blood) opened its own note. After a narrower search
+  only the permitted note could be picked. Avidity repeated this with its pinned
+  revision and with `8b215b7`. Only the item number tells such rows apart.
+
+**Limits.** The local model was the lab probe and the server ran on this computer.
