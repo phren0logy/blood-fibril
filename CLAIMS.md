@@ -28,6 +28,7 @@ even when different histories reach equivalent catalogues.
 | [Concurrent delivery](fibril/exchange_tests.blood) produces the expected canonical and alias membership and revision for each delivered subset. | Two writers share a fixed create and assignment. Writer 10 adds an alias then removes. Writer 20 removes then reassigns. A third replica receives every ordered subset. The higher writer wins a tick tie. | 65 / 64 |
 | [Delayed evidence](fibril/scope_tests.blood) can display and preview only after a history consisting entirely of retries. Fresh scope requires both grant and membership. | One pending tagged request, a fixed peer removal and all histories of up to three retries, removals, revocations, cancellations or superseding searches. | 156 / 155 |
 | [Tag edits cannot grant access](fibril/scope_tests.blood). No text or location enters an unrestricted, canonical or alias request. | Two initial states (never granted and revoked), up to three assignments, removals or aliases on a fixed catalogue. | 80 / 78 |
+| [Replaced draft](fibril/replacement_tests.blood) becomes searchable only after a new grant. An unrelated approved note keeps its grant and is returned after at most one stale refusal. Catalogue and approved note stay unchanged. | One draft and one approved note, both granted, on a simulated filesystem. All sequences of up to four in-place edits, swaps, removals, hard links, unlinks, searches or grants, then two searches. | 4681 / 4680 |
 
 These claims assume distinct, honest writers, valid immutable operations and
 an in-memory catalogue or simulated filesystem. The publication negative
@@ -1593,3 +1594,38 @@ back to the same 64-bit values. When the scores are truly equal, both put the
 lower ID first and Fibril refuses the reverse. Sorting the worker's scores as
 32-bit numbers failed its test. This is one invented example. No model was run,
 so it says nothing about how close real scores get.
+
+## Replaced and half-published drafts on 0ebae26 plus this change
+
+Blood 0.0.26, Linux x86-64 (beefmarchy), invented notes. No defect was found
+and the reader did not change.
+
+**Proved within the bounds listed above.** Every sequence of up to four changes
+to a granted draft leaves it unsearchable until the user grants the new version.
+The unrelated approved note keeps its grant. Run `blood test -k 'replaced draft'`.
+
+**Tested on real files.** The [workflow](workflow/weftbook.blood) promotes a
+granted draft to `approved` while the CLI is open, once by writing into the same
+file and once by swapping in a new one. The next search is refused as stale. The
+one after finds the approved note and not the promoted draft.
+
+**Observed with Marrow.** Marrow held its own CLI, built from 4d0696d plus a
+two-line pause, between linking the new file and removing the staging name.
+Fibril refused both names and still searched the approved note. After Marrow
+finished, the draft was in Review with no passages. Separately, two finished
+drafts named `Pond.md` and `pond.md` were each in Review alone, and granting both
+revoked the collection in either order. Names, inodes and hashes did not change
+during any read.
+
+**The checks can fail.** Four broken readers failed the model: one that adopts a
+changed note, one that drops every grant, one that ignores a second hard link and
+one that compares only the file's identity. A fifth, which adopts changes only to
+notes in Review, passed the earlier Weftbook tests and drill. It fails the new
+drill step.
+
+**Limits.** A new grant of a file marked `approved` makes it searchable. The
+reader cannot tell who wrote that status and shows no approval badge. It never
+lists the folder, so with one name granted it does not notice another differing
+only in case. A collision ends every grant until the user selects the folder
+again. No Mac, other case-insensitive disk or power loss was tested. The joint
+trial held each stop once.

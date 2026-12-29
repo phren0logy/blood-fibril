@@ -12,7 +12,9 @@ priv fn expect(mut child: std.sys.IoChild, input: str, expected: str) -> bool fa
     child.write_all(std.bytes.of_str(input))?
     let output = std.bytes.Bytes.new()
     while output.len() < 8192 {
-        if child.read_stdout_within(mut output, 5000000000)? == 0 { return false }
+        // No matching reply in five seconds is a failed check, not a broken pipe.
+        let count = child.read_stdout_within(mut output, 5000000000) catch { std.sys.IoError { kind: .TimedOut, .. } => 0, _ => ? }
+        if count == 0 { return false }
         let text = output.to_str() ?? { continue }
         if text.contains(expected) { return true }
     }
