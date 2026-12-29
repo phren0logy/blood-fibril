@@ -1035,3 +1035,26 @@ fifth catalogue for U+2062 and a third test for control boundaries and
 preserved script and emoji sequences. Before the change, the selected row
 for U+2062 and the U+034F label failed. The Mac result applies only to
 the earlier pair.
+
+## Interrupted Strix transfer on 0d8de63 — reported by Circulation
+
+Run `cut-strix-1229-01`, 2026-12-29, beefmarchy to Strix, Blood 0.0.26.
+Circulation 444a66e carried out the transfer and reported every result
+below. Fibril did not independently inspect the files on Strix.
+
+The transfer was killed with SIGKILL just after the file was linked into
+place. An attempt with the wrong recipient was refused and changed nothing.
+One separate explicit accept then exited 0. The 296 accepted bytes matched
+SHA-256
+`8ce26c7cd58ac9f97cf0379c28cfdafa733860ccda8a30726c4a643e06f1277e`.
+
+Fibril 0d8de63 then ran `blood run workflow.main -- received` once on the
+accepted file. It exited 0 with empty stdout and the expected `ok:` line on
+stderr. That check makes pond readable only after a local grant, revokes it,
+and keeps willow and the withheld decoy out of results. After a restart and
+a local replay of the same file, a locally added tag remained and no grant
+or preview returned. Marrow a507205 ran its own receiver once and exited 0.
+
+This was one run over one existing private route with invented data and
+disposable stores. The replay was local, not a second transfer. It does not
+establish independent-network behavior or power-loss safety.
