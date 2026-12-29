@@ -15,28 +15,8 @@ separate local scratchpad that can open this picker after saving a draft. You
 do not need Marrow to browse or search.
 
 **For testing only.** Use a [private disposable catalogue](cli.md#reopen-a-local-catalogue)
-and invented files.
-
-## What has been tested
-
-These were installed for testing on 2026-12-29. The picker is from `1b91b8e`. The
-command `fibril` is from `fc1c9b0` and builds the same from both.
-
-| Machine | Installed | Checked | Not checked |
-| --- | --- | --- | --- |
-| beefmarchy, Linux | CLI and picker | CLI. The picker passed the private desktop trial. | Your live desktop, a real GPU |
-| Strix, Linux | Two CLI copies and the picker | The same | The same, and opening it from Marrow |
-| Mac | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, refusal of bad arguments | Any window |
-
-Marrow reports that its paired check with `c86d73f` and this picker passed on
-beefmarchy. Strix last passed with the `fc1c9b0` picker. On the Mac only the command
-was checked with Marrow. The picker window was not opened.
-There is no phone app to install. The Linux tests did not
-exercise [keyboard loss without leave](wayland-keyboard-loss.md). For the earlier
-pair, Marrow `a507205` and Fibril picker `0d8de63`, Marrow reported
-one offscreen Mac pair test on 2026-12-29, using test builds of the same
-revisions. Cancel, stale refusal and retry passed. It did not use the installed
-apps, a visible window, physical keys or an input method. General release is on hold.
+and invented files. See [what has been tested](#what-has-been-tested) on Linux and
+macOS. If you are new to Fibril, start with the [command line](../README.md#quick-start).
 
 ## Build and use the window
 
@@ -319,6 +299,27 @@ can exceed that deadline. Escape stops the worker. Editing, composing,
 leaving the window and Ctrl+R also cancel it. Enter on a result previews it.
 A lexical miss never starts the worker. See the [request checks](../fibril/semantic.blood)
 and [cancellation tests](../desktop/polling_tests.blood).
+
+## What has been tested
+
+These were installed for testing on 2026-12-29. The picker is from `1b91b8e`. The
+command `fibril` is from `fc1c9b0` and builds the same from both.
+
+| Machine | Installed | Checked | Not checked |
+| --- | --- | --- | --- |
+| beefmarchy, Linux | CLI and picker | CLI. The picker passed the private desktop trial. | Your live desktop, a real GPU |
+| Strix, Linux | Two CLI copies and the picker | The same | The same, and opening it from Marrow |
+| Mac | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, refusal of bad arguments | Any window |
+
+Marrow reports that its paired check with `c86d73f` and this picker passed on
+beefmarchy. Strix last passed with the `fc1c9b0` picker. On the Mac only the command
+was checked with Marrow. The picker window was not opened.
+There is no phone app to install. The Linux tests did not
+exercise [keyboard loss without leave](wayland-keyboard-loss.md). For the earlier
+pair, Marrow `a507205` and Fibril picker `0d8de63`, Marrow reported
+one offscreen Mac pair test on 2026-12-29, using test builds of the same
+revisions. Cancel, stale refusal and retry passed. It did not use the installed
+apps, a visible window, physical keys or an input method. General release is on hold.
 
 ## Linux process checks
 

@@ -32,6 +32,9 @@ get 0
 quit
 ```
 
+`find home` lists all three references, each marked `[home/kitchen]`. The
+catalogue ends at revision 7, and `get 0` shows the tag is still there.
+
 - Use the displayed revision after each edit verb. Only changes advance it.
   Direct edits apply immediately. Prefix an edit with `preview` to stage it,
   then `confirm` or `cancel`. If another edit changes the revision, inspect
@@ -44,7 +47,8 @@ quit
   requires an existing tag or alias. `remove REV ID TAG` removes one
   assignment. `alias REV TAG ALIAS` adds a spelling for an existing tag.
   `find PATH` resolves exact aliases and matches case-sensitive canonical
-  paths at slash boundaries. Use `get ID` to inspect the local binding.
+  paths at slash boundaries. Use `get ID` to inspect the local
+  **binding**, the record of what this reference stands for on this computer.
 - `help` lists commands. EOF or `quit` discards the default memory-only session.
   The exit status is 5 if any command was refused, even if later ones worked.
   See [refusals and exit status](weftbook.md#refusals-and-exit-status).
@@ -57,13 +61,18 @@ quit
 ## Reopen a local catalogue
 
 Choose an existing private directory for disposable data. Use an absolute
-path with no symbolic links. After building, initialize once and open it
-with the second command each time.
+path with no symbolic links. This example uses a new folder inside the ignored
+`build` folder. Initialize it once, then use the last command each time.
 
 ```sh
-./build/fibril --init /absolute/path/to/disposable-directory
-./build/fibril --store /absolute/path/to/disposable-directory
+mkdir -m 700 build/catalogue
+store=$(cd build/catalogue && pwd -P)
+./build/fibril --init "$store"
+./build/fibril --store "$store"
 ```
+
+`--init` prints nothing when it succeeds. To check that edits last, add a
+reference, `quit`, reopen with `--store` and run `get 0`.
 
 Each changed edit replaces `catalogue.fibril` before reporting success.
 Local handles, bindings, tags and the writer ID survive a restart. Pending
@@ -111,10 +120,16 @@ searches remain lexical.
 
 ### Search one note
 
-For a manual trial, use an invented UTF-8 file `quote.md` in a disposable
-directory. Give it a heading `# Kitchen` and the next line
-`The contractor pays to move the sink.` Substitute the absolute directory
-below and begin with an empty session.
+Create an invented note in the ignored `build` folder. The last command prints
+the absolute path to use after `collection` below.
+
+```sh
+mkdir -p build/notes
+printf '# Kitchen\n\nThe contractor pays to move the sink.\n' > build/notes/quote.md
+(cd build/notes && pwd -P)
+```
+
+Then start `./build/fibril` with an empty session.
 
 ```text
 create 0 file local - note
@@ -131,7 +146,10 @@ find home
 quit
 ```
 
-Replace `GENERATION` with the number printed by `start`. This simulates delayed
+`search-all` finds the passage before the file has a tag. `show 1` prints its
+source, `quote.md`, and the full sentence. A **generation** is the number that
+identifies one pending search. Replace `GENERATION` with the one printed by
+`start`, for example `10` after `pending search 10`. This simulates delayed
 delivery. Expect `discarded`, then `#0 file [home/kitchen]` at revision 2.
 The refusal makes the session exit 5 on `quit` even though `find` worked.
 The [grant checks](../fibril/picker.blood) run on each search or preview.

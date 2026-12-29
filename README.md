@@ -19,13 +19,20 @@ its general release.
 
 ## Quick start
 
-You need the newest Blood release and the Clang C compiler, version 16
-or later. This version was tested with Blood 0.0.26. Install Blood from its
-[releases](https://github.com/anomalyco/blood/releases). Run these from the root
-of this repository. The first command downloads the packages Fibril uses. Stop
-if the second reports a change.
+This builds the command line program and tags one invented file. It needs no
+notes, no model and no other project installed.
+
+You need Blood and the Clang C compiler, version 16 or later, to build Fibril,
+but not to run the finished program. Follow Blood's
+[setup steps](https://github.com/anomalyco/blood#get-started) and check
+`blood --version`. Use the newest [release](https://github.com/anomalyco/blood/releases),
+including prereleases. This version was tested with Blood 0.0.26. The first
+`blood` command downloads the packages Fibril uses. Stop if `git diff` reports
+a change.
 
 ```sh
+git clone https://github.com/phren0logy/blood-fibril.git
+cd blood-fibril
 blood pkg fetch
 git diff --exit-code HEAD -- package.lock
 blood pkg fetch --frozen
@@ -34,8 +41,9 @@ blood build cli.main --opt 1 -o build/fibril
 ./build/fibril
 ```
 
-`--opt 1` avoids a bug in Clang 23.1.5. The last command starts a session that
-lives only in memory. It needs no notes and no model. Enter one line at a time.
+`--opt 1` avoids a bug in Clang 23.1.5. The last command prints a list of
+commands and starts a session that lives only in memory. Enter one line at a
+time.
 
 ```text
 create 0 file local - contractor-42
@@ -48,12 +56,16 @@ get 0
 quit
 ```
 
-The first line adds a reference to an invented file. The number after each edit
+The first line adds a reference to an invented file. `local` names where it is
+kept, `-` means no account and `contractor-42` is a name you make up for it.
+Fibril does not look for a real file. The number after each edit
 command is the catalogue's current revision, shown as `rev`. It stops you from
 editing a version you have not seen. The other `0` is the entry's ID.
 
 `find home` prints `#0 file [home/kitchen]`, because `home` includes everything
-below it. Cancelling the removal keeps the tag. Quitting discards the catalogue.
+below it. Cancelling the removal keeps the tag, so `get 0` prints
+`#0 file local - contractor-42 [home/kitchen]`. Quitting discards the catalogue.
+To keep one on disk, see [Reopen a local catalogue](docs/cli.md#reopen-a-local-catalogue).
 
 - An edit without `preview` applies at once. With `preview`, check it and then
   `confirm` or `cancel`.

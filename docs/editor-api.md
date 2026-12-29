@@ -22,8 +22,17 @@ unknown outcome. Never infer success from an exit code alone.
 
 ## Example with an invented profile
 
-Each request and the reply below it are a separate invocation. Read the
-current revision before registering a saved draft.
+To try one request, [initialize a store](cli.md#reopen-a-local-catalogue) and
+use the same shell, so that `$store` is set.
+
+```sh
+printf '%s\n' '{"version":1,"op":"capabilities"}' | ./build/fibril --api "$store"
+```
+
+In the pairs below, the first line is the request and the second is the reply.
+Each pair is a separate run of the command. Your IDs will have a long number in
+place of `31`. Copy them from your own replies. Read the current revision
+before registering a saved draft.
 
 ```json
 {"version":1,"op":"capabilities"}
