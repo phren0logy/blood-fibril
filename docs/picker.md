@@ -313,6 +313,20 @@ After the normal verification workflow builds the CLI, run
 `blood run workflow.main -- desktop "$PWD/build/fibril-picker"` on Linux with
 Sway, wtype, Foot and the renderer available. The trial creates a private
 headless compositor, keyboard and catalogue. It uses no global shortcuts.
+Before replacing an installed picker, build `build/fibril` as in the
+[Quick start](../README.md#quick-start), then run
+`blood run workflow.main -- install-check "$PWD/build/fibril-picker" "$INSTALLED"`
+outside any build sandbox. `INSTALLED` is the absolute path of the file it would replace.
+The check copies the new picker to a disposable folder laid out like the installed one.
+It fails if the picker cannot find its library there and, on Linux, runs the
+`desktop` trial. The installed file is not touched. On a Mac no window is
+opened, so it checks only that the picker starts.
+
+On a Mac, check launchers with
+`blood run workflow.main -- contained "$TEST_HOME" "$PROGRAM"`. Copy the launcher and
+a new store into `TEST_HOME` first, outside your home folder. The program cannot
+read or change your home folder or run `open`, so it cannot start Terminal that way.
+
 Run `blood run workflow.main -- hotplug "$PWD/build/fibril-picker"` to test ten
 pairs of new keyboards with and without the activation shortcut.
 Without activation, the draft must stay untagged at revision 5. Immediate

@@ -10,7 +10,6 @@ priv fn isolated(binary: str, dir: str, display: str, move args: Vec<str>) -> st
     cmd.timeout_ns = 5000000000
     cmd.env = .Some([
         "HOME=$dir", "XDG_RUNTIME_DIR=$dir", "PATH=/usr/bin", "LANG=C.UTF-8",
-        "LD_LIBRARY_PATH=/usr/local/lib",
         "WLR_BACKENDS=headless", "WLR_HEADLESS_OUTPUTS=1", "WLR_RENDERER=pixman",
         "WLR_LIBINPUT_NO_DEVICES=1", "WAYLAND_DISPLAY=$display",
     ])
@@ -158,7 +157,7 @@ priv fn desktop_trial(binary: str, trial: Trial, probe: str = "", online: str = 
         let app = std.sys.spawn_io(isolated(binary, dir, display, [dir.clone(), id.clone()]), std.sys.SpawnOptions.piped())?
         defer std.sys.IoChild.abort(move app)
         app.close_stdin()
-        if !mapped(dir, display, ipc, false)? { return false }
+        if !mapped(dir, display, ipc, false)? { std.sys.Stdio.eprintln("the picker opened no window"); return false }
         // An Enter left over from launching must not select the first tag.
         if mode == "cancelled" {
             let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["-k", "Return"]))?

@@ -110,8 +110,9 @@ exercises two CLI processes. Repeat after any subsequent edits.
 The user wants each verified build installed for testing on every machine that
 already has Fibril. This is not a general release, which stays on hold. Compare
 installed hashes with the newest verified build and skip machines that match.
-Smoke-test the exact files on disposable stores before replacing anything. Do it
-without the build sandbox, which can supply a library the machine lacks. Back
+Before replacing anything, smoke-test the exact files on disposable stores and
+run `workflow.main -- install-check` on the new picker. On a Mac, run launchers
+only through `workflow.main -- contained`. Back
 up the old binaries, copy beside the target and rename. Leave launchers,
 settings, stores and signed Marrow bundles alone. Marrow runs the paired check.
 Record each machine's result or blocker in
