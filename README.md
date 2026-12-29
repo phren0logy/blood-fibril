@@ -286,7 +286,7 @@ specified tag scope and runs with your user permissions. The worker needs
 the [pre-provisioned local assets](lab/README.md). No download is performed.
 
 ```sh
-(cd lab && blood pkg fetch --frozen && blood build worker.main -o "$PWD/local-search")
+(cd lab && blood pkg fetch --frozen && blood build worker.main --opt 1 -o "$PWD/local-search")
 ./fibril-picker "$DIR" --worker "$PWD/lab/local-search" --notes "$NOTES" 0 first.md 1 second.md
 ```
 
@@ -294,7 +294,9 @@ Press Ctrl+K, type `#home where can I borrow a novel?` and press Ctrl+Enter.
 This searches one to eight granted current passages, with a 4096-byte
 UTF-8 input limit including IDs and delimiters. The optional worker uses
 Affinity’s Unicode 9 normalization for both roles. Rebuild the worker and
-picker together. Original Markdown spelling and byte ranges are preserved. Oversize requests and
+picker together. The picker passes only `HOME` and `BLOOD_THREADS=4` to the
+worker to limit concurrent CPU work. Original Markdown spelling and byte
+ranges are preserved. Oversize requests and
 truncated encodings fail as a whole. Use Enter for lexical search, including
 while the worker is busy or after a failed model request. The picker stops
 the worker after 180 seconds and discards partial results. A valid request

@@ -5,6 +5,7 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdi
     fails { std.sys.IoError, std.Malformed } {
     let dir = std.sys.Env.var("HOME") ?? { return 2 }
     if !dir.contains("/.fibril-seat.") || !std.os.args().is_empty() { return 2 }
+    if std.sys.Env.vars_bytes().len() != 2 || (std.sys.Env.var("BLOOD_THREADS") ?? "") != "4" { return 5 }
     let input = std.sys.Stdio.read_all_bytes(4096)?.to_str()?
     if input != "sink\np1 move sink\n" { return 3 }
     let mode = std.sys.Fs.read_text("$dir/mode")?

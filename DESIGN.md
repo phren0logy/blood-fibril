@@ -452,7 +452,9 @@ labels only. It does not establish authenticity of arbitrary rendered text.
 
 Keep model assets and dependencies in a separately locked worker. The
 read-only desktop picker owns one child for one explicit Ctrl+Enter, with
-only HOME in the environment and no note text in arguments. A trusted local
+only `HOME` and `BLOOD_THREADS=4` in the environment and no note text in
+arguments. The picker sets the task budget for its child. Both libraries
+continue to use the caller's scheduler. A trusted local
 executable is required. This is process separation without a sandbox.
 Choose a bounded complete tagged pool because lexical pruning loses
 zero-overlap candidates. Send query, passage handles and text only. Reject
@@ -478,7 +480,7 @@ The reviewed pair replaces the single-envelope input in the transfer drill.
 Normalize for embedding only inside Affinity. Both roles use one model
 instance and one space. Fibril passes UTF-8 through unchanged and keeps
 the source ranges tied to the original bytes. The optional worker pins
-Avidity 425325b and Affinity f964c39. Leave cancellation at the process
+Avidity 425325b and Affinity acf8e09. Leave cancellation at the process
 boundary. The picker can stop the entire request including model loading
 and encoding. A second cancellation mechanism inside rerank would cover
 only the final scoring step.

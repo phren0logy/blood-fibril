@@ -10,6 +10,13 @@ and `blood guide testing`. Check signatures with `blood map --sig` and
 
 ## Implementation
 
+For each change, including delegated work, first demonstrate the behavior
+with real callers, failure cases and integration checks. Then simplify
+using pinned Blood guidance, existing types, packages and ownership rules.
+Recheck the behavior before optimizing. Compare speed and resource use
+on matched workloads with the same coverage. Keep the simpler version
+when measured gains do not justify the added complexity.
+
 - Start packages with `blood new`. Use idiomatic Blood for implementation,
   dependencies, fixtures, generators, tests, process drills and automation.
   Prefer the standard library, first-party packages and typed services with

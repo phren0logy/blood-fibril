@@ -585,3 +585,28 @@ Both replies put p2 then p3 at 2.136215285078994, then p4 at
 requests, scores, order and readbacks and rejected the reversed tie.
 This invented sample used no held-out material. It establishes no latency
 bound. Keep the model optional and lexical lookup independently usable.
+
+## Optional worker upgrade from 2329cc9
+
+On beefmarchy, Blood 0.0.26 at O1, the HOME-only PoolTasks width was 24.
+Affinity independently observed widths 24, 4 and 1 with the default and
+two explicit settings. The picker now requests four runnable tasks for
+its optional process. This limits contention without imposing a policy on
+either library. It does not cap OS thread count or guarantee latency.
+
+For the short scoped Unicode trial above, keep Avidity 425325b and use
+Affinity acf8e09 for its verified packed projections and attention changes.
+A disposable Fibril caller ran prepare, launched a fresh worker for each
+spelling from / with no arguments, HOME and BLOOD_THREADS=4, and checked
+finish_job and read_passage. Spawn through stdout readback took 3.378 s
+and 3.658 s including model load. Filesystem caches were not flushed.
+The entire log matched [Avidity's independent baseline](https://github.com/phren0logy/blood-avidity/blob/a1f4c2b/lab/interop/nfc-readback.txt)
+byte for byte. Avidity replayed both requests and confirmed membership,
+scores, tie order and original ranges. The rebuilt worker binary matched
+the trial binary. No speedup claim, full-window inference or holdout run.
+
+Rebuild probe.main in lab and run the private desktop-model workflow.
+The probe rejected a missing thread setting, 24 and an extra environment
+entry with exit 5. The real picker passed cancellation with lexical fallback,
+revocation and completion. The 180-second whole-process timeout still applies.
+This check does not change the installed desktop or release pin.

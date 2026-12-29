@@ -68,7 +68,7 @@ priv fn compute(mut p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Message>, 
     let job = match move request { .Ok(j) => j, .Err(e) => { return model_failure(e) } }
     let home = std.sys.Env.var("HOME") ?? { return .None }
     let cmd = std.sys.command(p.worker)
-    cmd.env = .Some(["HOME=$home"])
+    cmd.env = .Some(["HOME=$home", "BLOOD_THREADS=4"])
     cmd.cwd = "/"
     cmd.timeout_ns = 180000000000
     let child = std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())?
