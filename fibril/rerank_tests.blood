@@ -69,3 +69,20 @@ test "borrowed vector pool preserves lexical eligibility before MaxSim promotion
     let .Some(single) = reranked(selected, toy_query(), docs[1..2]) else { assert false; return }
     assert single.hits.len() == 1 && single.hits[0].id == "p2"
 }
+
+test "optional ranking cannot introduce an excluded ID or replace a newer lexical result" {
+    let c = notes_catalogue()
+    let s = selected_notes()
+    let .Some(r) = begin(mut s, c, "luggage", .Tagged("home"), 2) else { assert false; return }
+    assert rank(r.input) == .Some([])
+    let excluded = avidity.MaxSimHit { id: "p1", score: 1.0 }
+    assert validated_pool(r, [0], [excluded]).is_none()
+    let admitted = avidity.MaxSimHit { id: "p2", score: 1.0 }
+    let .Some(pool) = validated_pool(r, [0], [admitted]) else { assert false; return }
+    let .Some(newer) = begin(mut s, c, "tile", .Tagged("home"), 2) else { assert false; return }
+    assert complete(mut s, c, newer, rank(newer.input)).contains("tile")
+    provide { std.sys.MemFs } {
+        assert signed_page(mut s, c, mut pool, 1) == "discarded"
+    }
+    assert pool.cursor == 0 && preview_hit(s, c, 1).contains("tile")
+}

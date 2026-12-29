@@ -1,0 +1,48 @@
+# Optional scoped CPU trial
+
+This disposable test uses the invented notes, prompts and borrowed embedding
+views from [Avidity's joint trial](https://github.com/phren0logy/blood-avidity/tree/ba49a0683927d5c9e6aa9f878628477019a38299/lab/interop).
+It exercises a separate, explicitly requested search over a bounded pool.
+A lexical miss never starts inference. The normal workspace has no model
+dependency and neither executable starts this worker.
+
+## Reproduce with Blood 0.0.26
+
+Use fresh disposable copies of Fibril and Avidity. Check out Avidity
+`ba49a0683927d5c9e6aa9f878628477019a38299`. Its joint workspace pins
+Affinity `1678ff154814ccca0fce9e22df198182f50bb532` and Avidity
+`bd86cf8c4894df9bdda2b35075192be83ad6556f`. Use the existing, locally
+provisioned model cache described by that trial. The worker reads only
+the tokenizer, dense and base files under
+`~/.cache/blood-affinity/7bba8e7cf2075dec747fa8557f41eb90e70361ed`.
+It does not download assets.
+
+1. In Fibril's root and Avidity's `lab/interop`, run `blood pkg fetch`,
+   check `git diff --exit-code HEAD -- package.lock`, then run
+   `blood pkg fetch --frozen` and `blood check --offline`.
+2. In the disposable interop workspace copy [cpu.blood](cpu.blood) into
+   `joint/`. Rename the three `*_tests.blood` files there to `*.blood`
+   so the worker can use the fixture helpers. In `joint/package.blood`
+   rename `test_deps` to `deps` and set `caps` to
+   `[.Fs, .Env, .Stdio, .Clock]`. Move the disposable lock aside, run
+   `blood pkg lock`, and confirm the only differences are removal of
+   three `test_only` flags. Run `blood pkg fetch`, `blood pkg fetch --frozen`,
+   `blood check --offline` and `blood build joint.main -o "$PWD/worker"`.
+3. In the disposable Fibril copy, add `.Process` to `test_caps` in
+   `fibril/package.blood` and copy [scoped_tests.blood](scoped_tests.blood)
+   into `fibril/`. Run from the Fibril root with the worker's absolute path.
+
+```sh
+FIBRIL_CPU=/absolute/path/to/worker BLOOD_NO_VERDICT_CACHE=1 \
+  blood test -k 'optional CPU scope' --show-output
+```
+
+The worker accepts only the exact fixed question and two authorized
+passages. It reports when model loading finishes. The parent checks that
+lexical search completes while the child is live, aborts the first child
+and lets the second finish. One result is checked against three independent
+copies of the original session. Only the still-authorized copy may display
+it. Neither revocation nor supersession can advance the old cursor. These
+are simulated intervening actions in the parent and actual CPU inference
+in a separate process. No user notes, network service or runtime model
+installation are involved.

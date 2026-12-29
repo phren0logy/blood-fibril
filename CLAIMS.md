@@ -240,3 +240,17 @@ passages before approval, one after granting the copy and zero after
 revocation. Preview is then unavailable. The routine verification workflow
 also rejects a changed body. This tests local admission independently of
 transport. It grants no source access to a draft reference.
+
+### Optional CPU scope
+
+Based on `26be6d7` with Blood 0.0.26, the [isolated trial](lab/README.md)
+passed against the pinned Avidity and Affinity builds. Of 12 invented notes,
+three had the travel tag. Two had local grants and reached the worker.
+The worker refused any payload other than the expected pair and the fixed
+luggage question. Its lexical result was empty. After the load signal a
+separate lexical query found the luggage note while the child was still
+running. The first child was aborted. The second ranked the luggage note
+first. Revoked and superseded copies discarded the delayed response and the
+newer lexical preview remained available. The default suite also rejects
+an out-of-scope hit. This is one ASCII fixture, with no latency, quality,
+general Unicode or external-runtime equivalence claim.

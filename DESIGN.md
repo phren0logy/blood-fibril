@@ -396,3 +396,11 @@ The [workflow drill](workflow/received.blood) consumes the exact invented
 Marrow delivery after Circulation review. Only the test explicitly stages
 a local Markdown copy and grants access. The catalogue never imports draft
 text, tag policy or permissions from the received envelope.
+
+### Optional retrieval boundary
+
+The [CPU trial](lab/README.md) reuses the joint Avidity fixture in a
+disposable process. The existing lexical-first trial and this explicitly
+scoped trial share result validation and disclosure checks. Only the latter
+can include a zero-overlap passage, by prior choice of an authorized pool.
+Neither changes the ordinary lexical picker or its dependencies.

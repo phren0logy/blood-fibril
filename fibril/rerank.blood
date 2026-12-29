@@ -37,6 +37,10 @@ priv fn reranked(r: Request, query: Rows, docs: [Rows]) -> Option<RankedPool> {
     let pool: Vec<avidity.Candidate> = []
     for i in indices { pool.push(candidate(r.input.passages[i].id, docs[i])) }
     let hits = avidity.rerank(tokens(query, .Query), r.input.limit, pool) ?? { return .None }
+    validated_pool(r, indices, move hits)
+}
+
+priv fn validated_pool(r: Request, indices: [u64], move hits: Vec<avidity.MaxSimHit>) -> Option<RankedPool> {
     if hits.len() != indices.len() { return .None }
     let locations: Vec<Location> = []
     let seen: Set<str> = Set.new()
