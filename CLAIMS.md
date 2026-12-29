@@ -850,9 +850,14 @@ the built candidate. That workflow uses the JSON API and an idle session. Its
 desktop tests were read, not run. Two of their failure diagnostics can now
 print an empty report when the requested draft does not exist.
 
-The desktop picker shares the typed refusal. If a startup grant collides
-with an earlier one by ASCII case, it now refuses to open. It previously
-opened with every grant revoked. This path was reviewed, not run.
+The desktop picker shares the typed refusal. Its startup behavior is
+unchanged from d39fdf7. If the last startup grant collides with an earlier
+one by ASCII case, the picker opens with every grant revoked. Tags remain
+searchable. A grant after a collision, or any other refused grant, prevents
+opening. `blood test -k 'startup case collision'` checks this headless
+through the picker's input events, then reopens with distinct grants. The
+test passes on d39fdf7 and fails on the unpublished fa2c693, which refused
+to open.
 
 A disposable probe showed one remaining hazard. After selecting an old
 directory, `Collection NEW`, `allow 1 plan.md` and a search returned the old
