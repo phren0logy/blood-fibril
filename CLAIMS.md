@@ -1205,3 +1205,34 @@ eight name lengths up to about 300 characters. Each highlighted row stays
 inside the window with its full name. Disabling the change fails the test.
 Headless text widths are approximate. Real fonts, wide scripts, longer names
 and a resized window are untested.
+
+## Online and combined search on ad04e85 plus this change — observed with a local server
+
+Run `blood test -k 'picker search sends'`. The picker's real job path starts the
+built online worker against a server on the same computer. The lab probe, which
+returns fixed scores, stands in for the local model.
+
+| Case | Text sent | Picker |
+| --- | --- | --- |
+| Online | Once | Online ranking |
+| Local + online | Once | Combined ranking |
+| Local worker fails | None | Model worker failed |
+| Note edited during the local step | None | Source changed |
+| Server answers 503 | Once | Online search failed, then Enter finds the passage by words |
+| Server never answers, with a 300 ms limit | Not checked | Online search timed out |
+
+The request held the key, model, words and passage text. It held no file name,
+reference, tag, passage ID or directory. Removing the second source check in a
+disposable copy sent the text of the edited note and failed this test.
+
+Other tests cover the combined order with ties, a missing or bad half, edits,
+revocation and a new search before the next step, misleading addresses, bad
+replies, and one request on a redirect or refusal. These use canned replies.
+
+Outside the test suite, on Linux with Blood 0.0.26, the same HTTPS client
+reached `api.cohere.com` and `api.jina.ai` with an empty request. Both answered
+401. No note, words or key were sent. A local TLS 1.3 server with an untrusted
+certificate was refused. No search has run against a real service, so its
+reply format, limits and result quality are untested. A wrong host name on a
+trusted certificate, macOS and a visible window are untested too. Blood calls
+its TLS early pre-alpha and unaudited.

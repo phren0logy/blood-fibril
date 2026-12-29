@@ -9,7 +9,7 @@ test "model reply first Down opens the second passage" {
         let .Some(b) = fibril.browser("/db", ["/db", "0", "a.md"]) else { assert false; return }
         let p = Picker { active: true, running: true, query: "#home first" }
         let job = fibril.prepare(mut b, p.query)?
-        let reply = fibril.finish_job(mut b, move job, "p1 2\np2 1\n")?
+        let reply = fibril.finish_job(mut b, move job, .Local, ["p1 2\np2 1\n"])?
         complete_model(mut p, 0, .Some(move reply))
         let browser: Option<fibril.Browser> = .Some(move b)
         let sh = ui.Window.headless(.Dark)
@@ -74,7 +74,7 @@ test "model scope change is visible and distinct from unsupported input and work
         let p = Picker { active: true, running: true, worker: "/unused", query: "#home old" }
         let job = fibril.prepare(mut b, p.query)?
         std.sys.write_text("/db/a.md", "new")?
-        let result = try fibril.finish_job(mut b, move job, "p1 2\n")
+        let result = try fibril.finish_job(mut b, move job, .Local, ["p1 2\n"])
         let .Err(reason) = result else { assert false; return }
         complete_model(mut p, 0, model_failure(reason))
         assert displays(p, "Source or catalogue changed · reopen to review")

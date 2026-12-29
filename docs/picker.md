@@ -23,7 +23,8 @@ blood build desktop.main --opt 1 -o fibril-picker
 | Attach a selected tag in a draft window | Ctrl+Enter | Command+Return |
 | Search by words or preview a passage in a browse window | Enter | Return |
 | Revoke all note access in a browse window | Ctrl+R | Command+R |
-| Request the optional model in a configured browse window | Ctrl+Enter | Command+Return |
+| Run the chosen model or online search in a configured browse window | Ctrl+Enter | Command+Return |
+| Change between local, online and both, when both are set up | Ctrl+T | Command+T |
 
 ## Attach a tag to a saved draft
 
@@ -84,6 +85,58 @@ on idle polls too. A changed source or catalogue clears the preview.
 Revoke all note access with Ctrl+R or Command+R, even during composition.
 Reopen and choose files again to renew access. Browse mode writes nothing
 to the catalogue or standard output.
+
+## Choose a search method
+
+| Method | Set up with | Run with | Where note text goes |
+| --- | --- | --- | --- |
+| Words | Nothing | Enter | Stays in the picker |
+| Local model | `--worker` | Ctrl+Enter | A program on this computer |
+| Online | `--online` | Ctrl+Enter | The service you name |
+| Local + online | Both options | Ctrl+Enter | Both |
+
+With both set up, the picker starts on Local. Ctrl+T changes the method while
+no search is running. Every method checks grants and sources again before
+showing results. If a model or service fails, press Enter to search by words.
+
+## Online search
+
+**Use invented notes only for now.** Blood describes its own encryption code as
+early, unaudited and not for production. The service can also keep what it
+receives. Tags, file names, handles and passage numbers are not sent, but the
+words you type after the tag and the full text of the passages are.
+
+The [online worker](../online/main.blood) works with services that accept
+`model`, `query` and `documents` and return `results` with `index` and
+`relevance_score`. [Cohere](https://docs.cohere.com/reference/rerank) and
+[vLLM](https://docs.vllm.ai/en/latest/models/pooling_models/scoring/#cohere-rerank-api)
+document this format. Voyage names its list differently and will not work.
+Fibril has no default service. Set `URL` and `MODEL` to your choice, and put
+the key in `FIBRIL_ONLINE_KEY` if the service needs one.
+
+```sh
+blood build online.main --opt 1 -o online-search
+./fibril-picker "$DIR" --online "$PWD/online-search" "$URL" "$MODEL" --notes "$NOTES" 0 first.md
+```
+
+Add `--worker` before `--notes` to have all four methods. The picker shows
+the host before you search. The address must be `https://` with a lowercase
+host, a path and no user name, query or fragment. Plain `http://127.0.0.1` is
+allowed for a server on this computer. The key goes only to the online worker
+and never on a command line.
+
+Each request sends one to eight granted passages from the tag, up to 4096
+bytes, exactly as for the local model. The worker sends once. It follows no
+redirect and never retries. A reply that omits, repeats or invents a passage
+is refused whole. The picker waits up to 60 seconds. Escape stops the wait
+but cannot take back text that was already sent.
+
+**Local + online** runs the local model first. If it fails, or the notes or
+access change meanwhile, nothing is sent. Each result shows its place in both
+lists, such as `local 1 · online 3`. The lowest total comes first. Neither
+method counts for more, and scores from different models are never compared.
+If either search fails there is no combined result. Whether this finds better
+passages than either method alone has not been measured.
 
 ## Optional local search
 

@@ -1,0 +1,55 @@
+namespace online
+
+priv const URL: str = "https://rank.example/v2/rerank"
+priv const INPUT: str = "where \"now\"?\np2 library desk\np10 bicycle shed\np3 café\n"
+
+test "one online request carries only the query, text and model" {
+    provide { http.Client.Stub(.empty()) } {
+        // Extra fields are normal in these replies.
+        http.ClientStubCtrl.on_post("/v2/rerank", 200, r#"{"id":"x","results":[{"index":2,"relevance_score":0.9},{"index":0,"relevance_score":0.25,"document":{"text":"library desk"}},{"index":1,"relevance_score":0.25}],"meta":{}}"#)
+        // Equal scores follow the ID order the picker checks.
+        assert search(Target { url: URL, model: "m1", key: "secret" }, INPUT)? == "p3 0.9\np10 0.25\np2 0.25\n"
+        let sent = http.ClientStubCtrl.requests()
+        assert sent.len() == 1 && sent[0].url == URL && sent[0].method == .Post
+        assert sent[0].headers.get("authorization") == .Some("Bearer secret")
+        assert sent[0].body is .Json { data } && data == r#"{"model":"m1","query":"where \"now\"?","documents":["library desk","bicycle shed","café"]}"#
+    }
+}
+
+test "a missing, repeated, foreign or unreadable online score refuses the whole reply" {
+    for body in [r#"{"results":[{"index":0,"relevance_score":1}]}"#,
+        r#"{"results":[{"index":0,"relevance_score":1},{"index":0,"relevance_score":1},{"index":1,"relevance_score":1}]}"#,
+        r#"{"results":[{"index":0,"relevance_score":1},{"index":1,"relevance_score":1},{"index":3,"relevance_score":1}]}"#,
+        r#"{"results":[{"index":0,"relevance_score":1},{"index":1,"relevance_score":1},{"index":2,"relevance_score":1e999}]}"#,
+        r#"{"data":[]}"#, "busy"] {
+        provide { http.Client.Stub(.empty()) } {
+            http.ClientStubCtrl.on_post("/v2/rerank", 200, body)
+            assert (try search(Target { url: URL, model: "m1" }, INPUT)) is .Err(.Reply)
+        }
+    }
+}
+
+test "a redirect, refusal or server error sends one request and is not retried" {
+    for status in [201u16, 307, 401, 429, 503] {
+        provide { http.Client.Stub(.empty()) } {
+            http.ClientStubCtrl.on_post("/v2/rerank", status, "{}")
+            assert (try search(Target { url: URL, model: "m1" }, INPUT)) is .Err(.Service)
+            assert http.ClientStubCtrl.request_count() == 1
+        }
+    }
+}
+
+test "a bad address, model, key or input sends nothing" {
+    provide { http.Client.Stub(.empty()) } {
+        for url in ["http://rank.example/v2/rerank", "https://a@rank.example/v2/rerank", "rank.example"] {
+            assert (try search(Target { url: url.clone(), model: "m1" }, INPUT)) is .Err(.Address)
+        }
+        assert (try search(Target { url: URL, model: "" }, INPUT)) is .Err(.Address)
+        assert (try search(Target { url: URL, model: "m1", key: "a\nb" }, INPUT)) is .Err(.Address)
+        for raw in ["", "q\n", "q\np1 a", "q\np1 \n", "q\np1 a\np1 b\n", "\np1 a\n", "q\r\np1 a\n",
+            "q\np1 a\np2 a\np3 a\np4 a\np5 a\np6 a\np7 a\np8 a\np9 a\n"] {
+            assert (try search(Target { url: URL, model: "m1" }, raw)) is .Err(.Input)
+        }
+        assert http.ClientStubCtrl.request_count() == 0
+    }
+}

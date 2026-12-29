@@ -65,10 +65,12 @@ and the [process test](workflow/refusal.blood).
   or **Command+Return** on macOS. Plain Enter never attaches. If tagging
   fails, [reconcile the original reference](docs/editor-api.md#recovery-and-privacy)
   and retry only tagging.
-- [Search options](docs/picker.md#optional-local-search) include an experimental
-  local worker. Ordinary search uses Avidity’s lexical ranking in process.
-  `rerank-demo` uses fixed vectors. Only an explicit model request in the
-  configured read-only picker runs Affinity and Avidity together.
+- [Search options](docs/picker.md#choose-a-search-method) are words, a local
+  model, an online service, or local and online together. Words is always
+  available and stays in process. The others are experimental, need setup and
+  run only on request in the read-only picker. Online search sends your words
+  and up to eight tagged passages to the service you name.
+  `rerank-demo` uses fixed vectors.
 - [Offline replication](docs/cli.md#try-offline-replication) demonstrates
   a Circulation retry with invented catalogues. See [how the projects fit
   together](docs/blood-ecosystem.md) for ownership and boundaries.

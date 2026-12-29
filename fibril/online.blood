@@ -1,0 +1,19 @@
+namespace fibril
+
+// Where an online search sends its text. The picker shows this host and the
+// worker refuses any address this rejects, so the two cannot disagree.
+// Plain HTTP is for a server on this computer.
+pub fn destination(url: str) -> Option<str> {
+    let rest = if url.starts_with("https://") { url[8..].clone() }
+        else if url.starts_with("http://127.0.0.1:") || url.starts_with("http://127.0.0.1/") { url[7..].clone() }
+        else { return .None }
+    let end = rest.find("/") ?? { return .None }
+    if end == 0 || end > 100 { return .None }
+    for i in 0..rest.len() {
+        let c = rest.byte(i)
+        let plain = (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 45 || c == 46
+        let path = i >= end && (c == 47 || c == 95 || (c >= 65 && c <= 90))
+        if !plain && !path && !(i < end && c == 58) { return .None }
+    }
+    .Some(rest[..end].clone())
+}

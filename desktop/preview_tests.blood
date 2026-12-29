@@ -210,7 +210,7 @@ test "search revoke during preedit survives cancellation and queued Enter" {
                 route_batch(mut p, mut sh, mut scene, [cancel, enter, enter], mut browser)
             }
             let .Some(now) = move browser else { assert false; return }
-            if move job is .Some(request) { assert (try fibril.finish_job(mut now, move request, "p1 1\n")) is .Err(.Superseded) }
+            if move job is .Some(request) { assert (try fibril.finish_job(mut now, move request, .Local, ["p1 1\n"])) is .Err(.Superseded) }
             assert !p.running && !p.pending && p.preview.is_none()
             assert fibril.lookup(mut now, p.query).status.contains("No files allowed")
         }

@@ -93,21 +93,21 @@ test "explicit local model request is scoped, complete and superseded by lexical
         }
         for bad in ["", "p2 1\n", "p2 2\np2 1\n", "p1 2\np2 1\n", "p2 1\np3 2\n", "p2 NaN\np3 1\n", "p2 2\np3 1"] {
             let j = prepare(mut b, query)?
-            assert (try finish_job(mut b, move j, bad)) is .Err(.InvalidReply)
+            assert (try finish_job(mut b, move j, .Local, [bad.clone()])) is .Err(.InvalidReply)
             assert read_passage(mut b, 1).is_none()
         }
         let job = prepare(mut b, query)?
         assert job.input == "Where can I borrow a novel?\np2 library desk\np3 bicycle shed\n"
-        let page = finish_job(mut b, move job, reply)?
+        let page = finish_job(mut b, move job, .Local, [reply.clone()])?
         assert page.passages == 2 && page.rows[0].ends_with("MaxSim 6.5")
         assert (read_passage(mut b, 1) ?? "").ends_with("library desk")
         let old = prepare(mut b, query)?
         assert lookup(mut b, "shed").passages == 1
-        assert (try finish_job(mut b, move old, reply)) is .Err(.Superseded)
+        assert (try finish_job(mut b, move old, .Local, [reply.clone()])) is .Err(.Superseded)
         assert (read_passage(mut b, 1) ?? "").ends_with("bicycle shed")
         let last = prepare(mut b, query)?
         revoke_notes(mut b)
-        assert (try finish_job(mut b, move last, reply)) is .Err(.Superseded)
+        assert (try finish_job(mut b, move last, .Local, [reply.clone()])) is .Err(.Superseded)
         assert read_passage(mut b, 1).is_none()
     }
 }
@@ -124,7 +124,7 @@ test "local model refuses large pools and changed sources before display" {
         let .Some(b) = browser("/db", ["/notes", "1", "b.md"]) else { assert false; return }
         let job = prepare(mut b, "#home desk")?
         std.sys.write_text("/notes/b.md", "changed")?
-        assert (try finish_job(mut b, move job, "p1 1\n")) is .Err(.Changed)
+        assert (try finish_job(mut b, move job, .Local, ["p1 1\n"])) is .Err(.Changed)
         assert read_passage(mut b, 1).is_none()
     }
 }
@@ -144,7 +144,7 @@ test "local model preserves UTF-8 spelling and enforces the full pipe byte budge
             if extra.is_empty() {
                 let .Ok(j) = job else { assert false; return }
                 assert j.input == "café\np1 $body\n" && j.input.len() == 4096
-                let _ = finish_job(mut b, move j, "p1 1.25\n")?
+                let _ = finish_job(mut b, move j, .Local, ["p1 1.25\n"])?
                 assert (read_passage(mut b, 1) ?? "").ends_with(body)
             } else {
                 assert job is .Err(.Unsupported)
@@ -170,15 +170,15 @@ test "model full Unicode pool rejects partial and superseded scores at 4096 byte
         let .Some(b) = browser("/db", ["/db", "1", "b.md"]) else { assert false; return }
         let job = prepare(mut b, "#home $query")?
         assert job.input.len() == 4096 && job.input == "$query\np1 $body\np2 $body\n"
-        assert (try finish_job(mut b, move job, "p1 2\n")) is .Err(.InvalidReply)
+        assert (try finish_job(mut b, move job, .Local, ["p1 2\n"])) is .Err(.InvalidReply)
         assert read_passage(mut b, 1).is_none()
         let old = prepare(mut b, "#home $query")?
         let result = lookup(mut b, "#home $query")
         assert result.status.contains("No matching passages")
-        assert (try finish_job(mut b, move old, "p1 2\np2 1\n")) is .Err(.Superseded)
+        assert (try finish_job(mut b, move old, .Local, ["p1 2\np2 1\n"])) is .Err(.Superseded)
         assert read_passage(mut b, 1).is_none()
         let tied = prepare(mut b, "#home $query")?
-        let page = finish_job(mut b, move tied, "p1 1\np2 1\n")?
+        let page = finish_job(mut b, move tied, .Local, ["p1 1\np2 1\n"])?
         assert page.passages == 2
         assert (read_passage(mut b, 1) ?? "").contains("[0..1820]")
         assert (read_passage(mut b, 2) ?? "").contains("[1822..3642]")
@@ -186,5 +186,71 @@ test "model full Unicode pool rejects partial and superseded scores at 4096 byte
         assert read_passage(mut b, 2).is_none()
         assert std.sys.Fs.read_text("/db/b.md")? == "$body\n\n$body"
         assert read_passage(mut b, 1).is_none()
+    }
+}
+
+test "online and combined search order every passage and refuse a bad half" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        assert publish("/db/catalogue.fibril", notes_catalogue()) == .Saved
+        std.sys.write_text("/db/b.md", "one\n\ntwo\n\nthree")?
+        let .Some(b) = browser("/db", ["/db", "1", "b.md"]) else { assert false; return }
+        // Places: p1 is 2 and 3, p2 is 1 and 2, p3 is 3 and 1.
+        let local = "p2 9\np1 8\np3 -4\n"
+        let online = "p3 0.9\np2 0.5\np1 0.1\n"
+        let job = prepare(mut b, "#home find")?
+        let page = finish_job(mut b, move job, .Online, [online.clone()])?
+        assert page.status == "Online ranking · check the source" && page.rows[0].ends_with("online 0.9")
+        assert (read_passage(mut b, 1) ?? "").ends_with("three")
+        let both = prepare(mut b, "#home find")?
+        let mixed = finish_job(mut b, move both, .Hybrid, [local.clone(), online.clone()])?
+        assert mixed.status == "Local + online · check the source" && mixed.passages == 3
+        assert mixed.rows[0].ends_with("local 1 · online 2")
+        assert mixed.rows[1].ends_with("local 3 · online 1")
+        assert mixed.rows[2].ends_with("local 2 · online 3")
+        for i in 0..3 { assert (read_passage(mut b, i + 1) ?? "").ends_with(["two", "three", "one"][i]) }
+        // Equal scores share a place. Opposite orders tie and fall back to ID.
+        let tied = prepare(mut b, "#home find")?
+        let even = finish_job(mut b, move tied, .Hybrid, ["p1 1\np2 1\np3 0\n", "p2 1\np1 0.5\np3 0.5\n"])?
+        assert even.rows[0].ends_with("local 1 · online 1") && even.rows[1].ends_with("local 1 · online 2")
+        let refused: Vec<Vec<str>> = [[local.clone()], [local.clone(), "p3 1\n"], ["", online.clone()], [local.clone(), online.clone(), online.clone()]]
+        for bad in refused {
+            let j = prepare(mut b, "#home find")?
+            assert (try finish_job(mut b, move j, .Hybrid, bad)) is .Err(.InvalidReply)
+            assert read_passage(mut b, 1).is_none()
+        }
+    }
+}
+
+test "a recheck stops the next search after an edit, a revocation or a new search" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        assert publish("/db/catalogue.fibril", notes_catalogue()) == .Saved
+        for mode in 0..4 {
+            std.sys.write_text("/db/b.md", "desk")?
+            let .Some(b) = browser("/db", ["/db", "1", "b.md"]) else { assert false; return }
+            let job = prepare(mut b, "#home desk")?
+            if mode == 1 { std.sys.write_text("/db/b.md", "sink")? }
+            if mode == 2 { revoke_notes(mut b) }
+            if mode == 3 { let _ = lookup(mut b, "desk") }
+            let result = try recheck(mut b, job)
+            assert match mode {
+                0 => result is .Ok(_),
+                1 => result is .Err(.Changed),
+                _ => result is .Err(.Superseded),
+            }
+        }
+    }
+}
+
+test "an online address names one plain host and hides nothing" {
+    assert destination("https://api.example.com/v2/rerank") == .Some("api.example.com")
+    assert destination("https://api.example.com:8443/v1/rerank") == .Some("api.example.com:8443")
+    assert destination("http://127.0.0.1:9000/rerank") == .Some("127.0.0.1:9000")
+    for bad in ["", "https://", "https://example.com", "https:///rerank", "http://example.com/rerank",
+        "http://127.0.0.1.example.com/rerank", "http://localhost/rerank", "https://good.example@evil.example/rerank",
+        "https://example.com/rerank?key=secret", "https://example.com/rerank#x", "https://ex\u{430}mple.com/rerank",
+        "https://Example.com/rerank", "https://example.com/a b", "https://example.com/a\nb", "ftp://example.com/x"] {
+        assert destination(bad).is_none()
     }
 }

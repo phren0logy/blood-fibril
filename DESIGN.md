@@ -493,6 +493,24 @@ and catalogue before display and again before preview. Exit the child scope
 on cancellation so even a busy encoder is killed and reaped. No background
 index, persistent vectors, automatic retries or combined score.
 
+### Online and combined search
+
+The user asked for word, local, online and combined search as choices. The
+online worker is a separate program in this workspace. It reads the same
+request as the local worker and returns the same lines, so one path in the
+picker prepares, cancels and checks both. Only the online worker can use the
+network. The picker and catalogue packages cannot.
+
+[One rule](fibril/online.blood) reads the host from the address. The picker
+shows its result and the worker refuses anything it rejects. There is no
+default service. Local is the starting method when both are set up.
+
+A combined search runs local first and rechecks sources and grants before
+the online step. Both replies rank every passage, so [the combined order](fibril/semantic.blood)
+adds the two places, then uses passage ID for ties. Equal scores share a place.
+Avidity lists score fusion as future work. Move this rule there if a second
+caller needs it. No stored scores, automatic fallback to online or retry.
+
 ### Per-file revocation
 
 Receiving two selected notes confers no authority over either. The CLI can

@@ -15,10 +15,19 @@ priv fn draw_search(p: Picker, mut v: ui.View<Message>) {
     navigation(mut v)
     v.key(.Enter, ui.Mods {}, .Accept)
     v.text("access", "$modifier+R  Revoke note access", ui.StyleId.none())
-    if !p.worker.is_empty() {
+    if !p.worker.is_empty() || p.service.is_some() {
         v.key(.Enter, ui.Mods { cmd: true }, .Semantic)
-        if p.running { v.text("running", "Local search…   Esc  Cancel", ui.StyleId.none()); return }
-        v.text("model", "$modifier+Enter  Local model · #tag words · up to 8 passages", ui.StyleId.none())
+        let name = match p.method { .Local => "Local", .Online => "Online", .Hybrid => "Local + online" }
+        if p.running { v.text("running", "$name search…   Esc  Cancel", ui.StyleId.none()); return }
+        let title = if p.method == .Local { "Local model" } else { name }
+        v.text("model", "$modifier+Enter  $title · #tag words · up to 8 passages", ui.StyleId.none())
+        if p.method != .Local && p.service is .Some(s) {
+            v.text("sends", "Sends those words and passages to ${s.host}", ui.StyleId.none())
+        }
+        if !p.worker.is_empty() && p.service.is_some() {
+            v.key(.Char { ch: 't' }, ui.Mods { cmd: true }, .Method)
+            v.text("method", "$modifier+T  Local, online or both", ui.StyleId.none())
+        }
     }
     if p.preview is .Some(text) {
         v.text("back", "Esc  Back to results", ui.StyleId.none())
@@ -65,8 +74,14 @@ priv fn search_input(mut p: Picker, move msg: Message, move cmds: ui.Cmds<Messag
             else if p.results.is_some() && !p.query.is_empty() { clear_results(mut p) }
             else { p.closed = true; cmds.quit() }
         },
+        .Method => {
+            if !p.worker.is_empty() && p.service.is_some() {
+                clear_results(mut p)
+                p.method = match p.method { .Local => .Online, .Online => .Hybrid, .Hybrid => .Local }
+            }
+        },
         .Semantic => {
-            if !p.running && !p.worker.is_empty() { clear_results(mut p); p.serial += 1; p.running = true }
+            if !p.running && (!p.worker.is_empty() || p.service.is_some()) { clear_results(mut p); p.serial += 1; p.running = true }
         },
         .Accept => {
             if p.running || (p.results is .Some(empty) && empty.rows.is_empty()) { clear_results(mut p) }

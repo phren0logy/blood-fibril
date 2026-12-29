@@ -61,6 +61,9 @@ means stop and inspect the selected copy. Never widen access automatically.
 - The interactive CLI uses `collection`, per-file `allow`, `search`, `show`
   and `revoke`. The desktop picker takes explicit file handles. The optional
   local worker receives only the scoped query and candidate text on request.
+  The optional online worker sends the same text to the host the user set up.
+  That is sharing, so it needs the user's permission for those notes. An agent
+  must not add `--online`, choose a service or start an online search itself.
   Discard incomplete results and offer lexical search after failure.
 - The [editor API](editor-api.md) and attachment picker manage catalogue
   references and tags. Never pass note bodies through them. Check the

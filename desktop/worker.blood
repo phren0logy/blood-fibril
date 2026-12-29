@@ -69,20 +69,11 @@ priv fn route_batch(mut p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Messag
 
 // Keep the linear child inside one activation. Every return path reaps it.
 // `turn` handles one frame of input and reports whether the window is open.
-priv fn compute(mut p: Picker, mut browser: Option<fibril.Browser>, turn: |mut Picker, mut Option<fibril.Browser>| -> bool from { turn }) -> Option<fibril.Results>
-    needs { std.sys.Fs, std.sys.Process, std.sys.Env } fails { std.sys.IoError } {
-    let .Some(b) = std.mem.take(mut browser) else { return .None }
-    let request = try fibril.prepare(mut b, p.query)
-    browser = .Some(move b)
-    let job = match move request { .Ok(j) => j, .Err(e) => { return model_failure(e) } }
-    let home = std.sys.Env.var("HOME") ?? { return .None }
-    let cmd = std.sys.command(p.worker)
-    cmd.env = .Some(["HOME=$home", "BLOOD_THREADS=4"])
-    cmd.cwd = "/"
-    cmd.timeout_ns = p.worker_ns
+priv fn worker_reply(mut p: Picker, mut browser: Option<fibril.Browser>, cmd: std.sys.Command, input: str, turn: |mut Picker, mut Option<fibril.Browser>| -> bool from { turn }) -> Option<str>
+    needs { std.sys.Process } fails { std.sys.IoError } {
     let child = std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())?
     defer std.sys.IoChild.abort(move child)
-    child.write_all(std.bytes.of_str(job.input))?
+    child.write_all(std.bytes.of_str(input))?
     child.close_stdin()
     let serial = p.serial
     while !p.closed && p.running && p.serial == serial {
@@ -93,13 +84,62 @@ priv fn compute(mut p: Picker, mut browser: Option<fibril.Browser>, turn: |mut P
         while child.read_stdout_within(mut output, 10000000)? > 0 {
             if output.len() > 4096 { return .None }
         }
-        let rows = output.to_str() ?? { return .None }
-        let .Some(now) = std.mem.take(mut browser) else { return .None }
-        let result = try fibril.finish_job(mut now, move job, rows)
-        browser = .Some(move now)
-        return match move result { .Ok(page) => .Some(move page), .Err(e) => model_failure(e) }
+        return .Some(output.to_str() ?? { return .None })
     }
     .None
+}
+
+// The key goes to the online worker only, through its environment.
+priv fn worker_command(p: Picker, step: fibril.Method) -> Option<std.sys.Command> needs { std.sys.Env } {
+    let local = step == .Local
+    let cmd = std.sys.command(if local { p.worker } else if p.service is .Some(s) { s.worker } else { return .None })
+    if local {
+        let home = std.sys.Env.var("HOME") ?? { return .None }
+        cmd.env = .Some(["HOME=$home", "BLOOD_THREADS=4"])
+        cmd.timeout_ns = p.worker_ns
+    } else if p.service is .Some(s) {
+        cmd.args = [s.url.clone(), s.model.clone()]
+        cmd.env = .Some(if std.sys.Env.var("FIBRIL_ONLINE_KEY") is .Some(key) { ["FIBRIL_ONLINE_KEY=$key"] } else { [] })
+        cmd.timeout_ns = p.service_ns
+    }
+    cmd.cwd = "/"
+    .Some(move cmd)
+}
+
+// A combined search runs the local model first. If that fails, or the notes
+// change meanwhile, nothing is sent online.
+priv fn compute(mut p: Picker, mut browser: Option<fibril.Browser>, turn: |mut Picker, mut Option<fibril.Browser>| -> bool from { turn }) -> Option<fibril.Results>
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+    let .Some(b) = std.mem.take(mut browser) else { return .None }
+    let request = try fibril.prepare(mut b, p.query)
+    browser = .Some(move b)
+    let job = match move request { .Ok(j) => j, .Err(e) => { return model_failure(e) } }
+    let serial = p.serial
+    let method = p.method
+    let steps: Vec<fibril.Method> = match method { .Local => [.Local], .Online => [.Online], .Hybrid => [.Local, .Online] }
+    let replies: Vec<str> = []
+    for step in steps {
+        let .Some(now) = std.mem.take(mut browser) else { return .None }
+        let checked = try fibril.recheck(mut now, job)
+        browser = .Some(move now)
+        if checked is .Err(e) { return model_failure(e) }
+        let name = if step == .Local { "Model worker" } else { "Online search" }
+        let .Some(cmd) = worker_command(p, step) else { return .None }
+        let reply = worker_reply(mut p, mut browser, cmd, job.input, turn) catch {
+            std.sys.IoError { kind: .TimedOut, .. } => {
+                let status = if step == .Local { "Model timed out · Enter for lexical" } else { "Online search timed out · Enter for lexical" }
+                return .Some(fibril.Results { status })
+            },
+            std.sys.IoError { .. } => .None,
+        }
+        if p.closed || !p.running || p.serial != serial { return .None }
+        let .Some(text) = move reply else { return .Some(fibril.Results { status: "$name failed · Enter for lexical" }) }
+        replies.push(move text)
+    }
+    let .Some(now) = std.mem.take(mut browser) else { return .None }
+    let result = try fibril.finish_job(mut now, move job, method, replies)
+    browser = .Some(move now)
+    match move result { .Ok(page) => .Some(move page), .Err(e) => model_failure(e) }
 }
 
 // Run the requested job to its visible result. The window loop and the
@@ -107,10 +147,7 @@ priv fn compute(mut p: Picker, mut browser: Option<fibril.Browser>, turn: |mut P
 priv fn run_model(mut p: Picker, mut browser: Option<fibril.Browser>, turn: |mut Picker, mut Option<fibril.Browser>| -> bool from { turn })
     needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
     let serial = p.serial
-    let reply = compute(mut p, mut browser, turn) catch {
-        std.sys.IoError { kind: .TimedOut, .. } => .Some(fibril.Results { status: "Model timed out · Enter for lexical" }),
-        std.sys.IoError { .. } => .None,
-    }
+    let reply = compute(mut p, mut browser, turn)
     complete_model(mut p, serial, reply)
 }
 
