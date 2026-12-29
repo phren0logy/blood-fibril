@@ -43,6 +43,7 @@ pub fn main() -> u8 needs { std.sys.Net, std.sys.Clock, std.sys.Process, std.sys
     if args.len() == 2 && args[0] == "received" { return if received(args[1])? { 0 } else { 1 } }
     if args.len() == 3 && args[0] == "desktop-model" && args[2].starts_with("/") { return if desktop_trial(args[1], .Existing, args[2])? { 0 } else { 1 } }
     if args.len() == 4 && args[0] == "desktop-online" && args[2].starts_with("/") && args[3].starts_with("/") { return if desktop_trial(args[1], .Existing, args[3], args[2])? { 0 } else { 1 } }
+    if args.len() == 2 && args[0] == "terminal" { return if terminal_trial(args[1])? { 0 } else { 1 } }
     if args.len() == 2 && args[0] == "desktop" { return if desktop_trial(args[1], .Existing)? { 0 } else { 1 } }
     if args.len() == 2 && args[0] == "hotplug" {
         let passed: u64 = 0
@@ -62,7 +63,7 @@ pub fn main() -> u8 needs { std.sys.Net, std.sys.Clock, std.sys.Process, std.sys
         return 0
     }
     if args.len() != 1 || args[0] != "verify" {
-        std.sys.Stdio.eprintln("usage: blood run workflow.main -- verify | weftbook ABSOLUTE_VAULT before|watch|after|proposal | received ABSOLUTE_FIXTURE_PATH | campaign | replay TOKEN | oath | desktop ABSOLUTE_PICKER_PATH | desktop-model ABSOLUTE_PICKER_PATH ABSOLUTE_PROBE_PATH | desktop-online ABSOLUTE_PICKER_PATH ABSOLUTE_WORKER_PATH ABSOLUTE_PROBE_PATH | hotplug ABSOLUTE_PICKER_PATH")
+        std.sys.Stdio.eprintln("usage: blood run workflow.main -- verify | weftbook ABSOLUTE_VAULT before|watch|after|proposal | received ABSOLUTE_FIXTURE_PATH | campaign | replay TOKEN | oath | desktop ABSOLUTE_PICKER_PATH | desktop-model ABSOLUTE_PICKER_PATH ABSOLUTE_PROBE_PATH | desktop-online ABSOLUTE_PICKER_PATH ABSOLUTE_WORKER_PATH ABSOLUTE_PROBE_PATH | hotplug ABSOLUTE_PICKER_PATH | terminal ABSOLUTE_TUI_PATH")
         return 2
     }
     run(["pkg", "fetch", "--frozen"])?
@@ -72,6 +73,7 @@ pub fn main() -> u8 needs { std.sys.Net, std.sys.Clock, std.sys.Process, std.sys
     run(["test", "-k", "borrowed vector pool", "--engine", "vm"])?
     run(["lint"])?
     run(["build", "cli.main", "-o", "blood-fibril"])?
+    run(["build", "console.main", "-o", "fibril-tui"])?
     let first = session("create 0 app tasks - item\ncreate-tag 1 0 home/kitchen\nfind home")?
     let second = session("find home\nquit\n")?
     if !first.ends_with("#0 app [home/kitchen]\nrev 2\n") ||

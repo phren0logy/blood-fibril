@@ -78,11 +78,12 @@ and the [process test](workflow/refusal.blood).
   saved draft. Check the selected name, then use **Ctrl+Enter** on Linux
   or **Command+Return** on macOS. Plain Enter never attaches. If tagging
   fails, [reconcile the original reference](docs/editor-api.md#recovery-and-privacy)
-  and retry only tagging.
+  and retry only tagging. The same chooser runs [in a terminal](docs/picker.md#in-a-terminal),
+  where **Ctrl+S** attaches. A [phone version](docs/mobile.md) is an early trial.
 - [Search options](docs/picker.md#choose-a-search-method) are words, a local
   model, an online service, or local and online together. Words is always
   available and stays in process. The others are experimental, need setup and
-  run only on request in the read-only picker. Online search sends your words
+  run only on request in the read-only desktop and terminal pickers. Online search sends your words
   and up to eight tagged passages to the service you name.
   `rerank-demo` uses fixed vectors.
 - [Offline replication](docs/cli.md#try-offline-replication) demonstrates

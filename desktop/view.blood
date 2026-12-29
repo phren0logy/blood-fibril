@@ -1,0 +1,200 @@
+namespace desktop
+
+priv fn color(rgb: u32) -> ui.Color {
+    ui.Color.srgb((rgb >> 16 & 255).to_u8(), (rgb >> 8 & 255).to_u8(), (rgb & 255).to_u8(), 1.0)
+}
+
+priv fn modifier() -> str { if std.os.macos() { "Cmd" } else { "Ctrl" } }
+
+// Styles last one frame. Press sets selected rows and passages larger.
+@derive(Copy)
+priv struct Pens { mode: picker.Layout, head: ui.StyleId, ink: ui.StyleId, quiet: ui.StyleId, mark: ui.StyleId, picked: ui.StyleId, selected: ui.StyleId, field: ui.StyleId, passage: ui.StyleId, pane: ui.StyleId }
+
+priv fn pens(p: picker.State, mut v: ui.View<picker.Act>) -> Pens {
+    let c = p.look.palette
+    let mode = picker.layout(p)
+    let press = mode == .Press
+    let ink = color(c.ink)
+    let accent = color(c.accent)
+    let strong = ui.Font { face: ui.FACE_SEMIBOLD, size_pt: if press { 16.0 } else { 13.0 } }
+    Pens {
+        mode,
+        head: v.style(ui.Style { color: .Some(ink), font: ui.Font { face: ui.FACE_SEMIBOLD, size_pt: if press { 19.0 } else { 14.0 } } }),
+        ink: v.style(ui.Style { color: .Some(ink) }),
+        quiet: v.style(ui.Style { color: .Some(ui.Color.mix_srgb(color(c.bg), ink, 0.72)), font: ui.Font { size_pt: 12.0 } }),
+        mark: v.style(ui.Style { color: .Some(accent), font: ui.Font { face: ui.FACE_SEMIBOLD, size_pt: 12.0 } }),
+        // Press reverses the selected row, so its text takes the paper color.
+        picked: v.style(ui.Style { color: .Some(if press { color(c.bg) } else { ink }), font: strong }),
+        selected: v.style(ui.Style { bg: .Some(if press { ink } else { color(c.selection) }) }),
+        field: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(color(c.bg), ink, 0.08)), color: .Some(ink), radius: 4.0 }),
+        passage: v.style(ui.Style { color: .Some(ink), font: ui.Font { size_pt: if press { 17.0 } else { 14.0 } } }),
+        pane: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(color(c.bg), ink, 0.045)), clip_children: true }),
+    }
+}
+
+priv fn draw(p: picker.State, mut v: ui.View<picker.Act>) {
+    let paper = v.style(ui.Style { bg: .Some(color(p.look.palette.bg)) })
+    v.col("picker", ui.Box { h: .Fill, gap: 8.0, style: paper }.with_pad_all(16.0)) { mut v =>
+        let s = pens(p, mut v)
+        let heading = if p.source is .Some(src) { "Add a tag to saved draft #${src.handle}" } else { "Find tagged items and passages" }
+        v.row("head", ui.Box { gap: 10.0, align: .Center }) { mut v =>
+            v.text("mode", picker.layout_name(s.mode), s.mark)
+            v.text("heading", heading, s.head)
+        }
+        v.key(.Escape, ui.Mods {}, .Dismiss)
+        v.key(.Char { ch: 'l' }, ui.Mods { cmd: true }, .Layout)
+        v.key(.Char { ch: 'l' }, ui.Mods { cmd: true, shift: true }, .LayoutAll)
+        if !p.active {
+            let start = if p.selection == .Suspended { "Focus changed · ${modifier()}+K  Resume and review" } else { "${modifier()}+K  Start" }
+            v.text("start", start, s.ink)
+            v.text("help", "Wait for the search field before typing.     Esc  Cancel", s.quiet)
+            v.key(.Char { ch: 'k' }, ui.Mods { cmd: true }, .Focus)
+        } else if p.source is .Some(src) { draw_choices(p, src, s, mut v) }
+        else { draw_search(p, s, mut v) }
+        let hint = if p.look.unsaved { "Layout not saved     ${modifier()}+L  Layout" } else { "${modifier()}+L  Layout     +Shift  Use for all" }
+        v.text("look", hint, s.quiet)
+    }
+}
+
+// The marker says which row Enter would use, in every layout: ○ is only
+// suggested and ● is selected. Sonar adds each other row's distance.
+priv fn draw_row(p: picker.State, j: u64, marker: str, id: str, label: str, s: Pens, mut v: ui.View<picker.Act>) {
+    let here = j == p.cursor
+    let mark = if here { marker } else if s.mode != .Sonar { "" } else if j < p.cursor { "−${p.cursor - j}" } else { "+${j - p.cursor}" }
+    v.row("row$j", ui.Box { gap: 6.0, style: if here { s.selected } else { ui.StyleId.none() } }.with_pad_xy(8.0, 3.0)) { mut v =>
+        v.col("at", ui.Box { w: .Fixed(26.0) }) { mut v => v.text("mark", mark, if here { s.picked } else { s.quiet }) }
+        if !id.is_empty() {
+            v.col("id", ui.Box { w: .Fixed(44.0) }) { mut v => v.text("number", id, if here { s.picked } else { s.quiet }) }
+        }
+        v.col("label", ui.Box {}) { mut v => v.text("name", label, if here { s.picked } else { s.ink }) }
+    }
+}
+
+priv fn draw_choices(p: picker.State, source: fibril.Selection, s: Pens, mut v: ui.View<picker.Act>) {
+    v.field("query", "Tag name or alias", p.query, ui.FieldSpec { style: s.field }) { move text => .Changed(move text) }
+    let count = p.matches.len()
+    let start = picker.first_row(p.cursor, count, row_bytes(v.width() - 32.0, s.mode)) { j => picker.choice_label(p, source, j).len() }
+    let status = if p.selection == .Composing { "Finish composing before selecting a tag" }
+        else if source.choices.is_empty() { "No unassigned tags available" }
+        else if count == 0 { "No matching tags · shorten the query" }
+        else if p.selection == .Suggested { "${p.cursor + 1} of $count · check name, then ↓ to select" }
+        else { "${modifier()}+Enter  Attach ${picker.tag_label(source.choices[p.matches[p.cursor]].name)}" }
+    v.text("count", status, s.mark)
+    v.col("rows", ui.Box { gap: 1.0 }) { mut v =>
+        for j in start..start+picker.PAGE {
+            if j >= count { break }
+            draw_row(p, j, if p.selection == .Selected { "●" } else { "○" }, "", picker.choice_label(p, source, j), s, mut v)
+        }
+    }
+    if p.selection == .Composing { return }
+    let help = if p.selection == .Selected { "↑ ↓  Move     PgUp/PgDn  Jump     Esc  Cancel" } else { "↓  Select     PgUp/PgDn  Jump     Esc  Cancel" }
+    v.text("help", help, s.quiet)
+    navigation(mut v)
+    v.key(.Enter, ui.Mods { cmd: true }, .Apply)
+}
+
+// About how many bytes fit on one line of a list this wide. Press uses larger text.
+priv fn row_bytes(width: f32, mode: picker.Layout) -> u64 {
+    (width / (if mode == .Press { 10.0 } else { 8.5 })).to_u64()
+}
+
+priv fn navigation(mut v: ui.View<picker.Act>) {
+    v.key(.PageUp, ui.Mods {}, .Previous)
+    v.key(.PageDown, ui.Mods {}, .Next)
+    v.key(.PageUp, ui.Mods { cmd: true }, .First)
+    v.key(.PageDown, ui.Mods { cmd: true }, .Last)
+}
+
+priv fn draw_search(p: picker.State, s: Pens, mut v: ui.View<picker.Act>) {
+    v.field("query", "#tag, words, or #tag words", p.query, ui.FieldSpec { style: s.field }) { move text => .Changed(move text) }
+    v.key(.Char { ch: 'r' }, ui.Mods { cmd: true }, .Revoke)
+    if p.selection == .Composing { return }
+    navigation(mut v)
+    v.key(.Enter, ui.Mods {}, .Accept)
+    v.text("access", "${modifier()}+R  Revoke note access", s.quiet)
+    if !p.worker.is_empty() || p.service.is_some() {
+        v.key(.Enter, ui.Mods { cmd: true }, .Semantic)
+        let name = match p.method { .Local => "Local", .Online => "Online", .Hybrid => "Local + online" }
+        if p.running { v.text("running", "$name search…   Esc  Cancel", s.mark); return }
+        let title = if p.method == .Local { "Local model" } else { name }
+        v.text("model", "${modifier()}+Enter  $title · #tag words · up to 8 passages", s.quiet)
+        if p.method != .Local && p.service is .Some(service) {
+            v.text("sends", "Sends those words and passages to ${service.host}", s.mark)
+        }
+        if !p.worker.is_empty() && p.service.is_some() {
+            v.key(.Char { ch: 't' }, ui.Mods { cmd: true }, .Method)
+            v.text("method", "${modifier()}+T  Local, online or both", s.quiet)
+        }
+    }
+    let .Some(r) = p.results else {
+        v.text("help", "Enter  Search     Esc  Close", s.quiet)
+        return
+    }
+    let wide = v.width() >= 800.0 && v.height() >= 420.0
+    let mapped = wide && s.mode == .Sonar && p.cursor < r.links.len()
+    let room = v.width() - 32.0
+    if p.preview is .Some(text) {
+        v.text("back", "Esc  Back to results", s.mark)
+        v.row("reading", ui.Box { h: .Fill, gap: 16.0 }) { mut v =>
+            // Relay keeps the list beside the passage. It moves only after Esc.
+            if wide && s.mode == .Relay { v.col("rows", ui.Box { gap: 1.0 }) { mut v => draw_results(p, r, room / 2.0, s, mut v) } }
+            v.scroll("excerpt", ui.Box { h: .Fill }) { mut v => v.text("passage", text, s.passage) }
+            if mapped { draw_map(p, s, mut v) }
+        }
+        return
+    }
+    v.text("status", r.status, s.mark)
+    let count = r.rows.len()
+    let help = if count == 0 { "Edit your search or press Esc to go back" }
+        else { "${p.cursor + 1} / $count     ↑ ↓  Move     PgUp/PgDn  Jump     Esc  Back" }
+    v.text("help", help, s.quiet)
+    v.row("reading", ui.Box { gap: 16.0 }) { mut v =>
+        v.col("rows", ui.Box { gap: 1.0 }) { mut v => draw_results(p, r, if mapped { room - 316.0 } else { room }, s, mut v) }
+        if mapped { draw_map(p, s, mut v) }
+    }
+}
+
+priv fn draw_results(p: picker.State, r: fibril.Results, width: f32, s: Pens, mut v: ui.View<picker.Act>) {
+    let count = r.rows.len()
+    let start = picker.first_row(p.cursor, count, row_bytes(width, s.mode)) { i => r.rows[i].len() }
+    for i in start..start+picker.PAGE {
+        if i >= count { break }
+        let (id, label) = if s.mode == .Relay { picker.split_row(r, i) } else { ("", r.rows[i].clone()) }
+        draw_row(p, i, "●", id, picker.tag_label(label), s, mut v)
+    }
+}
+
+// Where the highlighted row leads: an item's tags, or the tags under a tag.
+// Only names already in the catalogue appear here. Nothing is opened.
+priv fn draw_map(p: picker.State, s: Pens, mut v: ui.View<picker.Act>) {
+    let names = picker.links(p)
+    let count = names.len()
+    v.col("map", ui.Box { w: .Fixed(300.0), h: .Fill, gap: 8.0, style: s.pane }.with_pad_all(12.0)) { mut v =>
+        if count == 0 { v.text("none", "No further tags from here", s.quiet) }
+        else {
+            v.row("web", ui.Box { gap: 6.0 }) { mut v =>
+                let line = ui.canvas.StrokeStyle { ink: color(p.look.palette.accent), width: 1.5 }
+                v.canvas("edges", ui.Size.new(56.0, count.to_f32() * 34.0)) { mut ctx, _ =>
+                    let origin = ui.canvas.Pt { x: 6.0, y: count.to_f32() * 17.0 }
+                    for i in 0..count {
+                        let y = 17.0 + i.to_f32() * 34.0
+                        let bend = ui.canvas.Pt { x: 34.0, y }
+                        ctx.line(origin, bend, line)
+                        ctx.line(bend, ui.canvas.Pt { x: 52.0, y }, line)
+                    }
+                }
+                v.col("tags", ui.Box {}) { mut v =>
+                    for i in 0..count {
+                        v.row("tag$i", ui.Box { h: .Fixed(34.0), gap: 6.0, align: .Center, style: v.style(ui.Style { clip_children: true }) }) { mut v =>
+                            v.text("slot", "${i+1}", s.mark)
+                            v.text("name", "#${picker.tag_label(names[i])}", s.ink)
+                        }
+                        v.key(.Char { ch: '1' + i.to_u32() }, ui.Mods { cmd: true }, .Follow(i))
+                    }
+                }
+            }
+            let keys = if count == 1 { "1" } else { "1–$count" }
+            v.text("follow", "${modifier()}+$keys  Open tag     Esc  Back", s.quiet)
+        }
+    }
+}

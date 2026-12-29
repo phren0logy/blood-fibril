@@ -1,192 +1,36 @@
 namespace desktop
 
-priv const PAGE: u64 = 6
-
-priv enum Message { Focus, Changed(str), Up, Down, Previous, Next, First, Last, Accept, Apply, Dismiss, Revoke, Semantic, Method }
-
-// An online search sends text to `host`, taken from `url`.
-priv struct Service { worker: str, format: str, url: str, model: str, host: str }
-
-priv struct Picker {
-    source: Option<fibril.Selection> = .None
-    results: Option<fibril.Results> = .None
-    preview: Option<str> = .None
-    worker: str = ""
-    worker_ns: u64 = 180000000000
-    service: Option<Service> = .None
-    service_ns: u64 = 60000000000
-    method: fibril.Method = .Local
-    running: bool = false
-    serial: u64 = 0
-    pending: bool = false
-    revoke: bool = false
-    query: str = ""
-    matches: Vec<u64> = []
-    cursor: u64 = 0
-    active: bool = false
-    selection: SelectionState = .Suggested
-    navigated: bool = false
-    chosen: Option<u64> = .None
-    closed: bool = false
-}
-
-priv fn filter_rows(mut p: Picker) {
-    let .Some(source) = p.source else { return }
-    // Choice indices identify immutable tag IDs for this window's lifetime.
-    let selected = if p.navigated && p.cursor < p.matches.len() { p.matches[p.cursor] } else { source.choices.len() }
-    p.matches.clear()
-    p.cursor = 0
-    p.navigated = false
-    let exact: Option<u64> = .None
-    for i in 0..source.choices.len() {
-        let tag = source.choices[i]
-        let found = tag.name.starts_with(p.query)
-        if tag.name == p.query { exact = .Some(p.matches.len()) }
-        for alias in tag.aliases {
-            if alias == p.query { exact = .Some(p.matches.len()) }
-            if alias.starts_with(p.query) { found = true }
-        }
-        if found {
-            if i == selected && !p.query.is_empty() {
-                p.cursor = p.matches.len()
-                p.navigated = true
-            }
-            p.matches.push(i)
-        }
-    }
-    if !p.navigated && exact is .Some(index) { p.cursor = index }
-    // A newly attached keyboard can drop the leading character before focus.
-    p.selection = .Suggested
-}
-
-priv fn navigate(mut p: Picker, msg: Message) {
-    let count = if p.results is .Some(r) { r.rows.len() } else { p.matches.len() }
-    if count == 0 { return }
-    let last = count - 1
-    p.cursor = match msg {
-        .Up => if p.cursor > 0 { p.cursor - 1 } else { 0 },
-        // A visible search row is already highlighted. Only attachment
-        // requires a first Down to arm the suggested tag.
-        .Down => if (p.source.is_none() || p.selection == .Selected) && p.cursor < last { p.cursor + 1 } else { p.cursor },
-        .Previous => if p.cursor >= PAGE { p.cursor - PAGE } else { 0 },
-        .Next => if last - p.cursor >= PAGE { p.cursor + PAGE } else { last },
-        .First => 0,
-        .Last => last,
-        _ => return,
-    }
-    p.selection = .Selected
-    p.navigated = true
-}
-
-priv fn draw(p: Picker, mut v: ui.View<Message>) {
-    let modifier = if std.os.macos() { "Cmd" } else { "Ctrl" }
-    v.col("picker", ui.Box { gap: 12.0 }.with_pad_all(20.0)) { mut v =>
-        let heading = if p.source is .Some(s) { "Add a tag to saved draft #${s.handle}" } else { "Find tagged items and passages" }
-        v.text("heading", heading, ui.StyleId.none())
-        v.key(.Escape, ui.Mods {}, .Dismiss)
-        if !p.active {
-            let start = if p.selection == .Suspended { "Focus changed · $modifier+K  Resume and review" } else { "$modifier+K  Start" }
-            v.text("start", start, ui.StyleId.none())
-            v.text("help", "Wait for the search field before typing.     Esc  Cancel", ui.StyleId.none())
-            v.key(.Char { ch: 'k' }, ui.Mods { cmd: true }, .Focus)
-            return
-        }
-        let .Some(source) = p.source else { draw_search(p, mut v); return }
-        v.field("query", "Tag name or alias", p.query, ui.FieldSpec {}) { move text => .Changed(move text) }
-        let count = p.matches.len()
-        let start = first_row(p.cursor, count) { j => choice_label(p, source, j).len() }
-        let status = if p.selection == .Composing { "Finish composing before selecting a tag" }
-            else if source.choices.is_empty() { "No unassigned tags available" }
-            else if count == 0 { "No matching tags · shorten the query" }
-            else if p.selection == .Suggested { "${p.cursor + 1} of $count · check name, then ↓ to select" }
-            else { "$modifier+Enter  Attach ${tag_label(source.choices[p.matches[p.cursor]].name)}" }
-        v.text("count", status, ui.StyleId.none())
-        for j in start..start+PAGE {
-            if j >= count { break }
-            let marker = if j != p.cursor { "    " } else if p.selection == .Selected { "▶  " } else { "▷  " }
-            v.text("row$j", "$marker${choice_label(p, source, j)}", ui.StyleId.none())
-        }
-        if p.selection == .Composing { return }
-        let help = if p.selection == .Selected { "↑ ↓  Move     PgUp/PgDn  Jump     Esc  Cancel" } else { "↓  Select     PgUp/PgDn  Jump     Esc  Cancel" }
-        v.text("help", help, ui.StyleId.none())
-        navigation(mut v)
-        v.key(.Enter, ui.Mods { cmd: true }, .Apply)
-    }
-}
-
-priv fn update(mut p: Picker, move msg: Message, move cmds: ui.Cmds<Message>) -> ui.Cmds<Message> {
-    if p.closed { return cmds }
-    let revoking = p.source.is_none() && msg is .Revoke
-    if p.selection == .Composing && !revoking { return cmds }
-    if p.source.is_none() { return search_input(mut p, move msg, move cmds) }
-    // The host can deliver more events before repainting the resume prompt.
-    if !p.active && !(msg is .Focus) && !(msg is .Dismiss) { return cmds }
-    match move msg {
-        .Focus => { p.active = true; p.selection = .Suggested; cmds.focus(ui.key("picker").child("query")) },
-        .Changed(text) => { p.query = move text; filter_rows(mut p) },
-        .Apply => {
-            if p.cursor < p.matches.len() && p.selection == .Selected {
-                p.chosen = .Some(p.matches[p.cursor])
-                p.closed = true
-                cmds.quit()
-            }
-        },
-        .Dismiss => { p.closed = true; cmds.quit() },
-        other => navigate(mut p, other),
-    }
-    cmds
-}
-
-// Read the search options and return where the note grants start. When both
-// kinds are set up, start with the one that sends nothing.
-priv fn configure(mut p: Picker, args: [str]) -> Option<u64> {
-    if args.len() == 1 { return .Some(1) }
-    let i: u64 = 1
-    while i < args.len() {
-        if args[i] == "--notes" { return if args.len() >= i + 4 { .Some(i + 1) } else { .None } }
-        if i + 1 >= args.len() || !args[i+1].starts_with("/") { return .None }
-        if args[i] == "--worker" && p.worker.is_empty() {
-            p.worker = args[i+1].clone()
-            i += 2
-        } else if args[i] == "--online" && p.service.is_none() && i + 4 < args.len() && !args[i+4].is_empty() {
-            if fibril.online_format(args[i+2]).is_none() { return .None }
-            let .Some(host) = fibril.destination(args[i+3]) else { return .None }
-            p.service = .Some(Service { worker: args[i+1].clone(), format: args[i+2].clone(), url: args[i+3].clone(), model: args[i+4].clone(), host: move host })
-            i += 5
-        } else { return .None }
-        p.method = if p.worker.is_empty() { .Online } else { .Local }
-    }
-    .None
-}
-
 pub fn main() -> u8 needs { std.sys.Process, std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
     let args = std.os.args()
-    let p = Picker {}
+    let p = picker.State {}
     let browser: Option<fibril.Browser> = .None
     if args.len() == 2 {
         p.source = fibril.selection(args[0], args[1])
         if p.source.is_none() { return 3 }
-        filter_rows(mut p)
-    } else if configure(mut p, args.view_of()) is .Some(start) {
+        picker.filter_rows(mut p)
+    } else if picker.configure(mut p, args.view_of()) is .Some(start) {
         browser = fibril.browser(args[0], args.items.slice(start, args.len()))
         if browser.is_none() { return 3 }
     } else {
         std.sys.Stdio.eprintln("usage: fibril-picker DIR [DRAFT_ID | [--worker ABSOLUTE] [--online ABSOLUTE FORMAT URL MODEL] --notes ROOT FILE_HANDLE RELATIVE.md ...]")
         return 2
     }
+    p.look = picker.open_look(args[0])
     provide { ui.WindowHost } {
-        let height: f32 = if p.source.is_none() { 520.0 } else { 380.0 }
-        let sh = ui.Window.open(540.0, height, "FibrilPicker", .Dark, .Standard {})
+        let browsing = p.source.is_none()
+        let width: f32 = if browsing { 920.0 } else { 540.0 }
+        let height: f32 = if browsing { 520.0 } else { 380.0 }
+        let sh = ui.Window.open(width, height, "FibrilPicker", .Dark, .Standard {})
         defer sh.close()
         if !sh.is_open() { return 3 }
-        let scene = ui.Scene.new<Message>(540.0, height)
+        let scene = ui.Scene.new<picker.Act>(width, height)
         // Observe preedit before shortcut dispatch. Consuming it in the field
         // would prevent the native editor from rendering the marked text.
         let events = Vec.filled(128, ui.engine.HostEvent { kind: 0, mods: 0, a: 0, b: 0, t_ns: 0 })
         while sh.is_open() && !p.closed {
             frame(mut p, mut sh, mut scene, mut events, mut browser)
             if p.running && !p.closed && sh.is_open() {
-                run_model(mut p, mut browser) { mut p, mut browser =>
+                picker.run_model(mut p, mut browser) { mut p, mut browser =>
                     frame(mut p, mut sh, mut scene, mut events, mut browser)
                     sh.is_open()
                 }
@@ -201,20 +45,16 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Stdio, std.sys.Env, std.sys
     if code == "ok" { 0 } else { 1 }
 }
 
-@derive(Copy, Eq)
-priv enum SelectionState { Suggested, Selected, Composing, Suspended }
-
-priv fn blur(mut p: Picker) {
-    if p.source.is_none() { clear_results(mut p); p.selection = .Suggested }
-    else if p.active {
-        p.active = false
-        p.navigated = false
-        filter_rows(mut p)
-        p.selection = .Suspended
+priv fn update(mut p: picker.State, move msg: picker.Act, move cmds: ui.Cmds<picker.Act>) -> ui.Cmds<picker.Act> {
+    match picker.act(mut p, move msg) {
+        .Focus => cmds.focus(ui.key("picker").child("query")),
+        .Quit => cmds.quit(),
+        .None => (),
     }
+    cmds
 }
 
-priv fn after_input(state: SelectionState, kind: u32, mods: u32) -> SelectionState {
+priv fn after_input(state: picker.SelectionState, kind: u32, mods: u32) -> picker.SelectionState {
     // EV_PREEDIT carries the byte length in mods. Zero cancels composition.
     if kind == ui.engine.EV_PREEDIT { return if mods == 0 { .Suggested } else { .Composing } }
     if state == .Composing && kind == ui.engine.EV_COMMIT {
@@ -229,8 +69,8 @@ test "IME preedit invalidates a selected tag through cancellation and commit" {
     assert after_input(pending, ui.engine.EV_KEY, 0) == .Composing
     assert after_input(pending, ui.engine.EV_PREEDIT, 0) == .Suggested
     assert after_input(pending, ui.engine.EV_COMMIT, 0) == .Suggested
-    let browser = Picker { active: true, selection: pending }
-    blur(mut browser)
+    let browser = picker.State { active: true, selection: pending }
+    picker.blur(mut browser)
     assert browser.active && browser.selection == .Suggested
     assert after_input(.Selected, ui.engine.EV_KEY, 0) == .Selected
 }

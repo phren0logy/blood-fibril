@@ -1,0 +1,125 @@
+namespace mobile
+
+priv enum Tap { Act(picker.Act), Reload }
+
+// Longer lists ask for more of the name instead of growing without limit.
+priv const ROWS: u64 = 60
+
+pub struct Touch {
+    priv surface: ui.ios.Surface<Tap>
+    priv model: Model
+}
+
+priv struct Model {
+    p: picker.State
+    browser: Option<fibril.Browser> = .None
+    dir: str
+    draft: str = ""
+    notes: bool = false
+    rev: u64 = 0
+    // Why the last attach was refused. The choice must be made again.
+    refused: Option<str> = .None
+    // "attached", "cancelled" or "closed" once the host can dismiss the screen.
+    done: str = ""
+    checked_ns: u64 = 0
+    taps: Vec<Tap> = []
+}
+
+// Takes the window picker's arguments without its search workers: DIR, DIR
+// DRAFT_ID, or DIR --notes ROOT HANDLE FILE and more pairs. The host supplies
+// and keeps the layouts.
+pub fn Touch.open(args: [str], layouts: picker.Layouts) -> Option<Touch> needs { std.sys.Fs } {
+    if args.len() == 0 { return .None }
+    let p = picker.State { active: true }
+    p.look.layouts = layouts
+    let m = Model { p: move p, dir: args[0].clone() }
+    if args.len() == 2 {
+        m.draft = args[1].clone()
+        m.p.source = fibril.selection(m.dir, m.draft)
+        if m.p.source.is_none() { return .None }
+        picker.filter_rows(mut m.p)
+    } else {
+        let .Some(start) = picker.configure(mut m.p, args) else { return .None }
+        if !m.p.worker.is_empty() || m.p.service.is_some() { return .None }
+        m.browser = fibril.browser(m.dir, args[start..])
+        if m.browser.is_none() { return .None }
+        m.notes = start < args.len()
+        // Start with the tags, so browsing needs no typing.
+        m.p.pending = true
+        if !picker.settle(mut m.p, mut m.browser) { return .None }
+    }
+    .Some(Touch { surface: ui.ios.Surface.new<Tap>(256, .Dark), model: move m })
+}
+
+pub fn Touch.layouts(t: Touch) -> picker.Layouts { t.model.p.look.layouts }
+pub fn Touch.result(t: Touch) -> str { t.model.done.clone() }
+
+priv fn typing(t: Touch) -> bool {
+    t.model.done.is_empty() && t.surface.window.eph.focus == ui.key("picker").child("query")
+}
+
+// The platform editor sends its whole line each time. Marked text blocks every
+// action until it is committed or cancelled.
+pub fn Touch.event(mut t: Touch, ev: ui.engine.HostEvent, text: [u8]) needs { std.sys.Fs } {
+    if !t.model.done.is_empty() { return }
+    if ev.t_ns - std.num.min<u64>(ev.t_ns, t.model.checked_ns) > 250000000 {
+        t.model.checked_ns = ev.t_ns
+        if !picker.expire(mut t.model.p, mut t.model.browser) { t.model.done = "closed"; return }
+    }
+    let marked = ev.kind == ui.engine.EV_PREEDIT
+    if marked || ev.kind == ui.engine.EV_COMMIT {
+        if !typing(t) || t.model.refused.is_some() { return }
+        if marked { t.model.p.selection = .Composing }
+        else {
+            let line = std.text.from_utf8_slice(text) ?? { return }
+            let composed = t.model.p.selection == .Composing
+            if composed { t.model.p.selection = .Suggested }
+            // Closing the keyboard repeats the line. Keep the selection then.
+            if composed || line != t.model.p.query { t.model.taps.push(.Act(.Changed(move line))) }
+        }
+    } else if ev.kind == ui.engine.EV_KEY {
+        // Return searches. It never attaches.
+        if ev.a == ui.engine.HOST_KEY_ENTER && typing(t) && t.model.p.source.is_none() { t.model.taps.push(.Act(.Accept)) }
+    } else {
+        ui.ios.route_with(mut t.surface.window, mut t.model, ev, draw) { mut m, move tap, move cmds => m.taps.push(move tap); cmds }
+    }
+    let taps = std.mem.take(mut t.model.taps)
+    for tap in taps { if t.model.done.is_empty() { apply(mut t.model, tap.clone()) } }
+    t.surface.window.invalidate()
+}
+
+priv fn apply(mut m: Model, move tap: Tap) needs { std.sys.Fs } {
+    match move tap {
+        .Reload => {
+            if m.refused.is_none() { return }
+            // A fresh selection reads the current revision. Nothing is armed.
+            let .Some(fresh) = fibril.selection(m.dir, m.draft) else { m.refused = .Some("store_error"); return }
+            m.p.source = .Some(move fresh)
+            m.p.navigated = false
+            m.refused = .None
+            picker.filter_rows(mut m.p)
+        },
+        .Act(act) => {
+            let leaving = act is .Dismiss
+            if m.refused.is_some() && !leaving && !(act is .Layout) && !(act is .LayoutAll) { return }
+            let before = m.p.query.clone()
+            let typed = act is .Changed(_)
+            let _ = picker.act(mut m.p, move act)
+            if !picker.settle(mut m.p, mut m.browser) { m.done = "closed"; return }
+            if !typed && before != m.p.query { m.rev += 1 }
+            if !m.p.closed { return }
+            let .Some(source) = m.p.source else { m.done = "closed"; return }
+            let .Some(i) = m.p.chosen else { m.done = "cancelled"; return }
+            let code = fibril.attach(source, i)
+            if code == "ok" { m.done = "attached"; return }
+            m.refused = .Some(move code)
+            m.p.chosen = .None
+            m.p.closed = false
+            m.p.selection = .Suggested
+        },
+    }
+}
+
+pub fn Touch.frame(mut t: Touch, handle: u64) needs { ui.WindowHost } {
+    t.surface.frame_with(t.model, handle, draw)
+}

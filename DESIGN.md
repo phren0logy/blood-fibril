@@ -47,6 +47,25 @@ using Obsidian. [Local ranking](#user-requested-local-ranking) is opt-in
 and accepts UTF-8 with the separately pinned model worker. The [reviewed pair](CLAIMS.md#reviewed-pair-on-8370a24-plus-this-change)
 passed a recovered-file check with independent local permission.
 
+**One picker, three screens.** [One package](picker/state.blood) owns what the
+picker does: the query, selection, search methods, grants, layouts and colors.
+It draws nothing. The [window](desktop/view.blood), [terminal](console/view.blood)
+and [phone](mobile/view.blood) packages turn their own input into its actions
+and draw its state. A rule such as "a suggestion never attaches" therefore
+exists once. Each screen decides only what its input can report: preedit and
+focus in a window, bracketed paste and held keys in a terminal, touches and
+committed lines on a phone. The three do not share a view because cells, points
+and touch targets have little in common.
+
+Relay, Sonar and Press are presentation only. A layout change has no path to
+the query, the selection, a running search or the catalogue, and a key keeps
+its meaning in each. The tag links are the one addition. They appear only
+beside Sonar in a wide window or terminal, follow tags already in the
+catalogue and never open a note. Layout choices are device settings in one small
+file beside the catalogue, merged under a lock, so two windows cannot undo each
+other. They are never part of the catalogue, its history or its replication.
+A phone host keeps them itself.
+
 **Desktop handoff.** The [picker](desktop/main.blood) opens a read-only
 [browse session](fibril/browse.blood) with a directory alone. Tag browsing
 needs no grants. An optional explicit list of local file handles and relative
@@ -105,7 +124,7 @@ ingest titles automatically. Keep labels out of the API and replay. Recheck
 source access before display and preview, outside the typing path.
 
 The attachment picker formats names and aliases only when drawing them.
-[One formatter](desktop/names.blood) escapes terminal hazards, non-ASCII
+[One formatter](picker/names.blood) escapes terminal hazards, non-ASCII
 whitespace, selected invisible characters and literal backslashes. It keeps
 joiners between non-ASCII neighbors other than joiners so joined emoji and
 script forms remain readable. Prefix matching uses original text and

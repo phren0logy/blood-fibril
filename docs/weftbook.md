@@ -59,7 +59,7 @@ for exact input bytes. A failed check, unexpected result or missing grant
 means stop and inspect the selected copy. Never widen access automatically.
 
 - The interactive CLI uses `collection`, per-file `allow`, `search`, `show`
-  and `revoke`. The desktop picker takes explicit file handles. The optional
+  and `revoke`. The desktop, terminal and phone pickers take explicit file handles. The optional
   local worker receives only the scoped query and candidate text on request.
   The optional online worker sends the same text to the host the user set up.
   That is sharing, so it needs the user's permission for those notes. An agent

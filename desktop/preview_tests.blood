@@ -8,11 +8,11 @@ test "changed first source warns instead of silently reranking the survivor" {
         assert picker_cli("--init", "")? == ""
         assert picker_cli("--store", "create 0 file local - a\ncreate 1 file local - b\nquit\n")?.contains("created #1")
         let .Some(b) = fibril.browser("/db", ["/db", "0", "a.md", "1", "b.md"]) else { assert false; return }
-        let p = Picker { query: "sink" }
-        search_now(mut p, mut b)
+        let p = picker.State { query: "sink" }
+        picker.search_now(mut p, mut b)
         assert (p.results ?? fibril.Results { status: "" }).passages == 2
         std.sys.write_text("/db/a.md", "changed")?
-        search_now(mut p, mut b)
+        picker.search_now(mut p, mut b)
         let .Some(result) = p.results else { assert false; return }
         assert result.status.contains("changed") && result.rows.is_empty() && p.preview.is_none()
     }
@@ -28,15 +28,15 @@ test "startup case collision opens without note access and later valid grants re
         assert picker_cli("--store", "create 0 file local - a\ncreate 1 file local - b\ncreate-tag 2 0 home\nquit\n")?.ends_with("rev 3\n")
         let store = std.sys.Fs.read("/db/catalogue.fibril")?
         let .Some(b) = fibril.browser("/db", ["/db", "0", "a.md", "1", "A.md"]) else { assert false; return }
-        let p = Picker {}
+        let p = picker.State {}
         let _ = update(mut p, .Focus, ui.Cmds.new())
         let _ = update(mut p, .Changed("sink"), ui.Cmds.new())
-        search_now(mut p, mut b)
+        picker.search_now(mut p, mut b)
         let .Some(denied) = p.results else { assert false; return }
         assert denied.passages == 0 && denied.rows.is_empty() && denied.status.ends_with("No files allowed")
         assert fibril.read_passage(mut b, 1).is_none()
         let _ = update(mut p, .Changed("#home"), ui.Cmds.new())
-        search_now(mut p, mut b)
+        picker.search_now(mut p, mut b)
         assert (p.results ?? fibril.Results { status: "" }).rows == ["#0 file [home]"]
         // Nothing after a collision, and no other bad grant, opens a partial set.
         let bad: Vec<Vec<str>> = [
@@ -47,7 +47,7 @@ test "startup case collision opens without note access and later valid grants re
         for grants in bad { assert fibril.browser("/db", grants).is_none() }
         let .Some(fresh) = fibril.browser("/db", ["/db", "0", "a.md", "1", "b.md"]) else { assert false; return }
         let _ = update(mut p, .Changed("sink"), ui.Cmds.new())
-        search_now(mut p, mut fresh)
+        picker.search_now(mut p, mut fresh)
         assert (p.results ?? fibril.Results { status: "" }).passages == 2
         assert std.sys.Fs.read("/db/catalogue.fibril")? == store
     }
@@ -64,15 +64,25 @@ priv fn picker_cli(mode: str, input: str, dir: str = "/db") -> str needs { std.s
     }
 }
 
-priv fn displays(p: Picker, label: str) -> bool {
-    let v = ui.View.new<Message>(64, 540.0, 380.0)
+priv fn texts(p: picker.State) -> Vec<str> {
+    let v = ui.View.new<picker.Act>(64, 540.0, 380.0)
     draw(p, mut v)
     let bytes = std.bytes.Bytes.from_vec(v.decl.bytes.clone())
+    let all: Vec<str> = []
     for i in 0..v.decl.text_len.len() {
         let at = v.decl.text_at[i].to_u64()
-        let size = v.decl.text_len[i].to_u64()
-        if size == label.len() && bytes.view_of()[at..at+size] == std.bytes.of_str(label) { return true }
+        let part = bytes.view_of()[at..at+v.decl.text_len[i].to_u64()]
+        if (try part.to_str()) is .Ok(text) && !text.is_empty() { all.push(text.clone()) }
     }
+    all
+}
+
+priv fn displays(p: picker.State, label: str) -> bool { texts(p).contains(label) }
+
+// The marker sits beside its label on the same row.
+priv fn marks(p: picker.State, marker: str, label: str) -> bool {
+    let all = texts(p)
+    for i in 1..all.len() { if all[i-1] == marker && all[i] == label { return true } }
     false
 }
 
@@ -84,7 +94,7 @@ test "truncated text shows the actual suffix choice and cannot reuse the previou
         let reply = picker_cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
         let id = std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?
         assert picker_cli("--store", "create 1 file local - seed\ncreate-tag 2 1 afé/Δ\ncreate-tag 3 1 café/Δ\nalias 4 café/Δ espresso\nquit\n")?.ends_with("rev 5\n")
-        let p = Picker { source: fibril.selection("/db", id) }
+        let p = picker.State { source: fibril.selection("/db", id) }
         assert p.source.is_some()
         let _ = update(mut p, .Focus, ui.Cmds.new())
         let _ = update(mut p, .Changed("espresso"), ui.Cmds.new())
@@ -93,9 +103,9 @@ test "truncated text shows the actual suffix choice and cannot reuse the previou
         assert !displays(p, "$modifier+Enter  Attach espresso")
         let _ = update(mut p, .Changed("café/Δ"), ui.Cmds.new())
         let _ = update(mut p, .Down, ui.Cmds.new())
-        assert displays(p, "▶  café/Δ")
+        assert marks(p, "●", "café/Δ")
         assert displays(p, "$modifier+Enter  Attach café/Δ")
-        blur(mut p)
+        picker.blur(mut p)
         assert displays(p, "Focus changed · $modifier+K  Resume and review")
         let _ = update(mut p, .Changed("afé/Δ"), ui.Cmds.new())
         let _ = update(mut p, .Down, ui.Cmds.new())
@@ -103,15 +113,15 @@ test "truncated text shows the actual suffix choice and cannot reuse the previou
         assert !p.closed && p.query == "café/Δ"
         let _ = update(mut p, .Focus, ui.Cmds.new())
         let _ = update(mut p, .Apply, ui.Cmds.new())
-        assert !p.closed && displays(p, "▷  café/Δ")
+        assert !p.closed && marks(p, "○", "café/Δ")
         let _ = update(mut p, .Down, ui.Cmds.new())
-        assert displays(p, "▶  café/Δ")
+        assert marks(p, "●", "café/Δ")
         let _ = update(mut p, .Changed("afé/Δ"), ui.Cmds.new())
-        assert displays(p, "▷  afé/Δ")
+        assert marks(p, "○", "afé/Δ")
         let _ = update(mut p, .Apply, ui.Cmds.new())
         assert p.chosen.is_none() && !p.closed
         let _ = update(mut p, .Down, ui.Cmds.new())
-        assert displays(p, "▶  afé/Δ")
+        assert marks(p, "●", "afé/Δ")
         assert displays(p, "$modifier+Enter  Attach afé/Δ")
         let _ = update(mut p, .Accept, ui.Cmds.new())
         assert p.chosen.is_none() && !p.closed
@@ -137,11 +147,11 @@ test "activation and first character in one poll preserve the full tag" {
             let reply = picker_cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
             let id = std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?
             assert picker_cli("--store", "create 1 file local - seed\ncreate-tag 2 1 afé/Δ\ncreate-tag 3 1 café/Δ\nquit\n")?.ends_with("rev 4\n")
-            let p = Picker { source: fibril.selection("/db", id) }
-            filter_rows(mut p)
+            let p = picker.State { source: fibril.selection("/db", id) }
+            picker.filter_rows(mut p)
             let sh = ui.Window.headless(.Dark)
             defer sh.close()
-            let scene = ui.Scene.new<Message>(540.0, 380.0)
+            let scene = ui.Scene.new<picker.Act>(540.0, 380.0)
             let browser: Option<fibril.Browser> = .None
             present_picker(p, mut sh, mut scene)
             if schedule >= 10 {
@@ -186,15 +196,15 @@ test "search revoke during preedit survives cancellation and queued Enter" {
         let before = std.sys.Fs.read("/db/catalogue.fibril")?
         for mode in 0..4 {
             let .Some(b) = fibril.browser("/db", ["/db", "0", "a.md"]) else { assert false; return }
-            let p = Picker { active: true, query: "#home amber" }
-            search_now(mut p, mut b)
-            if mode == 1 { search_now(mut p, mut b); assert p.preview.is_some() }
+            let p = picker.State { active: true, query: "#home amber" }
+            picker.search_now(mut p, mut b)
+            if mode == 1 { picker.search_now(mut p, mut b); assert p.preview.is_some() }
             let job: Option<fibril.Job> = if mode == 2 { .Some(fibril.prepare(mut b, p.query)?) } else { .None }
             if mode == 2 { p.running = true }
             let browser: Option<fibril.Browser> = .Some(move b)
             let sh = ui.Window.headless(.Dark)
             defer sh.close()
-            let scene = ui.Scene.new<Message>(540.0, 520.0)
+            let scene = ui.Scene.new<picker.Act>(540.0, 520.0)
             present_picker(p, mut sh, mut scene)
             let enter = key_event(ui.engine.EV_KEY, 13)
             let start = key_event(ui.engine.EV_PREEDIT, 0, 1)
@@ -225,14 +235,14 @@ test "open preview expires on an idle poll after an equal size source edit" {
         assert picker_cli("--init", "")? == ""
         let _ = picker_cli("--store", "create 0 file local - a\nquit\n")?
         let .Some(b) = fibril.browser("/db", ["/db", "0", "a.md"]) else { assert false; return }
-        let p = Picker { active: true, query: "amber" }
-        search_now(mut p, mut b)
-        search_now(mut p, mut b)
+        let p = picker.State { active: true, query: "amber" }
+        picker.search_now(mut p, mut b)
+        picker.search_now(mut p, mut b)
         let .Some(old) = p.preview.clone() else { assert false; return }
         let browser: Option<fibril.Browser> = .Some(move b)
         let sh = ui.Window.headless(.Dark)
         defer sh.close()
-        let scene = ui.Scene.new<Message>(540.0, 520.0)
+        let scene = ui.Scene.new<picker.Act>(540.0, 520.0)
         present_picker(p, mut sh, mut scene)
         route_batch(mut p, mut sh, mut scene, [], mut browser)
         assert displays(p, old)

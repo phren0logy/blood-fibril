@@ -1,13 +1,13 @@
-namespace desktop
+namespace picker
 
 // Keep script and emoji joiners between non-ASCII neighbors.
-priv fn join_neighbor(c: u32) -> bool {
+fn join_neighbor(c: u32) -> bool {
     c >= 128 && c != 0x200c && c != 0x200d
 }
 
 // Match Marrow's membership display policy. A selector following a script
 // character, emoji or keycap base may be part of the intended spelling.
-priv fn hidden_control(c: u32, start_or_letter: bool) -> bool {
+fn hidden_control(c: u32, start_or_letter: bool) -> bool {
     let contextual = (c >= 0x17b4 && c <= 0x17b5) || (c >= 0x180b && c <= 0x180f) ||
         (c >= 0xfe00 && c <= 0xfe0f) || (c >= 0xe0100 && c <= 0xe01ef)
     if contextual { return start_or_letter }
@@ -16,7 +16,7 @@ priv fn hidden_control(c: u32, start_or_letter: bool) -> bool {
         c == 0xffa0 || (c >= 0x1d173 && c <= 0x1d17a) || (c >= 0xe0000 && c <= 0xe007f)
 }
 
-priv fn tag_label(name: str) -> str {
+fn tag_label(name: str) -> str {
     let chars: Vec<std.text.Char> = []
     for c in name.chars() { chars.push(c) }
     let out = ""
@@ -36,7 +36,7 @@ priv fn tag_label(name: str) -> str {
     out
 }
 
-priv fn choice_label(p: Picker, source: fibril.Selection, row: u64) -> str {
+fn choice_label(p: State, source: fibril.Selection, row: u64) -> str {
     let tag = source.choices[p.matches[row]]
     let label = tag_label(tag.name)
     if tag.name.starts_with(p.query) { return label }
@@ -46,14 +46,23 @@ priv fn choice_label(p: Picker, source: fibril.Selection, row: u64) -> str {
     label
 }
 
-// Rows longer than this may take three lines and push the page below the
-// window. Then start at the highlighted row so it stays visible.
-priv const WIDE_ROW: u64 = 60
-
-priv fn first_row(cursor: u64, count: u64, bytes: |u64| -> u64) -> u64 {
+// A row over `wide` bytes may wrap and push the page below the screen. Then
+// start at the highlighted row so it stays visible.
+fn first_row(cursor: u64, count: u64, wide: u64, bytes: |u64| -> u64) -> u64 {
     let start = cursor / PAGE * PAGE
     for i in start..start+PAGE {
-        if i < count && bytes(i) > WIDE_ROW { return cursor }
+        if i < count && bytes(i) > wide { return cursor }
     }
     start
+}
+
+// Split "Tagged · #3 file …" into its item number and the rest, so a layout
+// can align the numbers.
+fn split_row(r: fibril.Results, i: u64) -> (str, str) {
+    let row = r.rows[i]
+    if i >= r.items.len() { return ("", row.clone()) }
+    let .Some(item) = r.items[i] else { return ("", row.clone()) }
+    let id = "#$item"
+    let at = row.find("$id ") ?? { return ("", row.clone()) }
+    (id.clone(), "${row[..at]}${row[at+id.len()+1..]}")
 }

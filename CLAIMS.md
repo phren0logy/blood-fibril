@@ -1424,3 +1424,53 @@ Limits
 - `ort` is a release candidate and downloads its ONNX Runtime at build time.
 - `blood-onnx` b8a63c2 lists none of `Scan`, `CumSum`, `ScatterND` or
   `MatMulNBits`, which this model needs. It was not run.
+
+## One picker on three kinds of screen on 17cc838 plus this change
+
+Blood 0.0.26 (`9278c48e`), Linux. All data was invented. The rules for
+choosing, searching and layouts moved to [one package](picker/state.blood),
+used by the window, a new [terminal picker](console/keys.blood) and new
+[phone screens](mobile/touch.blood).
+
+**Shown by tests**, 180 in the full uncached run:
+
+- [Layouts](picker/look_tests.blood): each task keeps its own, one can be used
+  for all, and two windows changing different tasks keep both changes. Four
+  damaged files and a held lock leave the file as it was and report the layout
+  as not saved. Seven incomplete themes keep the last good colors.
+- [Tag links](picker/link_tests.blood): follow, return to the same row, say when
+  that row is gone, and refuse after the catalogue changes.
+- [Window](desktop/layout_tests.blood): changing layout keeps the query, row,
+  selection and running search. Held shortcuts act once. All three layouts
+  attach the same tag. Composition blocks a layout change.
+- [Terminal](console/console_tests.blood), fed raw key bytes: only a selected
+  tag attaches, with either key, in each layout. Pasted control characters do
+  nothing. Losing focus clears the selection and results. A send key repeated
+  every 40 ms, or reported as held, sends once. Escape sequences in names are
+  shown as text.
+- [Phone](mobile/touch_tests.blood), with synthetic touches at 320 × 560
+  points: every target used is at least 48 points and on the screen. A tap
+  only selects. Return never attaches. A stale attach changes nothing and asks
+  again.
+
+Nineteen deliberate defects, one at a time, each failed the test meant to catch
+it. Two were missed at first and led to stronger tests: an unsaved layout being
+overwritten by the next reload, and a repeated keyboard line clearing a phone
+selection.
+
+**Observed in real programs.** The [window trials](workflow/seat.blood) passed in
+a private Sway session: attach, cancel and stale, local model, online requests
+including a held key, and 10 of 10 hotplug pairs. The [terminal
+trial](workflow/terminal.blood) passed in private tmux sessions: cancel, browse
+and attach, with exit codes, captured output and catalogue bytes. Screenshots of
+each layout were read by eye. They showed that ▶ and ▷ drew as empty boxes in
+the default font here, Liberation Sans, so the markers are now ● and ○. They
+also showed rows hidden in wide windows by a rule meant for narrow ones, now
+fixed with a regression.
+
+**Gaps.** The phone library builds and links as a Linux shared library. Its
+screens were drawn in a desktop window, not on a phone. Android is untested.
+Terminal checks used tmux and synthetic bytes, with no physical keyboard and no
+other terminal. The Mac window and terminal were not run. Whether a terminal
+reports focus and pasted text depends on the terminal. Screen readers were not
+tested on any of the three. The desktop release hold stays.

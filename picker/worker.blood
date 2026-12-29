@@ -1,0 +1,108 @@
+namespace picker
+
+// Keep the linear child inside one activation. Every return path reaps it.
+// `turn` handles one frame of input and reports whether the window is open.
+fn worker_reply(mut p: State, mut browser: Option<fibril.Browser>, cmd: std.sys.Command, input: str, turn: |mut State, mut Option<fibril.Browser>| -> bool from { turn }) -> Option<str>
+    needs { std.sys.Process } fails { std.sys.IoError } {
+    let child = std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())?
+    defer std.sys.IoChild.abort(move child)
+    child.write_all(std.bytes.of_str(input))?
+    child.close_stdin()
+    let serial = p.serial
+    while !p.closed && p.running && p.serial == serial {
+        if !turn(mut p, mut browser) || !p.running || p.closed || p.serial != serial { return .None }
+        let .Some(exit) = poll_worker(mut child)? else { continue }
+        if exit != .Code(0) { return .None }
+        let output = std.bytes.Bytes.new()
+        while child.read_stdout_within(mut output, 10000000)? > 0 {
+            if output.len() > 4096 { return .None }
+        }
+        return .Some(output.to_str() ?? { return .None })
+    }
+    .None
+}
+
+// The key goes to the online worker only, through its environment.
+fn worker_command(p: State, step: fibril.Method) -> Option<std.sys.Command> needs { std.sys.Env } {
+    let local = step == .Local
+    let cmd = std.sys.command(if local { p.worker } else if p.service is .Some(s) { s.worker } else { return .None })
+    if local {
+        let home = std.sys.Env.var("HOME") ?? { return .None }
+        cmd.env = .Some(["HOME=$home", "BLOOD_THREADS=4"])
+        cmd.timeout_ns = p.worker_ns
+    } else if p.service is .Some(s) {
+        cmd.args = [s.format.clone(), s.url.clone(), s.model.clone()]
+        cmd.env = .Some(if std.sys.Env.var("FIBRIL_ONLINE_KEY") is .Some(key) { ["FIBRIL_ONLINE_KEY=$key"] } else { [] })
+        cmd.timeout_ns = p.service_ns
+    }
+    cmd.cwd = "/"
+    .Some(move cmd)
+}
+
+// A combined search runs the local model first. If that fails, or the notes
+// change meanwhile, nothing is sent online.
+fn compute(mut p: State, mut browser: Option<fibril.Browser>, turn: |mut State, mut Option<fibril.Browser>| -> bool from { turn }) -> Option<fibril.Results>
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+    let .Some(b) = std.mem.take(mut browser) else { return .None }
+    let request = try fibril.prepare(mut b, p.query)
+    browser = .Some(move b)
+    let job = match move request { .Ok(j) => j, .Err(e) => { return model_failure(e) } }
+    let serial = p.serial
+    let method = p.method
+    let steps: Vec<fibril.Method> = match method { .Local => [.Local], .Online => [.Online], .Hybrid => [.Local, .Online] }
+    let replies: Vec<str> = []
+    for step in steps {
+        let .Some(now) = std.mem.take(mut browser) else { return .None }
+        let checked = try fibril.recheck(mut now, job)
+        browser = .Some(move now)
+        if checked is .Err(e) { return model_failure(e) }
+        let name = if step == .Local { "Model worker" } else { "Online search" }
+        let .Some(cmd) = worker_command(p, step) else { return .None }
+        let reply = worker_reply(mut p, mut browser, cmd, job.input, turn) catch {
+            std.sys.IoError { kind: .TimedOut, .. } => {
+                let status = if step == .Local { "Model timed out · Enter for lexical" } else { "Online search timed out · Enter for lexical" }
+                return .Some(fibril.Results { status })
+            },
+            std.sys.IoError { .. } => .None,
+        }
+        if p.closed || !p.running || p.serial != serial { return .None }
+        let .Some(text) = move reply else { return .Some(fibril.Results { status: "$name failed · Enter for lexical" }) }
+        replies.push(move text)
+    }
+    let .Some(now) = std.mem.take(mut browser) else { return .None }
+    let result = try fibril.finish_job(mut now, move job, method, replies)
+    browser = .Some(move now)
+    match move result { .Ok(page) => .Some(move page), .Err(e) => model_failure(e) }
+}
+
+// Run the requested job to its visible result. The window loop and the
+// regression test share this path.
+fn run_model(mut p: State, mut browser: Option<fibril.Browser>, turn: |mut State, mut Option<fibril.Browser>| -> bool from { turn })
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+    let serial = p.serial
+    let reply = compute(mut p, mut browser, turn)
+    complete_model(mut p, serial, reply)
+}
+
+fn complete_model(mut p: State, serial: u64, move reply: Option<fibril.Results>) {
+    if !p.closed && p.running && p.serial == serial {
+        p.running = false
+        p.selection = .Selected
+        p.results = .Some(reply ?? fibril.Results { status: "Model worker failed · Enter for lexical" })
+    }
+}
+
+fn poll_worker(mut child: std.sys.IoChild) -> Option<std.sys.Exit> fails { std.sys.IoError } {
+    // A zero wait checks the deadline but can leave a full diagnostic pipe blocked.
+    child.wait_within(1000000)?
+}
+
+fn model_failure(reason: fibril.ModelError) -> Option<fibril.Results> {
+    let status = match reason {
+        .Changed => "Source or catalogue changed · reopen to review",
+        .Unsupported => "Check #tag words, grants or model limits · Enter for lexical",
+        .InvalidReply => "Invalid model reply · Enter for lexical",
+        .Superseded => "Search superseded · Enter for lexical",
+    }
+    .Some(fibril.Results { status })
+}

@@ -12,6 +12,18 @@ pub struct Results {
     pub rows: Vec<str> = []
     // Passage numbers precede any additional tag-only rows.
     pub passages: u64 = 0
+    // For each row, the item it names, if any, and the tags to visit next:
+    // the item's own tags, or the tags filed under a listed tag.
+    pub items: Vec<Option<u64>> = []
+    pub links: Vec<Vec<str>> = []
+}
+
+priv fn add_item(mut r: Results, c: Catalogue, item: u64, move row: str) {
+    r.rows.push(move row)
+    r.items.push(.Some(item))
+    let names = [c.tags[t].name.clone() for t in c.objects[item].tags]
+    names.sort()
+    r.links.push(move names)
 }
 
 pub fn browser(dir: str, grants: [str]) -> Option<Browser> needs { std.sys.Fs } {
@@ -61,6 +73,11 @@ pub fn lookup(mut b: Browser, text: str) -> Results needs { std.sys.Fs } {
     if query.is_empty() && scope is .All {
         for tag in b.catalogue.tags { result.rows.push("#${tag.name}") }
         result.rows.sort()
+        for row in result.rows {
+            let under = "$row/"
+            result.items.push(.None)
+            result.links.push([r[1..].clone() for r in result.rows if r.starts_with(under)])
+        }
         result.status = if result.rows.is_empty() { "No tags yet" } else { "Enter  Browse tag · or type #tag words" }
         return result
     }
@@ -78,7 +95,7 @@ pub fn lookup(mut b: Browser, text: str) -> Results needs { std.sys.Fs } {
         for preview in b.search.previews {
             let .Some(i) = by_id(b.catalogue, preview.location.object) else { return stale }
             let label = if tagged.contains(i) { "Tagged · " } else { "" }
-            result.rows.push("${label}#$i file · ${preview.location.section.heading} · passage ${result.rows.len()+1} · lexical ${preview.score}")
+            add_item(mut result, b.catalogue, i, "${label}#$i file · ${preview.location.section.heading} · passage ${result.rows.len()+1} · lexical ${preview.score}")
             seen.push(i)
         }
         result.passages = result.rows.len()
@@ -89,7 +106,7 @@ pub fn lookup(mut b: Browser, text: str) -> Results needs { std.sys.Fs } {
             else { " · Enter previews a passage" }
     }
     for i in tagged {
-        if !seen.contains(i) { result.rows.push(describe(b.catalogue, i)) }
+        if !seen.contains(i) { add_item(mut result, b.catalogue, i, describe(b.catalogue, i)) }
     }
     result.status = if query.is_empty() && tagged.is_empty() { "No tagged items · check the tag" }
         else { "Tagged ${tagged.len()} · Passages ${result.passages}$hint" }

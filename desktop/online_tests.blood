@@ -9,8 +9,8 @@ test "picker options set up each search method and refuse a hidden destination" 
         (["/db", "--online", "/o", "rerank", "https://rank.example/v2/rerank", "m1", "--worker", "/w", "--notes", "/n", "0", "a.md"], 9, .Local),
     ]
     for case in cases {
-        let p = Picker {}
-        assert configure(mut p, case.0.view_of()) == .Some(case.1) && p.method == case.2
+        let p = picker.State {}
+        assert picker.configure(mut p, case.0.view_of()) == .Some(case.1) && p.method == case.2
     }
     let refused: Vec<Vec<str>> = [
         ["/db", "--notes", "/n", "0"], ["/db", "--worker", "/w"], ["/db", "--worker", "w", "--notes", "/n", "0", "a.md"],
@@ -22,8 +22,8 @@ test "picker options set up each search method and refuse a hidden destination" 
         ["/db", "--other", "/w", "--notes", "/n", "0", "a.md"],
     ]
     for args in refused {
-        let p = Picker {}
-        assert configure(mut p, args.view_of()).is_none()
+        let p = picker.State {}
+        assert picker.configure(mut p, args.view_of()).is_none()
     }
 }
 
@@ -32,20 +32,20 @@ test "the picker names the host before anything is sent and keeps the words when
         let sends = "Sends those words and passages to rank.example"
         let modifier = if std.os.macos() { "Cmd" } else { "Ctrl" }
         let switch = "$modifier+T  Local, online or both"
-        let service = Service { worker: "/o", format: "rerank", url: "https://rank.example/v2/rerank", model: "m1", host: "rank.example" }
-        let word = Picker { active: true }
+        let service = picker.Service { worker: "/o", format: "rerank", url: "https://rank.example/v2/rerank", model: "m1", host: "rank.example" }
+        let word = picker.State { active: true }
         let _ = update(mut word, .Semantic, ui.Cmds.new())
         let _ = update(mut word, .Method, ui.Cmds.new())
         assert !word.running && word.method == .Local && !displays(word, sends) && !displays(word, switch)
-        let alone = Picker { active: true, method: .Online, service: .Some(service.clone()) }
+        let alone = picker.State { active: true, method: .Online, service: .Some(service.clone()) }
         let _ = update(mut alone, .Method, ui.Cmds.new())
         assert alone.method == .Online && displays(alone, sends) && !displays(alone, switch)
-        let p = Picker { active: true, worker: "/w", service: .Some(move service), query: "#home sink" }
+        let p = picker.State { active: true, worker: "/w", service: .Some(move service), query: "#home sink" }
         assert displays(p, switch) && !displays(p, sends)
         let browser: Option<fibril.Browser> = .None
         let sh = ui.Window.headless(.Dark)
         defer sh.close()
-        let scene = ui.Scene.new<Message>(540.0, 520.0)
+        let scene = ui.Scene.new<picker.Act>(540.0, 520.0)
         let change = key_event(ui.engine.EV_KEY, 116, 1)
         for method in [fibril.Method.Online, .Hybrid, .Local] {
             p.running = true
@@ -67,15 +67,15 @@ test "the picker names the host before anything is sent and keeps the words when
 test "an online search needs a new key press after a frame that names the host" {
     provide { std.sys.MemFs, ui.WindowHost } {
         std.sys.Fs.make_dir_all("/db")?
-        let service = Service { worker: "/o", format: "rerank", url: "https://rank.example/v2/rerank", model: "m1", host: "rank.example" }
+        let service = picker.Service { worker: "/o", format: "rerank", url: "https://rank.example/v2/rerank", model: "m1", host: "rank.example" }
         let browser: Option<fibril.Browser> = .None
         let start = key_event(ui.engine.EV_KEY, 13, 1)
         let change = key_event(ui.engine.EV_KEY, 116, 1)
         let activate = key_event(ui.engine.EV_KEY, 107, 1)
         let sh = ui.Window.headless(.Dark)
         defer sh.close()
-        let scene = ui.Scene.new<Message>(540.0, 520.0)
-        let p = Picker { active: true, worker: "/w", service: .Some(service.clone()), query: "#home sink" }
+        let scene = ui.Scene.new<picker.Act>(540.0, 520.0)
+        let p = picker.State { active: true, worker: "/w", service: .Some(service.clone()), query: "#home sink" }
         present_picker(p, mut sh, mut scene)
         route_batch(mut p, mut sh, mut scene, [change, start], mut browser)
         assert p.method == .Online && !p.running
@@ -85,8 +85,8 @@ test "an online search needs a new key press after a frame that names the host" 
         assert p.method == .Online && !p.running
         route_batch(mut p, mut sh, mut scene, [start], mut browser)
         assert p.running && p.serial == 1
-        let late = Picker { service: .Some(move service), method: .Online, query: "#home sink" }
-        let other = ui.Scene.new<Message>(540.0, 520.0)
+        let late = picker.State { service: .Some(move service), method: .Online, query: "#home sink" }
+        let other = ui.Scene.new<picker.Act>(540.0, 520.0)
         present_picker(late, mut sh, mut other)
         assert picker_cli("--init", "")? == ""
         let opened = fibril.browser("/db", [])
@@ -142,14 +142,14 @@ test "picker search sends text to the named server only when every earlier step 
             std.sys.Fs.remove("$dir/$mode.started") ?? ()
             std.sys.write_text("$dir/secret-path.md", "move sink")?
             let browser = fibril.browser(dir, [dir.clone(), "0", "secret-path.md"])
-            let p = Picker { active: true, query: "#home sink" }
+            let p = picker.State { active: true, query: "#home sink" }
             let args: Vec<str> = [dir.clone(), "--worker", "$dir/local", "--online", "$dir/online", "rerank", "http://$host/v2/rerank", "m1", "--notes", dir.clone(), "0", "secret-path.md"]
-            assert configure(mut p, args.view_of()).is_some()
+            assert picker.configure(mut p, args.view_of()).is_some()
             p.method = if case == .Alone || case == .Refused || case == .Silent { .Online } else { .Hybrid }
             if case == .Silent { p.service_ns = 300000000 }
             let sh = ui.Window.headless(.Dark)
             defer sh.close()
-            let scene = ui.Scene.new<Message>(540.0, 520.0)
+            let scene = ui.Scene.new<picker.Act>(540.0, 520.0)
             present_picker(p, mut sh, mut scene)
             route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 13, 1)], mut browser)
             assert p.running
@@ -160,7 +160,7 @@ test "picker search sends text to the named server only when every earlier step 
             let stopped = false
             let patch = std.sys.EnvPatch.new().set("HOME", dir)?.set("FIBRIL_ONLINE_KEY", "test-key")?
             provide { std.sys.Env.Overlay(move patch) } {
-                run_model(mut p, mut browser) { mut p, mut browser =>
+                picker.run_model(mut p, mut browser) { mut p, mut browser =>
                     if case == .Edited && !edited && (try std.sys.Fs.exists("$dir/revoke.started")) is .Ok(true) {
                         edited = (try std.sys.write_text("$dir/secret-path.md", "sink move")) is .Ok(_)
                     }

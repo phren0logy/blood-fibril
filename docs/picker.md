@@ -1,4 +1,4 @@
-# Desktop picker
+# Desktop and terminal pickers
 
 **For testing only.** Use a [private disposable catalogue](cli.md#reopen-a-local-catalogue)
 and invented files. The desktop pair installed for testing on 2026-12-29
@@ -25,6 +25,38 @@ blood build desktop.main --opt 1 -o fibril-picker
 | Revoke all note access in a browse window | Ctrl+R | Command+R |
 | Run the chosen model or online search in a configured browse window | Ctrl+Enter | Command+Return |
 | Change between local, online and both, when both are set up | Ctrl+T | Command+T |
+| Move this task to its next [layout](#layouts) | Ctrl+L | Command+L |
+| Use this layout for every task | Ctrl+Shift+L | Command+Shift+L |
+| Open a numbered tag link in Sonar | Ctrl+1 to Ctrl+6 | Command+1 to Command+6 |
+
+The [terminal picker](#in-a-terminal) has the same functions with keys every
+terminal can send. The [phone screens](mobile.md) are a separate trial.
+
+## Layouts
+
+There are three ways to show the same thing. Each task remembers its own.
+
+| Layout | Starts as the choice for | What it changes |
+| --- | --- | --- |
+| Relay | Choosing a tag | Compact rows with item numbers in a column. In a wide window the results stay beside an open passage. |
+| Sonar | Browsing results | Shows how far each row is from the selection. A wide window also shows the tags the selected row leads to. |
+| Press | Reading a passage | Larger text, and the selected row in reverse |
+
+A layout changes only how things look. The query, selection and any running
+search stay as they were, and every key except the numbered links means the
+same in each. The links work while Sonar shows them. Following one opens that
+tag, and Escape returns to the row you left, or says that it is no longer
+listed. Layouts cannot change while an input method is composing.
+
+The choice is saved in `layouts.json` beside the catalogue, with an empty
+`layouts.json.lock`. These are the only files browse mode writes. They hold
+three layout names and never replicate. If the file cannot be read or saved,
+the new layout still shows, the picker says **Layout not saved**, and the file
+is left alone. Press Ctrl+L to try again.
+
+On Omarchy the colors follow the desktop theme within half a second. A theme
+file that is incomplete or half written is ignored and the last good colors
+stay. Elsewhere the built-in colors apply.
 
 ## Attach a tag to a saved draft
 
@@ -39,7 +71,7 @@ the colon. A Marrow draft number or a CLI file handle will not work.
 1. Activate the picker with Ctrl+K or Command+K. Wait for the field. If the
    start prompt remains, repeat the shortcut. Never type ahead.
 2. Type a case-sensitive prefix of an unassigned tag or alias. Check the
-   canonical name beside ▷. Press Down to select it (▶). Further arrows
+   canonical name beside ○. Press Down to select it (●). Further arrows
    move the selection. Page Up and Page Down move six rows. Add Ctrl or
    Command to jump to the first or last match. Home and End edit the query.
 3. **Wait for the selected name to appear beside the attachment shortcut.**
@@ -85,6 +117,43 @@ on idle polls too. A changed source or catalogue clears the preview.
 Revoke all note access with Ctrl+R or Command+R, even during composition.
 Reopen and choose files again to renew access. Browse mode writes nothing
 to the catalogue or standard output.
+
+## In a terminal
+
+`fibril-tui` takes the same arguments, returns the same exit codes and prints
+the same one-line result as the window. It needs no graphics libraries.
+
+```sh
+blood build console.main --opt 1 -o fibril-tui
+./fibril-tui "$DIR" --notes "$NOTES" 0 first.md
+```
+
+| Action | Key |
+| --- | --- |
+| Attach the selected tag | Ctrl+S |
+| Search by words, open a tag or preview a passage | Enter |
+| Run the chosen model or online search | Ctrl+G |
+| Change between local, online and both | Ctrl+T |
+| Revoke all note access | Ctrl+R |
+| Next layout, or use this one for every task | Ctrl+L, F2 |
+| Open a numbered tag link in Sonar | Alt+1 to Alt+6 |
+| Back, or cancel at once | Escape, Ctrl+C |
+
+Many terminals cannot tell Ctrl+Enter from Enter, so attaching and sending have
+keys of their own. Ctrl+Enter and Ctrl+Shift+L also work where the terminal
+reports them. There is no Ctrl+K step: a terminal has no new window to lose the
+first key to. Otherwise the rules are the same. A suggested tag (○) must be
+selected (●) with Down before Ctrl+S attaches it, and the full name shows beside
+the key even when its row is shortened. Pasted text only fills the field. Leaving
+the terminal, where it reports that, clears the selection and the results.
+
+Some terminals send a held key as separate presses. After Ctrl+G, wait 0.7
+seconds without that key before it can send again.
+
+The picture goes to the terminal and only the result goes to standard output,
+so `result=$(./fibril-tui "$DIR" "$DRAFT_ID")` works. Without a terminal it
+exits with code 3. It asks for at least 40 columns by 18 rows, and the tag
+links need 100 by 20.
 
 ## Choose a search method
 
@@ -216,6 +285,10 @@ Run `blood run workflow.main -- desktop-online "$PICKER" "$ONLINE" "$PROBE"`
 with absolute paths to the picker, the online worker and `probe.main` built in
 `lab`. It counts the requests that reach a server on this computer after Enter,
 Ctrl+Enter, Ctrl+T then Ctrl+Enter, and Ctrl+Enter held for 1.5 seconds.
+
+Run `blood run workflow.main -- terminal "$PWD/fibril-tui"` with tmux to check
+the terminal picker in a private session: cancel, browse and attach, each with
+its exit code, captured output and catalogue bytes.
 
 See [the process checks](../workflow/seat.blood) and [historical results](../CLAIMS.md#desktop-and-retrieval-evidence).
 Initial keyboard arrival and loss of an already focused keyboard are separate cases.

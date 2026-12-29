@@ -14,22 +14,22 @@ test "lookalike picker rows confirm and attach each original tag ID" {
             let setup = "create 1 file local - seed\ncreate-tag 2 1 ${names[0]}\ncreate-tag 3 1 ${names[1]}\ncreate-tag 4 1 ${names[2]}\ncreate-tag 5 1 ${names[3]}\ncreate-tag 6 1 ${names[4]}\nalias 7 pq a${names[2]}\nquit\n"
             assert picker_cli("--store", setup)?.ends_with("rev 8\n")
             let before = picker_cli("--api", get)?
-            let p = Picker { source: fibril.selection("/db", id) }
-            filter_rows(mut p)
+            let p = picker.State { source: fibril.selection("/db", id) }
+            picker.filter_rows(mut p)
             let sh = ui.Window.headless(.Dark)
             defer sh.close()
-            let scene = ui.Scene.new<Message>(540.0, 380.0)
+            let scene = ui.Scene.new<picker.Act>(540.0, 380.0)
             let browser: Option<fibril.Browser> = .None
             present_picker(p, mut sh, mut scene)
             let k = key_event(ui.engine.EV_KEY, 107, 1)
             let down = key_event(ui.engine.EV_KEY, 63233)
             route_batch(mut p, mut sh, mut scene, [k], mut browser)
             let _ = update(mut p, .Changed("a"), ui.Cmds.new())
-            assert displays(p, r#"▷  pq  ·  alias ap\u{200b}q"#)
+            assert marks(p, "○", r#"pq  ·  alias ap\u{200b}q"#)
             let _ = update(mut p, .Changed(""), ui.Cmds.new())
             for row in 0..target+1 {
                 route_batch(mut p, mut sh, mut scene, [down], mut browser)
-                assert displays(p, "▶  ${labels[row]}")
+                assert marks(p, "●", "${labels[row]}")
                 assert displays(p, "$modifier+Enter  Attach ${labels[row]}")
             }
             assert picker_cli("--api", get)? == before
@@ -46,38 +46,40 @@ test "lookalike picker rows confirm and attach each original tag ID" {
 }
 
 test "lookalike escapes preserve multilingual words and joined emoji" {
-    for name in ["café Δ", "東京", "👩‍💻", "می‌روم"] { assert tag_label(name) == name }
+    for name in ["café Δ", "東京", "👩‍💻", "می‌روم"] { assert picker.tag_label(name) == name }
     for c in [0xadu32, 0x2003, 0x200b, 0x200c, 0x200d, 0x202e, 0x202f, 0x2060, 0x2800, 0x3000, 0x3164, 0xfeff, 0xe0041] {
         let scalar = std.text.from_scalar(c)
-        assert tag_label("a${scalar}b") == "a\\u{${std.text.fmt_hex_u64(c.to_u64(), 4)}}b"
+        assert picker.tag_label("a${scalar}b") == "a\\u{${std.text.fmt_hex_u64(c.to_u64(), 4)}}b"
     }
     let join = std.text.from_scalar(0x200d)
-    assert tag_label("${join}東${join}${join}京$join") == r#"\u{200d}東\u{200d}\u{200d}京\u{200d}"#
+    assert picker.tag_label("${join}東${join}${join}京$join") == r#"\u{200d}東\u{200d}\u{200d}京\u{200d}"#
 }
 
 test "lookalike control boundaries keep script and emoji variants readable" {
     for c in [0x34fu32, 0x115f, 0x1160, 0x2061, 0x2062, 0x206a, 0x206f, 0xffa0, 0x1d173, 0x1d17a] {
         let scalar = std.text.from_scalar(c)
-        assert tag_label("東${scalar}京") == "東\\u{${std.text.fmt_hex_u64(c.to_u64(), 4)}}京"
+        assert picker.tag_label("東${scalar}京") == "東\\u{${std.text.fmt_hex_u64(c.to_u64(), 4)}}京"
     }
     for c in [0x17b4u32, 0x17b5, 0x180b, 0x180e, 0x180f, 0xfe00, 0xfe0f, 0xe0100, 0xe01ef] {
         let scalar = std.text.from_scalar(c)
         let escape = "\\u{${std.text.fmt_hex_u64(c.to_u64(), 4)}}"
-        assert tag_label("${scalar}q") == "${escape}q"
-        assert tag_label("p${scalar}Q$scalar") == "p${escape}Q$escape"
+        assert picker.tag_label("${scalar}q") == "${escape}q"
+        assert picker.tag_label("p${scalar}Q$scalar") == "p${escape}Q$escape"
     }
     for name in ["1️⃣", "❤️", "क्‍ष", "👨‍👩‍👧", "東\u{e0100}", "ᠠ\u{180b}", "ក\u{17b4}"] {
-        assert tag_label(name) == name
+        assert picker.tag_label(name) == name
     }
 }
 
 // Lay out the picker and report whether this row fits inside the window.
-priv fn row_visible(p: Picker, row: u64, height: f32) -> bool needs { ui.WindowHost } {
+priv fn row_visible(p: picker.State, row: u64, height: f32) -> bool needs { ui.WindowHost } {
     let sh = ui.Window.headless(.Dark)
     defer sh.close()
-    let scene = ui.Scene.new<Message>(540.0, height)
+    let scene = ui.Scene.new<picker.Act>(540.0, height)
     present_picker(p, mut sh, mut scene)
-    let .Some(r) = scene.rect_of(ui.key("picker").child("row$row")) else { return false }
+    let root = ui.key("picker")
+    let list = if p.source.is_some() { root } else { root.child("reading") }
+    let .Some(r) = scene.rect_of(list.child("rows").child("row$row")) else { return false }
     r.y >= 0.0 && r.y + r.h <= height
 }
 
@@ -93,22 +95,22 @@ test "a selected long name stays inside the picker window" {
             let seed = "create 1 file local - seed\n"
             for i in 0..8 { seed.push("create-tag ${i + 2} 1 ${stem}x$i\n") }
             assert picker_cli("--store", "${seed}quit\n")?.ends_with("rev 10\n")
-            let p = Picker { active: true, source: fibril.selection("/db", id) }
-            filter_rows(mut p)
+            let p = picker.State { active: true, source: fibril.selection("/db", id) }
+            picker.filter_rows(mut p)
             for i in 0u64..8 {
-                navigate(mut p, .Down)
+                picker.navigate(mut p, .Down)
                 assert p.cursor == i
                 assert row_visible(p, i, 380.0)
-                assert displays(p, "▶  ${stem}x$i")
+                assert marks(p, "●", "${stem}x$i")
             }
         }
         let rows: Vec<str> = []
         for i in 0..8 { rows.push("${stem}x$i") }
-        let found = Picker { active: true, results: .Some(fibril.Results { status: "Lexical", rows: move rows }) }
+        let found = picker.State { active: true, results: .Some(fibril.Results { status: "Lexical", rows: move rows }) }
         provide { ui.WindowHost } {
             for i in 0u64..8 {
                 assert found.cursor == i && row_visible(found, i, 520.0)
-                navigate(mut found, .Down)
+                picker.navigate(mut found, .Down)
             }
         }
     }

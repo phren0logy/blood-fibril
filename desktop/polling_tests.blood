@@ -30,13 +30,13 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
     assert picker_cli("--init", "", dir)? == ""
     let _ = picker_cli("--store", "create 0 file local - a\ncreate-tag 1 0 home\nquit\n", dir)?
     let browser = fibril.browser(dir, [dir.clone(), "0", "a.md"])
-    let p = Picker { active: true, worker: "$dir/worker", query: "#home sink" }
+    let p = picker.State { active: true, worker: "$dir/worker", query: "#home sink" }
     assert p.worker_ns == 180000000000
     // The probe sleeps for 900 ms after it starts.
     if case is .Expire { p.worker_ns = 300000000 }
     let sh = ui.Window.headless(.Dark)
     defer sh.close()
-    let scene = ui.Scene.new<Message>(540.0, 520.0)
+    let scene = ui.Scene.new<picker.Act>(540.0, 520.0)
     present_picker(p, mut sh, mut scene)
     route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 13, 1)], mut browser)
     assert p.running && p.serial == 1
@@ -46,7 +46,7 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
     let child = ""
     let patch = std.sys.EnvPatch.new().set("HOME", dir)?
     provide { std.sys.Env.Overlay(move patch) } {
-        run_model(mut p, mut browser) { mut p, mut browser =>
+        picker.run_model(mut p, mut browser) { mut p, mut browser =>
             turns += 1
             // Act once the child has the request and is still working.
             if acted == 0 && (try std.sys.Fs.exists("$dir/$mode.started")) is .Ok(true) {
@@ -92,7 +92,7 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
             // The worker still had a valid reply to send when the window closed.
             assert acted > 0 && turns == acted
             assert page.passages == 0 && page.rows.is_empty()
-            complete_model(mut p, 1, .Some(fibril.Results { status: "late" }))
+            picker.complete_model(mut p, 1, .Some(fibril.Results { status: "late" }))
             assert !displays(p, "late") && !p.running
         },
         .Fail | .Expire => {

@@ -1,5 +1,5 @@
 Workspace {
-    members: ["fibril", "workflow", "cli", "desktop", "online"]
+    members: ["fibril", "workflow", "cli", "picker", "console", "desktop", "mobile", "online"]
     toolchain: "0.0.26"
     grants: [
         Grant { via: ["http", "schedule"], caps: [.Clock] }

@@ -10,11 +10,11 @@ priv fn check_focus(mode: FocusCase) needs { ui.WindowHost } fails { std.sys.IoE
         let reply = picker_cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
         let id = std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?
         assert picker_cli("--store", "create 1 file local - seed\ncreate-tag 2 1 afé/Δ\ncreate-tag 3 1 café/Δ\nquit\n")?.ends_with("rev 4\n")
-        let p = Picker { source: fibril.selection("/db", id) }
-        filter_rows(mut p)
+        let p = picker.State { source: fibril.selection("/db", id) }
+        picker.filter_rows(mut p)
         let sh = ui.Window.headless(.Dark)
         defer sh.close()
-        let scene = ui.Scene.new<Message>(540.0, 380.0)
+        let scene = ui.Scene.new<picker.Act>(540.0, 380.0)
         let browser: Option<fibril.Browser> = .None
         present_picker(p, mut sh, mut scene)
         let k = key_event(ui.engine.EV_KEY, 107, 1)
@@ -142,10 +142,10 @@ test "picker held arrows navigate and attach the second tag" { provide { ui.Wind
 
 test "picker held arrows move search rows only outside composition and without modifiers" {
     provide { ui.WindowHost, std.sys.MemFs } {
-        let p = Picker { active: true, results: .Some(fibril.Results { status: "", rows: ["a", "b", "c"] }), selection: .Selected }
+        let p = picker.State { active: true, results: .Some(fibril.Results { status: "", rows: ["a", "b", "c"] }), selection: .Selected }
         let sh = ui.Window.headless(.Dark)
         defer sh.close()
-        let scene = ui.Scene.new<Message>(540.0, 520.0)
+        let scene = ui.Scene.new<picker.Act>(540.0, 520.0)
         let browser: Option<fibril.Browser> = .None
         present_picker(p, mut sh, mut scene)
         for mods in [1u32, 2, 4, 8] {
@@ -162,17 +162,17 @@ test "picker held arrows move search rows only outside composition and without m
 
 test "search moves on the first Down after preedit cancellation" {
     provide { ui.WindowHost, std.sys.MemFs } {
-        let p = Picker { active: true, results: .Some(fibril.Results { status: "", rows: ["a", "b", "c"] }), selection: .Selected }
+        let p = picker.State { active: true, results: .Some(fibril.Results { status: "", rows: ["a", "b", "c"] }), selection: .Selected }
         let sh = ui.Window.headless(.Dark)
         defer sh.close()
-        let scene = ui.Scene.new<Message>(540.0, 520.0)
+        let scene = ui.Scene.new<picker.Act>(540.0, 520.0)
         let browser: Option<fibril.Browser> = .None
         present_picker(p, mut sh, mut scene)
         let start = key_event(ui.engine.EV_PREEDIT, 0, 1)
         let cancel = key_event(ui.engine.EV_PREEDIT, 0)
         let down = key_event(ui.engine.EV_KEY, 63233)
         route_batch(mut p, mut sh, mut scene, [start, cancel, down], mut browser)
-        assert p.cursor == 1 && displays(p, "▶ b")
+        assert p.cursor == 1 && marks(p, "●", "b")
     }
 }
 
@@ -183,11 +183,11 @@ test "resume forgets pre-blur navigation when cafe becomes an exact match" {
         let reply = picker_cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
         let id = std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?
         let _ = picker_cli("--store", "create 1 file local - seed\ncreate-tag 2 1 cafe\ncreate-tag 3 1 cafeteria\nquit\n")?
-        let p = Picker { source: fibril.selection("/db", id) }
-        filter_rows(mut p)
+        let p = picker.State { source: fibril.selection("/db", id) }
+        picker.filter_rows(mut p)
         let sh = ui.Window.headless(.Dark)
         defer sh.close()
-        let scene = ui.Scene.new<Message>(540.0, 380.0)
+        let scene = ui.Scene.new<picker.Act>(540.0, 380.0)
         let browser: Option<fibril.Browser> = .None
         present_picker(p, mut sh, mut scene)
         let k = key_event(ui.engine.EV_KEY, 107, 1)

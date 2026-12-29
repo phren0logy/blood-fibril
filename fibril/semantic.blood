@@ -111,7 +111,7 @@ pub fn finish_job(mut b: Browser, move job: Job, method: Method, replies: [str])
         let loc = ranked[i].location
         let .Some(handle) = by_id(b.catalogue, loc.object) else { fail .InvalidReply }
         if !selected.contains(handle) || !authorized(b.search, loc) { fail .InvalidReply }
-        result.rows.push("#$handle · ${loc.section.heading} · passage ${i+1} · ${ranked[i].label}")
+        add_item(mut result, b.catalogue, handle, "#$handle · ${loc.section.heading} · passage ${i+1} · ${ranked[i].label}")
     }
     b.search.preview_scope = r.scope.clone()
     b.search.preview_revision = r.revision
