@@ -260,3 +260,23 @@ test "a word is found whatever the case of its accented Greek or Cyrillic letter
         assert picker(mut s, mut session, "search-all CAFE\u{301}").contains("cafe\u{301} apart")
     }
 }
+
+test "letters whose folded form has another byte length keep original previews and stale checks" {
+    provide { std.sys.MemFs } {
+        // Folding shortens ẞ and the Kelvin sign, and lengthens Ⱥ.
+        let raw = "# Straẞe\n\nGROẞ \u{212a}iln Ⱥbc amber\n\nplain"
+        std.sys.Fs.make_dir_all("/notes")?
+        let session = Session { catalogue: notes_catalogue() }
+        let s = Search {}
+        let _ = picker(mut s, mut session, "collection /notes")
+        for query in ["groß", "kiln", "ⱥbc", "amber"] {
+            std.sys.write_text("/notes/a.md", raw)?
+            assert picker(mut s, mut session, "allow 0 a.md") == "allowed #0 · Current"
+            assert picker(mut s, mut session, "search-all $query").contains("Passages 1")
+            assert picker(mut s, mut session, "show 1").starts_with("a.md · Straẞe [12..36] GROẞ \u{212a}iln Ⱥbc amber\n")
+            std.sys.write_text("/notes/a.md", raw.replace("ẞ", "ß"))?
+            assert picker(mut s, mut session, "show 1").starts_with("stale source")
+            assert picker(mut s, mut session, "show 1") == "preview unavailable"
+        }
+    }
+}

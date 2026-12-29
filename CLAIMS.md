@@ -1655,6 +1655,10 @@ Blood 0.0.26, Linux x86-64, invented notes. With Avidity 79a1f9e, `café` missed
 Cyrillic queries before the update and finds them after it, at their original
 byte ranges. Run `blood test -k 'accented Greek'`.
 
+Matching a letter can change its length in bytes, as with `ẞ` and `ß`. Search,
+preview range and stale refusal still use the original bytes. A reader that
+measured folded text instead failed that test. Run `blood test -k 'folded form'`.
+
 **Limits.** Accents still count, so `cafe` misses `café`. An accent stored as a
 separate combining character does not match the single letter. `ß` matches `ẞ`
 and not `ss`, and Turkish `İ` and `ı` do not match `i`. Avidity measured
