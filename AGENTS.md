@@ -34,6 +34,23 @@ when measured gains do not justify the added complexity.
   Use invented references and disposable stores. Keep live libraries out
   of tests. Start fresh after model changes.
 
+## Weftbook reading and preview
+
+An ordinary stable note may omit status. Searchability never proves approval.
+Marrow writes proposals with `status: draft` and relative source links. Keep
+drafts, files under `Proposals/`, ambiguous proposals and conflict copies
+in Review and out of current evidence. The user decides whether to promote
+a proposal in the source editor.
+
+Preserve source bytes. Recheck local grants and query scope before showing
+a preview or resolving a link. Tags and links grant no access. Ask for
+review if a heading is missing or matches more than once. Invalidate stale
+previews when the source, search or access changes.
+
+These are design rules. See the [reader subset](DESIGN.md#disposable-weftbook-reader)
+for supported syntax and [disposable checks](fibril/markdown_tests.blood)
+for tested behavior.
+
 ## Pre-release design review
 
 Review the design at each milestone, before changing a public API or stored
