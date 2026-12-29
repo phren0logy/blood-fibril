@@ -1,34 +1,29 @@
 # Fibril
 
-Fibril is an experimental local catalogue written in
-[Blood](https://github.com/anomalyco/blood). Tag a file, URL or saved draft
-and find it alongside related items, even when the original is unavailable.
-For passage search, choose the Markdown files Fibril may read. A tag never
-grants access. Revoking access leaves the tags intact.
+Fibril is a local catalogue of tags. Tag a file, a web address or a saved
+draft, then find everything under that tag in one place. The entry stays
+even when the original is unavailable. Fibril stores a reference, not a copy.
 
-Use invented data and private disposable directories. **Desktop installations
-are for testing only.** A [Wayland focus issue (Blood #11641)](docs/wayland-keyboard-loss.md)
-blocks general release. The CLI works without a window.
+It can also search inside Markdown notes, but only in files you allow one by
+one. **A tag never lets Fibril read a file.** Taking access away leaves the
+tags in place.
 
-## Where other projects fit
+Fibril is an experiment for people comfortable with a command line, and for
+developers who want to add shared tags to an editor. It is written in
+[Blood](https://github.com/anomalyco/blood), an early-stage programming language.
 
-The [catalogue package](fibril/package.blood) pins Avidity for word search
-and Circulation for the operation journal. Blood fetches both libraries.
-You can use the catalogue offline without a running peer or a Marrow
-installation. Marrow can register a saved draft by reference through
-the [editor API](docs/editor-api.md).
-
-Local model search needs a separately built [worker](lab/README.md) and
-downloaded model files. For now that worker is written in Rust and uses
-ONNX Runtime. A slower Blood worker using Affinity and Avidity is the reference.
-The [online worker](online/package.blood) contacts a configured service
-only on request. See [how the Blood projects fit together](docs/blood-ecosystem.md).
+**Use invented data and private disposable folders only.** Start with the
+command line program. The desktop window is for testing. A
+[Linux keyboard problem (Blood #11641)](docs/wayland-keyboard-loss.md) blocks
+its general release.
 
 ## Quick start
 
-From the workspace root, use [Blood 0.0.26](workspace.blood) and Clang 16+
-for a fresh checkout. Stop if the fetch changes the tracked lock. The build
-uses `--opt 1` to avoid the Clang 23.1.5 vectorization bug.
+You need [Blood 0.0.26](workspace.blood) and the Clang C compiler, version 16
+or later. Install Blood from its
+[releases](https://github.com/anomalyco/blood/releases). Run these from the root
+of this repository. The first command downloads the packages Fibril uses. Stop
+if the second reports a change.
 
 ```sh
 blood pkg fetch
@@ -39,7 +34,8 @@ blood build cli.main --opt 1 -o blood-fibril
 ./blood-fibril
 ```
 
-Enter one line at a time. This session needs no notes or model.
+`--opt 1` avoids a bug in Clang 23.1.5. The last command starts a session that
+lives only in memory. It needs no notes and no model. Enter one line at a time.
 
 ```text
 create 0 file local - contractor-42
@@ -52,68 +48,124 @@ get 0
 quit
 ```
 
-`find home` returns `#0 file [home/kitchen]`. Cancelling the removal leaves
-the tag on file 0 at revision 2. Direct edits apply immediately. Use
-`preview` and check the proposed edit before `confirm`. On a stale revision,
-read the current state and review a fresh preview. Quitting discards the
-in-memory catalogue.
+The first line adds a reference to an invented file. The number after each edit
+command is the catalogue's current revision, shown as `rev`. It stops you from
+editing a version you have not seen. The other `0` is the entry's ID.
 
-**Exit 5 means the interactive session refused at least one command.**
-Later commands can still run and accepted changes to a local store persist.
-Inspect replies and read back the affected items before retrying. Never
-replay the whole session. See [all exit codes](docs/weftbook.md#refusals-and-exit-status)
-and the [process test](workflow/refusal.blood).
+`find home` prints `#0 file [home/kitchen]`, because `home` includes everything
+below it. Cancelling the removal keeps the tag. Quitting discards the catalogue.
+
+- An edit without `preview` applies at once. With `preview`, check it and then
+  `confirm` or `cancel`.
+- If the revision is out of date, look at the current state and try a new edit.
+- Type `kitchen` in a new session for a guided example of note search. It shows
+  that taking access away closes an open passage and keeps the tag.
+
+**Exit status 5 means Fibril refused at least one command.** Commands after it
+still ran, and saved edits stay saved. Read the affected entries back before
+retrying. Never replay the whole session. See
+[all exit codes](docs/weftbook.md#refusals-and-exit-status) and the
+[process test](workflow/refusal.blood).
+
+## What Fibril stores and shares
+
+| Information | What happens to it |
+| --- | --- |
+| Tags and references | Kept in memory, or in a folder you choose with [`--store`](docs/cli.md#reopen-a-local-catalogue). The file is not encrypted. |
+| Permission to read a note | Lasts for one session. You choose files again next time. |
+| Text of allowed notes | Read when you search or preview. Not saved in the catalogue. |
+| Your search words and passages | Stay in Fibril for word search. The optional methods below send them to another program or service. |
 
 ## Choose a workflow
 
-- [Catalogue and search](docs/cli.md) covers saved stores, tag edits and
-  individual grants. Type `kitchen` in a new session to see how revocation
-  closes a preview while keeping the tag. `collection DIR` selects a root
-  without scanning it. `allow ID RELATIVE.md` grants one file. `revoke ID`
-  drops that grant and `revoke` clears the collection.
-- [Weftbook](docs/weftbook.md) explains source checks, review and handoffs.
-  Current means searchable. Report explicit approval separately. Keep
-  drafts and unresolved conflicts out of current answers.
-- [Marrow and the picker](docs/picker.md) explains how to tag an already
-  saved draft. Check the selected name, then use **Ctrl+Enter** on Linux
-  or **Command+Return** on macOS. Plain Enter never attaches. If tagging
-  fails, [reconcile the original reference](docs/editor-api.md#recovery-and-privacy)
-  and retry only tagging. The same chooser runs [in a terminal](docs/picker.md#in-a-terminal),
-  where **Ctrl+S** attaches. A [phone version](docs/mobile.md) is an early trial.
-- [Search options](docs/picker.md#choose-a-search-method) are words, a local
-  model, an online service, or local and online together. Words is always
-  available and stays in process. The others are experimental, need setup and
-  run only on request in the read-only desktop and terminal pickers. Online search sends your words
-  and up to eight tagged passages to the service you name.
-  `rerank-demo` uses fixed vectors.
-- [Offline replication](docs/cli.md#try-offline-replication) demonstrates
-  a Circulation retry with invented catalogues.
+- **[Tag and search from the command line](docs/cli.md).** Save a catalogue,
+  edit tags and allow notes. `collection DIR` chooses a folder without reading
+  it. `allow ID RELATIVE.md` allows one file. `revoke ID` ends that access and
+  `revoke` ends all of it.
+- **[Use the desktop or terminal picker](docs/picker.md).** The picker chooses a
+  tag for a saved draft, or browses the catalogue without changing it. Check the
+  full tag name, then press **Ctrl+Enter** on Linux or **Command+Return** on
+  macOS to attach it. Plain Enter never attaches. [In a terminal](docs/picker.md#in-a-terminal)
+  the key is **Ctrl+S**. A [phone version](docs/mobile.md) is an early trial.
+- **[Connect an editor](docs/editor-api.md).** Another program can register a
+  saved draft and change its tags by exchanging JSON. If tagging fails,
+  [check the same draft first](docs/editor-api.md#recovery-and-privacy) and retry
+  only the tag.
+- **[Try copying between two catalogues](docs/cli.md#try-offline-replication).**
+  An offline demo with invented data.
+
+### Search methods
+
+[Word search](docs/picker.md#choose-a-search-method) is always available and
+needs no setup. The others are experimental. They run only when you ask, in the
+desktop and terminal pickers.
+
+| Method | What you add | Where your words and passages go |
+| --- | --- | --- |
+| Words | Nothing | They stay in Fibril |
+| Local model | A [separate program](lab/README.md) and about 600 MB of model files | That program, on your computer |
+| Online | The [online program](online/package.blood) and a service account | The service you name |
+| Local and online | Both | Both |
+
+Online search sends your words and up to eight tagged passages. Use invented
+notes only. Blood's encryption code has not been audited.
+
+The recommended local program is written in Rust and uses ONNX Runtime, a
+library for running models. A slower Blood version is the reference. Type
+`rerank-demo` in the command line program to see model-style ranking with fixed
+invented numbers and no model.
+
+A search result shows that a passage matched. It does not show that someone
+approved what it says. Fibril keeps notes marked as drafts or proposals, and
+conflict copies it recognizes, out of current results. It cannot detect every
+conflict. These rules come from Weftbook, a separate set of rules for shared
+notes. Its repository needs permission to open, so the
+[parts Fibril follows are written here](docs/weftbook.md).
+
+## Where other projects fit
+
+You do not need to install any of these yourself.
+
+- **Required, downloaded by the build.** The [catalogue package](fibril/package.blood)
+  uses [Avidity](https://github.com/phren0logy/blood-avidity), a library that
+  ranks passages by shared words, and
+  [Circulation](https://github.com/phren0logy/blood-circulation), a library that
+  keeps the history of edits so that copies can be compared. Both run inside
+  Fibril, offline.
+- **Optional.** [Marrow](https://github.com/phren0logy/blood-marrow) is a
+  scratchpad that can pass Fibril a reference to a saved draft. It never sends
+  the draft's text for tagging.
+- **Optional.** [Affinity](https://github.com/phren0logy/blood-affinity) runs a
+  language model. Only the slower Blood program for local search uses it.
+
+See [how the five Blood projects fit together](docs/blood-ecosystem.md).
 
 ## Verification
 
 Run from the workspace root. The [workflow](workflow/main.blood) uses
-disposable fixtures. The [claims ledger](CLAIMS.md) records proof
-bounds, assumptions, sampled results and remaining gaps.
+disposable data. The [claims ledger](CLAIMS.md) records what each check covers
+and what remains open.
 
 | Command | Scope |
 | --- | --- |
-| `blood run workflow.main -- verify` | Locked dependencies, check, uncached tests including finite proofs and a short Coag campaign, lint, build, CLI recovery and editor process tests |
-| `blood run workflow.main -- campaign` | 512 sampled histories, seed 42, one worker, local corpus and ledger |
-| `blood run workflow.main -- replay TOKEN` | Strict serial replay of a Coag token from this suite |
-| `blood run workflow.main -- oath` | Separate revision contract proof, certificate replay and a deliberately inverted comparison |
+| `blood run workflow.main -- verify` | Everything needed before a change is finished: locked downloads, checks, all tests, small proofs, a short Coag random test run, style, builds, and recovery tests of the real programs |
+| `blood run workflow.main -- campaign` | 512 random edit histories from seed 42, one at a time, with local records |
+| `blood run workflow.main -- replay TOKEN` | Repeats one recorded history exactly |
+| `blood run workflow.main -- oath` | A separate proof of the revision rule, with a deliberately wrong version that must fail |
 
-The extended campaign stores disposable data in `.coag/fibril-history-v2/`.
-Keep the seed, token, failure identity, action string, source revision,
-compiler and lock together. Replay before minimizing. Add a named regression
-using the shortest reproducer and independent expected results. Use a new
-suite name and corpus after changing the model or action encoding.
-For a passing replay example, run
+[Coag](https://github.com/elcoosp/coag) is a tool that generates and replays
+test histories. The longer campaign stores disposable data in
+`.coag/fibril-history-v2/`. Keep the seed, token, failure identity, action string,
+source revision, compiler and lock together. Replay before shrinking a failure.
+Add a named regression using the shortest version and independently expected
+results. Use a new suite name and corpus after changing the model or action
+encoding. For a passing example, run
 `blood run workflow.main -- replay bt1_17_fibril-history-v2_42_z28`.
 
-The optional Oath command requires [Blood Oath](https://github.com/komplexkonjugat/blood-oath)
-on PATH. Version 0.7.3 embeds Blood 0.0.25. Its result leaves the pinned
-0.0.26 build formally unproved by Oath. The verifier runs separately from
-the default workflow and uses a disposable certificate directory.
+The optional Oath command needs [Blood Oath](https://github.com/komplexkonjugat/blood-oath),
+a proof checker, on your path. Version 0.7.3 contains Blood 0.0.25, so its result
+does not prove the 0.0.26 build used here. It runs separately and uses a
+disposable folder.
 
 See [the design](DESIGN.md) for storage assumptions and open work.
 

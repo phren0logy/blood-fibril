@@ -1,13 +1,33 @@
 # Desktop and terminal pickers
 
+The picker is Fibril's screen for choosing a tag or browsing the catalogue.
+Fibril is a local catalogue of tags. Choose the task you need.
+
+| Task | Start here | What can change |
+| --- | --- | --- |
+| Tag a saved draft | [Attach a tag](#attach-a-tag-to-a-saved-draft) | One tag on that draft, after you confirm it |
+| Look through tags and allowed notes | [Browse](#browse-without-writing) | Nothing in the catalogue |
+| Do either without a window | [In a terminal](#in-a-terminal) | The same as above |
+| Search with a model or an online service | [Choose a search method](#choose-a-search-method) | Nothing in the catalogue. Text may leave the picker. |
+
+Many examples use [Marrow](https://github.com/phren0logy/blood-marrow), a
+separate local scratchpad that can open this picker after saving a draft. You
+do not need Marrow to browse or search.
+
 **For testing only.** Use a [private disposable catalogue](cli.md#reopen-a-local-catalogue)
-and invented files. The desktop pair installed for testing on 2026-12-29
+and invented files.
+
+## What has been tested
+
+The desktop pair installed for testing on 2026-12-29
 was Marrow `a507205` and Fibril picker `0d8de63`. The Linux tests did not
 exercise [keyboard loss without leave](wayland-keyboard-loss.md). The Mac
 installation checks stopped before opening a window. Marrow separately reported
 one offscreen Mac pair test on 2026-12-29, using test builds of the same
 revisions. Cancel, stale refusal and retry passed. It did not use the installed
 apps, a visible window, physical keys or an input method. General release is on hold.
+
+## Build and use the window
 
 For Linux, build from the workspace root with Blood 0.0.26, Blood UI's native
 headers, wgpu-native and a Wayland renderer. Set `DIR` to the absolute

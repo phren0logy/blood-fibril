@@ -1,7 +1,14 @@
 # Editor API v1
 
-Follow the [Weftbook rules](weftbook.md) for agent callers. An editor
-request can change tags without granting access to any source.
+Use this interface to add Fibril's shared tags to a text editor. Fibril is a
+local catalogue of tags. Your editor gives it a reference to a saved draft, and
+can then add, find and remove tags on that reference.
+
+It is a command that reads one JSON request and prints one JSON reply. There is
+no server. **It never receives the draft's text and cannot open the draft.** An
+editor request can change tags without granting access to any source. The caller
+must be a trusted program on the same computer, because it can use the whole
+catalogue. Agents must also follow the [rules for shared notes](weftbook.md).
 
 Save the draft in the editor first. Keep the returned immutable draft ID and
 the stable ID of its owning profile. **Retry only tagging.** Fibril cannot

@@ -1,8 +1,16 @@
 # Optional local search workers
 
-Use the ONNX worker for searching. Keep the Blood worker as the reference
-its scores are checked against. Both read the same request and print the
-same reply, so either can be passed to the picker's `--worker`.
+Fibril is a local catalogue that can search notes you allow. Its ordinary
+search matches words and needs nothing from this folder. A **worker** here is a
+separate program that uses a language model to match by meaning. It runs on
+your own computer. Fibril starts it only when you ask, and sends it your
+question and the permitted passages.
+
+Use the [ONNX worker](#onnx-worker) for searching. Keep the
+[Blood worker](#blood-worker) as the reference its scores are checked against.
+Both read the same request and print the same reply, so either can be passed to
+the picker's `--worker`. The later sections record past trials and debugging
+steps. You do not need them to search.
 
 ## ONNX worker
 

@@ -1,9 +1,17 @@
 # Catalogue and search
 
-[Build the CLI](../README.md#quick-start) from the workspace root, then run
-`./blood-fibril` for an empty in-memory session. Use invented data only.
-Type `demo` to find a file, URL and saved draft under `home` in an isolated
-catalogue. The item tagged `homework` stays out.
+This guide covers `blood-fibril`, the command line program for Fibril. Fibril is
+a local catalogue. It attaches tags to references, and it can search Markdown
+notes you allow. A **reference** stands for a file, web address or draft. It
+does not contain the original.
+
+[Build the program](../README.md#quick-start) from the workspace root, then run
+`./blood-fibril`. This starts an empty catalogue in memory. Use invented data
+only. Type `demo` to find a file, URL and saved draft under the tag `home` in a
+separate example. The item tagged `homework` stays out.
+
+Each command that edits takes the current revision first, shown as `rev`. This
+prevents an edit based on an old view.
 
 ## Edit tags
 

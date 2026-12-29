@@ -1,5 +1,8 @@
 # Phone screens
 
+Fibril is a local catalogue of tags. This page is for developers testing its
+screens on a phone.
+
 **For testing only.** There is no app to install. The [phone package](../mobile/touch.blood)
 builds a library with the same tag chooser and browser as the
 [desktop and terminal pickers](picker.md), drawn for touch. It has been run
