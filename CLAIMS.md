@@ -485,3 +485,12 @@ searchable. This checks lexical path components under the existing trusted
 directory assumption. It cannot identify a copy moved outside Proposals.
 Run `blood test -k 'quoted properties'` for unsupported list and quoted
 values. Those notes stay in Review and have no sections.
+
+## Ambiguous Markdown on 9df722f plus this change
+
+Blood 0.0.26. Run `blood test -k 'blank lines before' -k 'fenced headings' -k 'literal link feedback'`.
+All three native regressions returned Current instead of Review before
+the change. Check leading whitespace with LF and CRLF, both fence markers,
+a heading before the fence, and copied reader labels. Ordinary leading
+blank lines preserve byte offsets and an ordinary wikilink stays eligible.
+These are synthetic reader checks. No editor or live vault was used.

@@ -36,7 +36,21 @@ priv fn markdown(object: str, relative: str, raw: str, proposal_root: bool = fal
     }
     let path = std.text.ascii_lower_str(relative)
     if proposal_root || path.contains("conflict") || "/$path".contains("/proposals/") || raw.starts_with("﻿") { return note }
+    // The preview appends these labels to original text. Never attribute
+    // an authored copy of a reader annotation to the resolver.
+    for label in ["· Link ", "· Duplicate heading", "· More links unchecked"] {
+        if raw.contains(label) || relative.contains(label) { return note }
+    }
     let lines = raw.split("\n")
+    // Check before collecting any headings, including ones before a fence.
+    let leading = true
+    for i in 0..lines.len() {
+        let text = lines[i].trim()
+        if text.is_empty() { continue }
+        if leading && i > 0 && text == "---" { return note }
+        leading = false
+        if text.starts_with("```") || text.starts_with("~~~") { return note }
+    }
     let first: u64 = 0
     if !lines.is_empty() && lines[0].trim() == "---" {
         let keys: Vec<str> = []

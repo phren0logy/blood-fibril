@@ -435,6 +435,14 @@ Nested, repeated or unsupported metadata stays pending. An attempted grant
 whose spelling collides under ASCII case folding clears the collection for
 review. No enumeration, general YAML parser or vault-wide title guessing.
 
+Keep a note in Review if blank lines precede an opening `---`, or if a
+trimmed line begins with three backticks or tildes. The reader cannot tell
+example headings in fenced code from link targets. Reserve the literal
+preview labels `· Link ` (including the following space), `· Duplicate heading`
+and `· More links unchecked` in note text and relative paths. Keep matches
+in Review before extracting any passages. This limited rule covers exact
+labels only. It does not establish authenticity of arbitrary rendered text.
+
 ### User-requested local ranking
 
 Keep model assets and dependencies in a separately locked worker. The

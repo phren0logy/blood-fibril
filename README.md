@@ -301,6 +301,8 @@ including the selected collection root or an ancestor. Matching ignores
 ASCII case. Even `status: approved` cannot override that rule. Lists and
 quoted front matter values also keep a note in Review. The reader accepts
 [plain flat properties](DESIGN.md#disposable-weftbook-reader).
+Start front matter on the first line. Fenced code and literal copies of
+the reader’s link or heading annotations also keep the whole file in Review.
 
 Use a fresh, trusted copy of [the invented inputs](integration/weftbook).
 Start with Decision.md, Pond.md and sources/pond-received.json only.

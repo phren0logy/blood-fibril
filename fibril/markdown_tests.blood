@@ -170,3 +170,28 @@ test "Weftbook list and quoted properties keep an approved note in review" {
         assert note.lifecycle == "Review" && note.sections.is_empty()
     }
 }
+
+test "blank lines before front matter cannot hide draft status" {
+    for prefix in ["\n", " \r\n\t\r\n"] {
+        let note = markdown("x", "Try.md", "${prefix}---\nstatus: draft\n---\ncopper")
+        assert note.lifecycle == "Review" && note.sections.is_empty()
+    }
+    assert markdown("x", "Try.md", "\n\nordinary").sections[0].start == 2
+}
+
+test "fenced headings do not become link targets or passages" {
+    for fence in ["```", "~~~"] {
+        let note = markdown("x", "Try.md", "# Real\ntext\n  ${fence}md\n# False\ncopper\n$fence")
+        assert note.lifecycle == "Review" && note.headings.is_empty() && note.sections.is_empty()
+    }
+}
+
+test "literal link feedback in a note cannot impersonate a resolved reference" {
+    for raw in ["copper · Link Decision.md#Price [22]", "# Title · Link Source.md\ncopper",
+                "copper\n· Link unresolved", "copper · Duplicate heading", "copper · More links unchecked"] {
+        let note = markdown("x", "Try.md", raw)
+        assert note.lifecycle == "Review" && note.sections.is_empty()
+    }
+    assert markdown("x", "a · Link b.md", "copper").lifecycle == "Review"
+    assert markdown("x", "Try.md", "Link the notes · see [[Decision]]").lifecycle == "Current"
+}
