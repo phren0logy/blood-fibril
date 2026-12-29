@@ -1294,6 +1294,14 @@ same replies.
 | Online, `rerank-v5.0-pro` | 10 of 10 | 10 of 10 |
 | Local + online | 10 of 10 | 10 of 10 |
 
+Afterwards two fresh sessions, Claude Fable 5.2 and GPT-6.3 Astra, judged the
+shuffled notes and questions separately. Neither was given the author's answers,
+a ranking or the other's work. Both chose the author's answer for all 12,
+including no answer for two. Both called two questions ambiguous, about which
+key and which bin. Astra added a third, about the cause of cold radiators. This
+supports the answer key. It does not make the questions harder, and the author
+still chose them.
+
 Model methods always list every passage, including for the two questions with
 no answer. The online top score was 0.007 for one of those and 0.117 for the
 other, against 0.155 for the lowest right answer, so no cutoff is supported.
