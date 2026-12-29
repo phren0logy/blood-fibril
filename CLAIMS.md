@@ -2028,3 +2028,16 @@ alike. The worker is the lab probe. No phone layout was viewed.
 
 The full workflow and the private desktop, one pointer layout, terminal, model and
 online trials passed. Bandage reported nothing new in either workspace.
+
+**Installed.** The CLI and picker from `ba5efc6` replaced the test installs on all three
+machines on 2026-12-29. The suite and `install-check` passed on each. Old and new CLIs
+read each other's disposable stores. Old files were backed up.
+
+| Machine | CLI | Picker |
+| --- | --- | --- |
+| beefmarchy | `e7c38516f310` | `30371c74ebb9` |
+| Strix | `e7c38516f310` | `46b2491f713c` |
+| Mac | `47f2f492ce73` | `0eb51e22a9c7`, `639c9ec3ab2a` |
+
+Avidity repeated the row checks on `ba5efc6` with its pinned revision, without a window.
+Marrow has not reported a paired check with these files.

@@ -305,8 +305,8 @@ and [cancellation tests](../desktop/polling_tests.blood).
 
 ## What has been tested
 
-These were installed for testing on 2026-12-29. The picker is from `875d239`. The
-command `fibril` is from `fc1c9b0` and builds the same from both.
+These were installed for testing on 2026-12-29. The command
+`fibril` and the picker are both from `ba5efc6`.
 
 | Machine | Installed | Checked | Not checked |
 | --- | --- | --- | --- |
@@ -314,10 +314,10 @@ command `fibril` is from `fc1c9b0` and builds the same from both.
 | Strix, Linux | Two CLI copies and the picker | The same | The same, and opening it from Marrow |
 | Mac | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, refusal of bad arguments | Any window |
 
-Marrow reports that its paired check passed on beefmarchy with this picker and a
-candidate Marrow build. Strix last ran it with the picker before, `1b91b8e`. The first
-run there failed for an unknown reason and a second [passed](../CLAIMS.md#combined-search-across-a-tag-change--tested). On the Mac only the
-command was checked with Marrow. The picker window was not opened.
+Marrow has not reported its paired check with these files. It passed with earlier
+pickers, `875d239` on beefmarchy and `1b91b8e` on Strix. One Strix run failed for an
+unknown reason and a second [passed](../CLAIMS.md#combined-search-across-a-tag-change--tested).
+On the Mac only the command was checked with Marrow. The picker window was not opened.
 There is no phone app to install. The Linux tests did not
 exercise [keyboard loss without leave](wayland-keyboard-loss.md). For the earlier
 pair, Marrow `a507205` and Fibril picker `0d8de63`, Marrow reported
