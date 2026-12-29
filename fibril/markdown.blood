@@ -10,12 +10,19 @@ priv struct Section {
 }
 
 @derive(Eq)
+priv struct Heading {
+    title: str
+    at: u64
+}
+
+@derive(Eq)
 priv struct Note {
     object: str
     relative: str
     digest: str
     identity: Option<std.sys.FileId> = .None
     lifecycle: str
+    headings: Vec<Heading> = []
     sections: Vec<Section> = []
 }
 
@@ -28,19 +35,37 @@ priv fn markdown(object: str, relative: str, raw: str) -> Note {
         lifecycle: "Review"
     }
     let path = std.text.ascii_lower_str(relative)
-    if path.contains("conflict") || raw.starts_with("﻿") { return note }
+    if path.contains("conflict") || "/$path".contains("/proposals/") || raw.starts_with("﻿") { return note }
     let lines = raw.split("\n")
     let first: u64 = 0
     if !lines.is_empty() && lines[0].trim() == "---" {
-        if lines.len() < 3 || lines[2].trim() != "---" { return note }
-        let status = lines[1].trim()
-        if status == "status: superseded" {
+        let keys: Vec<str> = []
+        let status = ""
+        for i in 1..lines.len() {
+            let line = lines[i]
+            if line.starts_with("---") && line.trim() == "---" { first = i + 1; break }
+            let split = line.find(": ") ?? { return note }
+            let key = line[..split].clone()
+            if keys.len() >= 64 || key.is_empty() || keys.contains(key) { return note }
+            for j in 0..key.len() {
+                let b = key.byte(j)
+                if !std.text.is_ascii_alnum(b) && b != 45 && b != 95 { return note }
+            }
+            let value = line[split+2..].trim()
+            if value.is_empty() || !std.text.is_ascii_alnum(value.byte(0)) || value.contains(": ") { return note }
+            if std.text.ascii_lower_str(key) == "status" {
+                if key != "status" { return note }
+                status = value.clone()
+            }
+            keys.push(move key)
+        }
+        if first == 0 || keys.is_empty() { return note }
+        if status == "superseded" {
             note.lifecycle = "Superseded"
             return note
         }
-        if status != "status: current" && status != "status: approved" { return note }
-        first = 3
-    } else if "/$path".contains("/proposals/") { return note }
+        if !status.is_empty() && status != "current" && status != "approved" { return note }
+    }
     note.lifecycle = "Current"
     let heading = "(unheaded)"
     let offset: u64 = 0
@@ -54,6 +79,7 @@ priv fn markdown(object: str, relative: str, raw: str) -> Note {
         while level < text.len() && text.byte(level) == 35 { level += 1 }
         if level > 0 && level <= 6 && level < text.len() && text.byte(level) == 32 {
             heading = text[level..].trim()
+            note.headings.push(Heading { title: heading.clone(), at: start + (line.find(text) ?? 0) })
             continue
         }
         let at = start + (line.find(text) ?? 0)

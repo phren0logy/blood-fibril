@@ -330,3 +330,15 @@ matched exactly two rows. Both identified query kitchen and kitchen/b
 by the same stable tag ID, with displayed revisions 5 and 6 respectively.
 This verifies instrumentation only. The earlier Strix failure remains
 unexplained and the desktop hold remains in force.
+
+## Weftbook reader on fdfa5f3 plus this change
+
+Blood 0.0.26, `blood test -k Weftbook`. Two simulated roots in MemFs
+hold the same invented decision, source and pending proposal. The test
+compares original bytes, checks an unfamiliar property, a scoped-out link,
+two Quote headings (one empty), Price at byte 22, a paragraph replacement,
+stale preview refusal and fresh lookup. Separate controls cover a missing
+draft marker, approval inside Proposals, duplicate status, nested fields and
+colliding granted paths. This checks recreated roots, not an editor move.
+Real Obsidian settings, capture output and a folder move still need a
+coordinated disposable trial. Live desktop tagging remains on hold.

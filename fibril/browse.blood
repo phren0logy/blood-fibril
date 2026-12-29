@@ -98,7 +98,7 @@ pub fn read_passage(mut b: Browser, number: u64) -> Option<str> needs { std.sys.
     if !current(mut b) || number == 0 || number > b.search.previews.len() { return .None }
     let loc = b.search.previews[number-1].location
     if !authorized(b.search, loc) { return .None }
-    .Some(excerpt(loc))
+    .Some(reviewed_excerpt(b.search, b.catalogue, loc))
 }
 
 pub fn revoke_notes(mut b: Browser) {

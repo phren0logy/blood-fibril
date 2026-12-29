@@ -62,6 +62,7 @@ priv struct Search {
     pending: Option<Deferred> = .None
     previews: Vec<Preview> = []
     preview_revision: u32 = 0
+    preview_scope: Scope = .All
 }
 
 priv fn invalidate(mut s: Search) {
@@ -175,6 +176,7 @@ priv fn accept_page(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<a
         if !authorized(s, r.locations[k]) { return .Some(.Unavailable("stale source; refresh access")) }
     }
     s.preview_revision = c.revision
+    s.preview_scope = r.scope.clone()
     if r.visible > 0 && hits.len() > r.visible {
         let _ = indices.try_remove(r.visible)
         s.more = .Some(Expansion { query: r.input.query.clone(), scope: r.scope.clone(), next: hits[r.visible].clone() })
@@ -236,5 +238,5 @@ priv fn preview_hit(s: Search, c: Catalogue, number: u64) -> str {
     if number == 0 || number > s.previews.len() || s.preview_revision != c.revision { return "preview unavailable" }
     let loc = s.previews[number-1].location
     if !authorized(s, loc) { return "preview unavailable" }
-    "${excerpt(loc)}\nSHA-256 ${loc.digest}"
+    "${reviewed_excerpt(s, c, loc)}\nSHA-256 ${loc.digest}"
 }

@@ -46,6 +46,10 @@ priv fn grant_note(mut s: Search, c: Catalogue, i: u64, path: str) -> str needs 
     if c.objects[i].kind != "file" { return "expected a file reference" }
     let object = c.objects[i].id
     for n in s.notes {
+        if n.relative != path && std.text.ascii_lower_str(n.relative) == std.text.ascii_lower_str(path) {
+            revoke(mut s)
+            return "case collision · grants revoked for review"
+        }
         if n.relative == path || n.object == object { return "already bound; revoke before rebinding" }
     }
     let .Some(note) = read_note(s.root, object, path) else { return "source refused" }

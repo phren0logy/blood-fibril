@@ -404,3 +404,20 @@ disposable process. The existing lexical-first trial and this explicitly
 scoped trial share result validation and disclosure checks. Only the latter
 can include a zero-overlap passage, by prior choice of an authorized pool.
 Neither changes the ordinary lexical picker or its dependencies.
+
+## Disposable Weftbook reader
+
+One reader supplies CLI and desktop previews. Select individual files under
+one root. A link never opens a file. Resolve simple relative Markdown paths
+and sibling wikilinks only against current grants in the query scope. Show
+the literal target and an exact heading byte offset, or ask for review on
+missing or duplicate headings. Count empty headings too. Inspect at most
+eight links per passage. A new search or a changed source retires previews.
+
+Keep every file in a Proposals directory pending. Ordinary notes may omit
+status. Current and approved are searchable without an approval badge.
+Accept at most 64 unique flat properties with simple ASCII keys and plain
+values beginning with an ASCII letter or digit. Preserve original bytes.
+Nested, repeated or unsupported metadata stays pending. An attempted grant
+whose spelling collides under ASCII case folding clears the collection for
+review. No enumeration, general YAML parser or vault-wide title guessing.
