@@ -55,3 +55,66 @@ test "a bad address, model, key or input sends nothing" {
         assert http.ClientStubCtrl.request_count() == 0
     }
 }
+
+priv const EMBED: str = "https://embed.example/v1/embeddings"
+
+test "plain embeddings travel in one request and rank by direction, not length or order" {
+    provide { http.Client.Stub(.empty()) } {
+        // The query is index 0. p2 points away, p10 is nearest, p3 is between.
+        http.ClientStubCtrl.on_post("/v1/embeddings", 200, r#"{"object":"list","data":[{"index":3,"embedding":[3,4]},{"index":0,"embedding":[2,0]},{"index":2,"embedding":[0.5,0]},{"index":1,"embedding":[-9,0]}],"model":"m1"}"#)
+        let rows = search(Target { format: .Embeddings, url: EMBED, model: "m1", key: "secret" }, INPUT)?
+        assert rows.starts_with("p10 1") && rows.contains("\np3 0.6") && rows.ends_with("\np2 -1.0\n")
+        let sent = http.ClientStubCtrl.requests()
+        assert sent.len() == 1 && sent[0].headers.get("authorization") == .Some("Bearer secret")
+        assert sent[0].body is .Json { data } && data == r#"{"model":"m1","input":["where \"now\"?","library desk","bicycle shed","café"]}"#
+    }
+}
+
+test "embeddings with roles send the query, then the passages, and read signed bytes" {
+    provide { http.Client.Stub(.empty()) } {
+        // f4A is [127, -128]. gX8 is [-127, 127].
+        let query = r#"{"data":[{"index":0,"embedding":"f4A="}]}"#
+        http.ClientStubCtrl.on_post("/v1/embeddings", 200, query)
+        let to = Target { format: .EmbeddingsRoles, url: EMBED, model: "m1" }
+        assert (try search(to, INPUT)) is .Err(.Reply)
+        let sent = http.ClientStubCtrl.requests()
+        assert sent.len() == 2
+        assert sent[0].body is .Json { data } && data == r#"{"model":"m1","input":["where \"now\"?"],"input_type":"query"}"#
+        assert sent[1].body is .Json { data } && data == r#"{"model":"m1","input":["library desk","bicycle shed","café"],"input_type":"document"}"#
+        http.ClientStubCtrl.clear_requests()
+        assert search(to, "q\np1 a\n")?.starts_with("p1 1.0")
+        assert numbers(std.json.Cursor.new(std.bytes.of_str("\"gX8=\"")), true)?[0] < 0.0
+        assert (try numbers(std.json.Cursor.new(std.bytes.of_str("\"gX8=\"")), false)) is .Err(.Reply)
+    }
+}
+
+test "a refused query embedding stops the passages from being sent" {
+    provide { http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_post("/v1/embeddings", 401, "{}")
+        assert (try search(Target { format: .EmbeddingsRoles, url: EMBED, model: "m1" }, INPUT)) is .Err(.Service)
+        assert http.ClientStubCtrl.request_count() == 1
+    }
+}
+
+test "Gemini embeddings use its own address, key header, prefixes and reply" {
+    provide { http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_post("/v1beta/models/g1:batchEmbedContents", 200, r#"{"embeddings":[{"values":[1,0]},{"values":[0,1]}]}"#)
+        let to = Target { format: .Gemini, url: "https://gemini.example/v1beta/models/g1:batchEmbedContents", model: "models/g1", key: "secret" }
+        assert search(to, "find\np1 note\n")? == "p1 0.0\n"
+        let sent = http.ClientStubCtrl.requests()
+        assert sent.len() == 1 && sent[0].headers.get("x-goog-api-key") == .Some("secret") && !sent[0].headers.contains("authorization")
+        assert sent[0].body is .Json { data } && data == r#"{"requests":[{"model":"models/g1","content":{"parts":[{"text":"task: search result | query: find"}]}},{"model":"models/g1","content":{"parts":[{"text":"title: none | text: note"}]}}]}"#
+    }
+}
+
+test "a missing, repeated, empty, uneven or unusable vector refuses the whole reply" {
+    let good = r#"{"index":0,"embedding":[1,0]}"#
+    for second in ["", good.clone(), r#"{"index":2,"embedding":[1,0]}"#, r#"{"index":1,"embedding":[]}"#, r#"{"index":1,"embedding":[1,0,0]}"#,
+        r#"{"index":1,"embedding":[0,0]}"#, r#"{"index":1,"embedding":[1e999,0]}"#, r#"{"index":1,"embedding":"AAAA"}"#, r#"{"embedding":[1,0]}"#] {
+        provide { http.Client.Stub(.empty()) } {
+            let comma = if second.is_empty() { "" } else { "," }
+            http.ClientStubCtrl.on_post("/v1/embeddings", 200, "{\"data\":[$good$comma$second]}")
+            assert (try search(Target { format: .Embeddings, url: EMBED, model: "m1" }, "q\np1 a\n")) is .Err(.Reply)
+        }
+    }
+}

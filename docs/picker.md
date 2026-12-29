@@ -106,17 +106,34 @@ early, unaudited and not for production. The service can also keep what it
 receives. Tags, file names, handles and passage numbers are not sent, but the
 words you type after the tag and the full text of the passages are.
 
-The [online worker](../online/main.blood) works with services that accept
-`model`, `query` and `documents` and return `results` with `index` and
-`relevance_score`. [Cohere](https://docs.cohere.com/reference/rerank) and
-[vLLM](https://docs.vllm.ai/en/latest/models/pooling_models/scoring/#cohere-rerank-api)
-document this format. Voyage names its list differently and will not work.
-Fibril has no default service. Set `URL` and `MODEL` to your choice, and put
-the key in `FIBRIL_ONLINE_KEY` if the service needs one.
+Fibril has no default service and no code for any one company, except that
+Gemini has a format of its own. Pick the format the service documents. Set
+`FORMAT`, `URL` and `MODEL`, and put the key in `FIBRIL_ONLINE_KEY`.
+
+| `FORMAT` | What is sent | How results are ordered |
+| --- | --- | --- |
+| [`rerank`](../online/rerank.blood) | Query and passages together | The service scores each passage against the query |
+| [`embeddings`](../online/embed.blood) | One list, query first, in OpenAI's format | Fibril compares the returned vectors |
+| `embeddings-roles` | The same, plus `input_type`. The query goes first, then the passages | Fibril compares the returned vectors |
+| `gemini` | One batch, with Google's search prefixes | Fibril compares the returned vectors |
+
+| Service | `FORMAT` | `URL` | Example `MODEL` | Checked with the real service |
+| --- | --- | --- | --- | --- |
+| [Cohere](https://docs.cohere.com/reference/rerank) | `rerank` | `https://api.cohere.com/v2/rerank` | `rerank-v5.0-pro` | Yes |
+| [Cohere, OpenAI format](https://docs.cohere.com/docs/compatibility-api) | `embeddings` | `https://api.cohere.com/compatibility/v1/embeddings` | `embed-v5.0-fast` | Yes, one request |
+| [OpenAI](https://developers.openai.com/api/docs/guides/embeddings) | `embeddings` | `https://api.openai.com/v1/embeddings` | `text-embedding-3-small` | No |
+| [Ollama](https://docs.ollama.com/openai) on this computer | `embeddings` | `http://127.0.0.1:11434/v1/embeddings` | One you installed | No |
+| [Perplexity](https://docs.perplexity.ai/docs/embeddings/quickstart) | `embeddings-roles` | `https://api.perplexity.ai/v1/embeddings` | `pplx-embed-v2-context-0.6b` | No |
+| [Voyage](https://docs.voyageai.com/reference/embeddings-api) | `embeddings-roles` | `https://api.voyageai.com/v1/embeddings` | `voyage-4` | No |
+| [Gemini](https://aistudio.google.com/docs/embeddings) | `gemini` | `https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:batchEmbedContents` | `models/gemini-embedding-2` | No |
+
+Other services that follow one of these formats need no change to Fibril.
+Prefer `rerank` where a service offers it: it reads the question and passage
+together. Embeddings are recomputed for every search and never saved.
 
 ```sh
 blood build online.main --opt 1 -o online-search
-./fibril-picker "$DIR" --online "$PWD/online-search" "$URL" "$MODEL" --notes "$NOTES" 0 first.md
+./fibril-picker "$DIR" --online "$PWD/online-search" "$FORMAT" "$URL" "$MODEL" --notes "$NOTES" 0 first.md
 ```
 
 Add `--worker` before `--notes` to have all four methods. The picker shows
@@ -127,7 +144,7 @@ network address is refused. The key goes only to the online worker
 and never on a command line.
 
 Each request sends one to eight granted passages from the tag, up to 4096
-bytes, exactly as for the local model. Each new key press sends once.
+bytes, exactly as for the local model. Each new key press sends each text once.
 Holding the keys sends nothing more, and a new method must appear on screen
 before it can run. The worker follows no redirect and never retries. A reply that omits, repeats or invents a passage
 is refused whole. The picker waits up to 60 seconds. Escape stops the wait

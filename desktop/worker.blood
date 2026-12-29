@@ -107,7 +107,7 @@ priv fn worker_command(p: Picker, step: fibril.Method) -> Option<std.sys.Command
         cmd.env = .Some(["HOME=$home", "BLOOD_THREADS=4"])
         cmd.timeout_ns = p.worker_ns
     } else if p.service is .Some(s) {
-        cmd.args = [s.url.clone(), s.model.clone()]
+        cmd.args = [s.format.clone(), s.url.clone(), s.model.clone()]
         cmd.env = .Some(if std.sys.Env.var("FIBRIL_ONLINE_KEY") is .Some(key) { ["FIBRIL_ONLINE_KEY=$key"] } else { [] })
         cmd.timeout_ns = p.service_ns
     }

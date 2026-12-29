@@ -1263,10 +1263,41 @@ Other tests cover the combined order with ties, a missing or bad half, edits,
 revocation and a new search before the next step, misleading addresses, bad
 replies, and one request on a redirect or refusal. These use canned replies.
 
-Outside the test suite, on Linux with Blood 0.0.26, the same HTTPS client
-reached `api.cohere.com` and `api.jina.ai` with an empty request. Both answered
-401. No note, words or key were sent. A local TLS 1.3 server with an untrusted
-certificate was refused. No search has run against a real service, so its
-reply format, limits and result quality are untested. A wrong host name on a
-trusted certificate, macOS and a visible window are untested too. Blood calls
-its TLS early pre-alpha and unaudited.
+Outside the test suite, on Linux with Blood 0.0.26, a local TLS 1.3 server with
+an untrusted certificate was refused. A wrong host name on a trusted
+certificate, macOS and a visible window are untested. Blood calls its TLS early
+pre-alpha and unaudited.
+
+## Online request formats and first live trial on 79ececa plus this change
+
+Run `blood test -k online`, `blood test -k embedding` and `blood test -k vector`.
+Canned replies check the exact request for each of the four formats, its key
+header, vectors in any order and of any length, base64 signed bytes, and
+refusal of missing, repeated, uneven, zero or unusable vectors. With roles, a
+refused query stops the passages from being sent.
+
+On 2026-12-29, with the user's key and only invented notes, the built worker
+called Cohere. `rerank` with `rerank-v5.0-pro` and `embeddings` with
+`embed-v5.0-fast` were each accepted. OpenAI, Perplexity, Voyage, Gemini and
+Ollama have not been called. Their formats come from their documentation. The
+Gemini page did not state its batch reply, so that shape is the least certain.
+
+A trial then asked 12 questions over two sets of eight one-line notes. The
+questions and answers were written before any ranking of them was seen, by the
+agent that built this. Ten had one right passage. Combined order reused the
+same replies.
+
+| Method | Right passage first | Listed at all |
+| --- | --- | --- |
+| Words | 3 of 10 | 6 of 10 |
+| Local model | 10 of 10 | 10 of 10 |
+| Online, `rerank-v5.0-pro` | 10 of 10 | 10 of 10 |
+| Local + online | 10 of 10 | 10 of 10 |
+
+Model methods always list every passage, including for the two questions with
+no answer. The online top score was 0.007 for one of those and 0.117 for the
+other, against 0.155 for the lowest right answer, so no cutoff is supported.
+Each online call took about 0.2 seconds. The local model took 5 to 11 seconds,
+measured once on a busy machine. The set is too small and too easy to rank the
+three model methods or to show a gain from combining. The first run stopped on
+a 30-second test limit after two questions. The other ten ran once, separately.

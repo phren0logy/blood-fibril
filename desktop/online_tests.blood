@@ -5,8 +5,8 @@ test "picker options set up each search method and refuse a hidden destination" 
         (["/db"], 1, .Local),
         (["/db", "--notes", "/n", "0", "a.md"], 2, .Local),
         (["/db", "--worker", "/w", "--notes", "/n", "0", "a.md"], 4, .Local),
-        (["/db", "--online", "/o", "https://rank.example/v2/rerank", "m1", "--notes", "/n", "0", "a.md"], 6, .Online),
-        (["/db", "--online", "/o", "https://rank.example/v2/rerank", "m1", "--worker", "/w", "--notes", "/n", "0", "a.md"], 8, .Local),
+        (["/db", "--online", "/o", "rerank", "https://rank.example/v2/rerank", "m1", "--notes", "/n", "0", "a.md"], 7, .Online),
+        (["/db", "--online", "/o", "rerank", "https://rank.example/v2/rerank", "m1", "--worker", "/w", "--notes", "/n", "0", "a.md"], 9, .Local),
     ]
     for case in cases {
         let p = Picker {}
@@ -15,9 +15,10 @@ test "picker options set up each search method and refuse a hidden destination" 
     let refused: Vec<Vec<str>> = [
         ["/db", "--notes", "/n", "0"], ["/db", "--worker", "/w"], ["/db", "--worker", "w", "--notes", "/n", "0", "a.md"],
         ["/db", "--worker", "/w", "--worker", "/w", "--notes", "/n", "0", "a.md"],
-        ["/db", "--online", "/o", "https://rank.example/v2/rerank", "--notes", "/n", "0", "a.md"],
-        ["/db", "--online", "/o", "http://rank.example/v2/rerank", "m1", "--notes", "/n", "0", "a.md"],
-        ["/db", "--online", "/o", "https://a@rank.example/v2/rerank", "m1", "--notes", "/n", "0", "a.md"],
+        ["/db", "--online", "/o", "rerank", "https://rank.example/v2/rerank", "--notes", "/n", "0", "a.md"],
+        ["/db", "--online", "/o", "rerank", "http://rank.example/v2/rerank", "m1", "--notes", "/n", "0", "a.md"],
+        ["/db", "--online", "/o", "rerank", "https://a@rank.example/v2/rerank", "m1", "--notes", "/n", "0", "a.md"],
+        ["/db", "--online", "/o", "openai", "https://rank.example/v2/rerank", "m1", "--notes", "/n", "0", "a.md"],
         ["/db", "--other", "/w", "--notes", "/n", "0", "a.md"],
     ]
     for args in refused {
@@ -31,7 +32,7 @@ test "the picker names the host before anything is sent and keeps the words when
         let sends = "Sends those words and passages to rank.example"
         let modifier = if std.os.macos() { "Cmd" } else { "Ctrl" }
         let switch = "$modifier+T  Local, online or both"
-        let service = Service { worker: "/o", url: "https://rank.example/v2/rerank", model: "m1", host: "rank.example" }
+        let service = Service { worker: "/o", format: "rerank", url: "https://rank.example/v2/rerank", model: "m1", host: "rank.example" }
         let word = Picker { active: true }
         let _ = update(mut word, .Semantic, ui.Cmds.new())
         let _ = update(mut word, .Method, ui.Cmds.new())
@@ -66,7 +67,7 @@ test "the picker names the host before anything is sent and keeps the words when
 test "an online search needs a new key press after a frame that names the host" {
     provide { std.sys.MemFs, ui.WindowHost } {
         std.sys.Fs.make_dir_all("/db")?
-        let service = Service { worker: "/o", url: "https://rank.example/v2/rerank", model: "m1", host: "rank.example" }
+        let service = Service { worker: "/o", format: "rerank", url: "https://rank.example/v2/rerank", model: "m1", host: "rank.example" }
         let browser: Option<fibril.Browser> = .None
         let start = key_event(ui.engine.EV_KEY, 13, 1)
         let change = key_event(ui.engine.EV_KEY, 116, 1)
@@ -142,7 +143,7 @@ test "picker search sends text to the named server only when every earlier step 
             std.sys.write_text("$dir/secret-path.md", "move sink")?
             let browser = fibril.browser(dir, [dir.clone(), "0", "secret-path.md"])
             let p = Picker { active: true, query: "#home sink" }
-            let args: Vec<str> = [dir.clone(), "--worker", "$dir/local", "--online", "$dir/online", "http://$host/v2/rerank", "m1", "--notes", dir.clone(), "0", "secret-path.md"]
+            let args: Vec<str> = [dir.clone(), "--worker", "$dir/local", "--online", "$dir/online", "rerank", "http://$host/v2/rerank", "m1", "--notes", dir.clone(), "0", "secret-path.md"]
             assert configure(mut p, args.view_of()).is_some()
             p.method = if case == .Alone || case == .Refused || case == .Silent { .Online } else { .Hybrid }
             if case == .Silent { p.service_ns = 300000000 }

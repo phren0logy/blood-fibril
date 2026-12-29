@@ -505,6 +505,12 @@ network. The picker and catalogue packages cannot.
 shows its result and the worker refuses anything it rejects. There is no
 default service. Local is the starting method when both are set up.
 
+The worker knows four request formats, not vendors. Rerank services return
+scores. Embedding services return vectors, which Avidity's existing signed
+comparison orders after scaling to length one. Add a format only when a
+service cannot use one of these. Vectors are not stored, so there is no index
+to revoke or rebuild.
+
 A combined search runs local first and rechecks sources and grants before
 the online step. Both replies rank every passage, so [the combined order](fibril/semantic.blood)
 adds the two places, then uses passage ID for ties. Equal scores share a place.

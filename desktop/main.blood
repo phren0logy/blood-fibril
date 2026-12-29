@@ -5,7 +5,7 @@ priv const PAGE: u64 = 6
 priv enum Message { Focus, Changed(str), Up, Down, Previous, Next, First, Last, Accept, Apply, Dismiss, Revoke, Semantic, Method }
 
 // An online search sends text to `host`, taken from `url`.
-priv struct Service { worker: str, url: str, model: str, host: str }
+priv struct Service { worker: str, format: str, url: str, model: str, host: str }
 
 priv struct Picker {
     source: Option<fibril.Selection> = .None
@@ -148,10 +148,11 @@ priv fn configure(mut p: Picker, args: [str]) -> Option<u64> {
         if args[i] == "--worker" && p.worker.is_empty() {
             p.worker = args[i+1].clone()
             i += 2
-        } else if args[i] == "--online" && p.service.is_none() && i + 3 < args.len() && !args[i+3].is_empty() {
-            let .Some(host) = fibril.destination(args[i+2]) else { return .None }
-            p.service = .Some(Service { worker: args[i+1].clone(), url: args[i+2].clone(), model: args[i+3].clone(), host: move host })
-            i += 4
+        } else if args[i] == "--online" && p.service.is_none() && i + 4 < args.len() && !args[i+4].is_empty() {
+            if fibril.online_format(args[i+2]).is_none() { return .None }
+            let .Some(host) = fibril.destination(args[i+3]) else { return .None }
+            p.service = .Some(Service { worker: args[i+1].clone(), format: args[i+2].clone(), url: args[i+3].clone(), model: args[i+4].clone(), host: move host })
+            i += 5
         } else { return .None }
         p.method = if p.worker.is_empty() { .Online } else { .Local }
     }
@@ -170,7 +171,7 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Stdio, std.sys.Env, std.sys
         browser = fibril.browser(args[0], args.items.slice(start, args.len()))
         if browser.is_none() { return 3 }
     } else {
-        std.sys.Stdio.eprintln("usage: fibril-picker DIR [DRAFT_ID | [--worker ABSOLUTE] [--online ABSOLUTE URL MODEL] --notes ROOT FILE_HANDLE RELATIVE.md ...]")
+        std.sys.Stdio.eprintln("usage: fibril-picker DIR [DRAFT_ID | [--worker ABSOLUTE] [--online ABSOLUTE FORMAT URL MODEL] --notes ROOT FILE_HANDLE RELATIVE.md ...]")
         return 2
     }
     provide { ui.WindowHost } {
