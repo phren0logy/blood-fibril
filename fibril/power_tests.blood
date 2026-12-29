@@ -44,6 +44,28 @@ test "a power cut at any step of a save leaves the old or new catalogue readable
     }
 }
 
+priv layer CreateCatalogue: std.sim.CutSweepTarget needs { std.sys.Fs } {
+    fn setup() fails { std.sys.IoError } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.Fs.sync_dir_os(std.path.OsPath.from_str("/"))?
+    }
+    fn run() fails { std.sys.IoError } {
+        if publish(SAVED_AT, before_cut()) != .Saved { fail std.sys.IoError { kind: .Other { code: std.sim.CUT_ERRNO }, path: SAVED_AT } }
+    }
+    fn verify() -> bool fails { std.sys.IoError } {
+        !std.sys.Fs.exists(SAVED_AT)? || open_store(SAVED_AT) == .Some(before_cut())
+    }
+}
+
+test "a power cut while creating a catalogue leaves none or a readable one" {
+    provide { std.sim.SimDisk, std.sys.SimFs } {
+        provide { CreateCatalogue } {
+            let sweep = std.sim.sim_fs_cut_sweep()?
+            assert sweep.baseline() && sweep.passed() && sweep.edges() > 0
+        }
+    }
+}
+
 // How many of 64 simulated crashes after a save keep the new catalogue.
 priv fn survivors(synced: bool) -> u64 fails { std.sys.IoError } {
     let kept: u64 = 0

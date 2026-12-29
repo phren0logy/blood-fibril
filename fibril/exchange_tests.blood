@@ -269,3 +269,39 @@ test "fresh writer receives selected history before independent draft registrati
     assert a.objects[1].id == "7:2" && restored.objects[1].id == "8:2"
     assert a.objects[2].binding.is_none() && restored.objects[2].binding.is_none()
 }
+
+// An invented selection as exact text. The relay holds only reviewed entries.
+priv fn relayed(count: u64) -> Option<(str, Export)> {
+    let source = offline(42)
+    let ids: Vec<str> = []
+    for i in 0..count {
+        let _ = command(mut source, "create ${i * 2} file private-ns private-account pond-$i")
+        ids.push("42:${i * 2 + 1}")
+        let _ = command(mut source, "create-tag ${i * 2 + 1} $i ${if i % 2 == 0 { "lake" } else { "withheld" }}/$i")
+        if i % 2 == 0 { ids.push("42:${i * 2 + 2}") }
+    }
+    let .Some(frozen) = prepare_export(source, ids) else { return .None }
+    let relay = circulation.Replica.new(77)
+    if (relay.apply(frozen.batch) ?? 0) != ids.len() { return .None }
+    .Some((relay.snapshot(), move frozen))
+}
+
+test "a selection sent as exact bytes keeps the review and omits private bindings" {
+    let .Some((text, frozen)) = relayed(20) else { assert false; return }
+    assert text.len() > 384 && text.len() < 4194304
+    for private in ["private-ns", "private-account", "pond-", "withheld"] { assert !text.contains(private) }
+    let relay = circulation.Replica.restore(text)?
+    assert relay.snapshot() == text && relay.entry_count() == 30
+    let mask = Vec.filled(relay.entry_count(), true)
+    let batch = relay.selected(mask)?
+    let target = offline(8)
+    let _ = command(mut target, "create 0 file fs - mine")
+    assert deliver(mut target, batch) == .Some(30)
+    let after = encode_store(target)
+    assert deliver(mut target, batch) == .Some(0)
+    assert encode_store(target) == after
+    assert target.objects.len() == 21 && target.tags.len() == 10
+    for op in frozen.review { assert (history(target) ?? []).contains(op) }
+    // Damaged text is refused whole.
+    assert (try circulation.Replica.restore(text[..text.len() - 1])) is .Err(_)
+}

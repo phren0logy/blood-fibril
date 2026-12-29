@@ -165,7 +165,7 @@ preview. Private Sway drove an empty search and a scoped preview, checked
 the number of Escape presses to close, silent exit, byte-identical store
 and return of keyboard input to Foot. Lexical ranking is synchronous on
 submission. See [catalogue size timings](#catalogue-size-timings--observed).
-Long wrapped rows remain unmeasured.
+See [long names](#long-names-in-the-picker--sampled-headless) for wrapped rows.
 
 With this build, Marrow `73efb21` and its optional SDK,
 `blood test -k 'picker composition disarms' --show-output` passed ten
@@ -1153,8 +1153,9 @@ of every disk change, with every built-in crash seed, left the complete old or
 new catalogue readable. After a save was reported, all 64 seeded crashes kept
 the new one. An unsynced replacement lost it in some of the same crashes.
 Removing the syncs from `publish` in a disposable copy failed both tests.
-This covers replacement of an existing catalogue in an existing directory.
-It does not cover first creation, real hardware or a disk that ignores syncs.
+A cut while creating the first catalogue left either no file or a readable one.
+The directory already existed. This does not cover real hardware or a disk
+that ignores syncs.
 
 Run `blood test -k 'time limit'`. The picker's real job path starts the lab
 probe with a 300 ms limit. The worker is stopped and reaped, the picker shows
@@ -1176,5 +1177,31 @@ fresh processes that ran `get 0` and `quit`.
 Each command reads the whole catalogue again, so a long script slows as it
 grows. Creating 1,000 items in one session took 6.9 seconds. Single commands
 stay quick at this size, so no index or cache was added. Search time was lost
-in the noise and is not claimed. Larger catalogues, picker rendering and long
-wrapped rows remain unmeasured.
+in the noise and is not claimed. Larger catalogues and picker rendering time
+remain unmeasured.
+
+## Selected export as exact text — simulated
+
+Run `blood test -k 'exact bytes'`. An invented catalogue of 20 items and 20
+tags selects 30 operations. A fresh relay holding only those operations turns
+them into text of more than 384 bytes and under the 4 MiB envelope limit
+agreed with Circulation. The text contains no private binding or unselected
+tag. A receiver with its own item adds all 30, keeps its item, and adds
+nothing on replay. Removing the last byte makes the text unreadable as a whole.
+
+Fibril has no export command or size check of its own. This does not exercise
+Circulation's envelope, a file transfer or a selection near the limit.
+
+## Long names in the picker — sampled headless
+
+Run `blood test -k 'long name stays'`. Before the fix, six wrapped names of about
+70 characters pushed the last row to 422 points in a 380 point window. A
+highlighted tag could be off screen. The full name still appeared beside the
+attach shortcut, so this hid the row and did not change which tag was saved.
+
+When any row on the page exceeds 60 bytes, the list now starts at the
+highlighted row. The test moves through eight attachment and search rows at
+eight name lengths up to about 300 characters. Each highlighted row stays
+inside the window with its full name. Disabling the change fails the test.
+Headless text widths are approximate. Real fonts, wide scripts, longer names
+and a resized window are untested.

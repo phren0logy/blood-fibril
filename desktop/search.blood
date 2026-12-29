@@ -34,7 +34,7 @@ priv fn draw_search(p: Picker, mut v: ui.View<Message>) {
     let help = if count == 0 { "Edit your search or press Esc to go back" }
         else { "${p.cursor + 1} / $count     ↑ ↓  Move     PgUp/PgDn  Jump     Esc  Back" }
     v.text("help", help, ui.StyleId.none())
-    let start = p.cursor / PAGE * PAGE
+    let start = first_row(p.cursor, count) { i => r.rows[i].len() }
     for i in start..start+PAGE {
         if i >= count { break }
         let marker = if i == p.cursor { "▶ " } else { "   " }

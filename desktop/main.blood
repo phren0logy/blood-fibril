@@ -87,8 +87,8 @@ priv fn draw(p: Picker, mut v: ui.View<Message>) {
         }
         let .Some(source) = p.source else { draw_search(p, mut v); return }
         v.field("query", "Tag name or alias", p.query, ui.FieldSpec {}) { move text => .Changed(move text) }
-        let start = p.cursor / PAGE * PAGE
         let count = p.matches.len()
+        let start = first_row(p.cursor, count) { j => choice_label(p, source, j).len() }
         let status = if p.selection == .Composing { "Finish composing before selecting a tag" }
             else if source.choices.is_empty() { "No unassigned tags available" }
             else if count == 0 { "No matching tags · shorten the query" }
@@ -97,15 +97,8 @@ priv fn draw(p: Picker, mut v: ui.View<Message>) {
         v.text("count", status, ui.StyleId.none())
         for j in start..start+PAGE {
             if j >= count { break }
-            let tag = source.choices[p.matches[j]]
-            let hint = ""
-            if !tag.name.starts_with(p.query) {
-                for alias in tag.aliases {
-                    if alias.starts_with(p.query) { hint = "  ·  alias ${tag_label(alias)}"; break }
-                }
-            }
             let marker = if j != p.cursor { "    " } else if p.selection == .Selected { "▶  " } else { "▷  " }
-            v.text("row$j", "$marker${tag_label(tag.name)}$hint", ui.StyleId.none())
+            v.text("row$j", "$marker${choice_label(p, source, j)}", ui.StyleId.none())
         }
         if p.selection == .Composing { return }
         let help = if p.selection == .Selected { "↑ ↓  Move     PgUp/PgDn  Jump     Esc  Cancel" } else { "↓  Select     PgUp/PgDn  Jump     Esc  Cancel" }

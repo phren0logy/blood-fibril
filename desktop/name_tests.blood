@@ -70,3 +70,46 @@ test "lookalike control boundaries keep script and emoji variants readable" {
         assert tag_label(name) == name
     }
 }
+
+// Lay out the picker and report whether this row fits inside the window.
+priv fn row_visible(p: Picker, row: u64, height: f32) -> bool needs { ui.WindowHost } {
+    let sh = ui.Window.headless(.Dark)
+    defer sh.close()
+    let scene = ui.Scene.new<Message>(540.0, height)
+    present_picker(p, mut sh, mut scene)
+    let .Some(r) = scene.rect_of(ui.key("picker").child("row$row")) else { return false }
+    r.y >= 0.0 && r.y + r.h <= height
+}
+
+test "a selected long name stays inside the picker window" {
+    for filler in [0u64, 40, 55, 57, 60, 70, 150, 300] {
+        let stem = ""
+        for i in 0..filler { stem.push(if i % 10 == 9 { "/" } else { "w" }) }
+        provide { std.sys.MemFs, ui.WindowHost } {
+            std.sys.Fs.make_dir_all("/db")?
+            assert picker_cli("--init", "")? == ""
+            let reply = picker_cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
+            let id = std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?
+            let seed = "create 1 file local - seed\n"
+            for i in 0..8 { seed.push("create-tag ${i + 2} 1 ${stem}x$i\n") }
+            assert picker_cli("--store", "${seed}quit\n")?.ends_with("rev 10\n")
+            let p = Picker { active: true, source: fibril.selection("/db", id) }
+            filter_rows(mut p)
+            for i in 0u64..8 {
+                navigate(mut p, .Down)
+                assert p.cursor == i
+                assert row_visible(p, i, 380.0)
+                assert displays(p, "▶  ${stem}x$i")
+            }
+        }
+        let rows: Vec<str> = []
+        for i in 0..8 { rows.push("${stem}x$i") }
+        let found = Picker { active: true, results: .Some(fibril.Results { status: "Lexical", rows: move rows }) }
+        provide { ui.WindowHost } {
+            for i in 0u64..8 {
+                assert found.cursor == i && row_visible(found, i, 520.0)
+                navigate(mut found, .Down)
+            }
+        }
+    }
+}

@@ -35,3 +35,25 @@ priv fn tag_label(name: str) -> str {
     }
     out
 }
+
+priv fn choice_label(p: Picker, source: fibril.Selection, row: u64) -> str {
+    let tag = source.choices[p.matches[row]]
+    let label = tag_label(tag.name)
+    if tag.name.starts_with(p.query) { return label }
+    for alias in tag.aliases {
+        if alias.starts_with(p.query) { return "$label  ·  alias ${tag_label(alias)}" }
+    }
+    label
+}
+
+// Rows longer than this may take three lines and push the page below the
+// window. Then start at the highlighted row so it stays visible.
+priv const WIDE_ROW: u64 = 60
+
+priv fn first_row(cursor: u64, count: u64, bytes: |u64| -> u64) -> u64 {
+    let start = cursor / PAGE * PAGE
+    for i in start..start+PAGE {
+        if i < count && bytes(i) > WIDE_ROW { return cursor }
+    }
+    start
+}
