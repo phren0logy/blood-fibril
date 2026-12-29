@@ -20,8 +20,8 @@ Lock {
       name: "avidity"
       url: "https://github.com/phren0logy/blood-avidity.git"
       version: "0.1.0"
-      commit: "79a1f9ef4c93bcc3e5f97720807820943d859958"
-      hash: "blake3:dd5aa5423b7c2501e680f82f25e25196981d1885ab5c5ba34b69e880f73e7a5b"
+      commit: "54189915e4a2747a6aef8a4a38c6ed2e92765b65"
+      hash: "blake3:009c0d3981a7a8d52065dc62ed7a0111cc6bab6708721f94a82c2166f00f01bb"
       path: "avidity"
     }
     LockedDep {

@@ -237,3 +237,26 @@ test "a word beside curly quotes, dashes or an ellipsis is found at its original
         }
     }
 }
+
+test "a word is found whatever the case of its accented Greek or Cyrillic letters" {
+    provide { std.sys.MemFs } {
+        let raw = "CAFÉ hours changed.\n\nΟΔΟΣ sign\n\nпруд map\n\ncafe\u{301} apart"
+        std.sys.Fs.make_dir_all("/notes")?
+        std.sys.write_text("/notes/a.md", raw)?
+        let session = Session { catalogue: notes_catalogue() }
+        let s = Search {}
+        let _ = picker(mut s, mut session, "collection /notes")
+        let _ = picker(mut s, mut session, "allow 0 a.md")
+        let missed: Vec<str> = []
+        for query in ["CAFÉ", "café", "οδος", "ПРУД"] {
+            let reply = picker(mut s, mut session, "search-all $query")
+            if !reply.contains("Passages 1") || s.previews.len() != 1 { missed.push(query.clone()); continue }
+            let part = s.previews[0].location.section
+            assert raw[part.start..part.end] == part.text
+        }
+        assert std.text.join(missed, " ") == ""
+        // Accents still count, and a combining accent is not the single letter.
+        assert picker(mut s, mut session, "search-all cafe").contains("no hits")
+        assert picker(mut s, mut session, "search-all CAFE\u{301}").contains("cafe\u{301} apart")
+    }
+}

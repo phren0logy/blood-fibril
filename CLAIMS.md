@@ -65,7 +65,7 @@ and action string. Strict replay checks reject 27 or 29 draws. See the [campaign
   bytes across same-length log replacement and retries. Selecting a lone
   assignment never implicitly exports its prerequisite or a source binding.
 - [Lexical ranking](fibril/ranker.blood) uses published Avidity revision
-  `79a1f9ef4c93bcc3e5f97720807820943d859958`. The normal workflow covers
+  `54189915e4a2747a6aef8a4a38c6ed2e92765b65`. The normal workflow covers
   the kitchen trial, literal lexical fixtures and remote removal with the
   real API. Scripted replies exercise failures independently.
 
@@ -1640,9 +1640,23 @@ failed for all seven queries before the update and passes after it. Each result
 keeps its original byte range. A query made only of such marks finds nothing.
 Run `blood test -k 'curly quotes'`.
 
-**Limits.** Non-ASCII letters are not case folded or normalized, so `É` misses
-`é`. A word holding an invisible direction control still misses its plain
+**Limits.** Text is not normalized. [Letter case](#letter-case-beyond-ascii-on-a96da2f-plus-this-change) was fixed later.
+A word holding an invisible direction control still misses its plain
 spelling. Chinese and Japanese text is not split into words. Avidity's scanner
 model covers short inputs only. Avidity saw no clear change in ASCII search
 time on a busy machine. The separate lab worker keeps Avidity 425325b, because
 it uses only vector scoring.
+
+## Letter case beyond ASCII on a96da2f plus this change
+
+Blood 0.0.26, Linux x86-64, invented notes. With Avidity 79a1f9e, `café` missed
+`CAFÉ`. Avidity 5418991 compares words by Unicode simple case folding.
+[The picker test](fibril/search_tests.blood) missed the accented, Greek and
+Cyrillic queries before the update and finds them after it, at their original
+byte ranges. Run `blood test -k 'accented Greek'`.
+
+**Limits.** Accents still count, so `cafe` misses `café`. An accent stored as a
+separate combining character does not match the single letter. `ß` matches `ẞ`
+and not `ss`, and Turkish `İ` and `ı` do not match `i`. Avidity measured
+accented text about 40 to 55% slower on a busy machine, near 9 ms more for 32,768
+passages, and saw no consistent slowdown for ASCII.

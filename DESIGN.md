@@ -21,7 +21,7 @@ ephemeral. Use [local storage](docs/cli.md#reopen-a-local-catalogue) to reopen o
 
 **Scoped search uses the published Avidity library.** Run `kitchen` to
 exercise all four steps through the [lexical call](fibril/ranker.blood).
-The dependency is pinned to `79a1f9ef4c93bcc3e5f97720807820943d859958`.
+The dependency is pinned to `54189915e4a2747a6aef8a4a38c6ed2e92765b65`.
 Scoped requests and responses use Avidity's passage and hit types directly.
 Fibril checks the reason, IDs, ordering and scope before showing evidence.
 

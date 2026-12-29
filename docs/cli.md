@@ -88,10 +88,10 @@ filesystem. The contractor note first matches without a tag. The kitchen
 filter excludes it until assignment. Revoking access discards a delayed
 reply and closes the preview. All four references remain tagged.
 
-The [ranker](../fibril/ranker.blood) calls the pinned [Avidity lexical library](https://github.com/phren0logy/blood-avidity/tree/79a1f9ef4c93bcc3e5f97720807820943d859958/avidity)
-in process. It scores distinct whole query terms with ASCII case folding.
+The [ranker](../fibril/ranker.blood) calls the pinned [Avidity lexical library](https://github.com/phren0logy/blood-avidity/tree/54189915e4a2747a6aef8a4a38c6ed2e92765b65/avidity)
+in process. It scores distinct whole query terms and ignores letter case.
 Curly quotes, dashes, ellipses and Unicode spaces separate words, as ASCII
-punctuation does. `É` and `é` still differ.
+punctuation does. Accents still count, so `cafe` misses `café`.
 Only authorized passages within the chosen tag scope reach Avidity.
 Lexical matches can appear even when no source answers the question.
 Shared leaders and ties across the display limit are flagged. Type `more`
