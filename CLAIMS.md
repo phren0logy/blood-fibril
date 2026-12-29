@@ -1902,3 +1902,18 @@ hotplug trials passed. Screens were read at 540×380 and 920×520, and in termin
 **Limits.** All of this used private headless windows and invented notes. The combined
 search is tested when a note changes between its local and online steps. A catalogue
 change there relies on the shared check above. A phone was not used.
+
+**Installed.** `fc1c9b0` replaced the test installs on all three machines on 2026-12-29.
+The suite, a disposable store check and `install-check` passed on each. Old files
+were backed up. SHA-256 prefixes:
+
+| Machine | CLI | Picker |
+| --- | --- | --- |
+| beefmarchy | `49c45748a9ce` | `0d6c55538fc4` |
+| Strix | `49c45748a9ce` | `0e7de139c1ff` |
+| Mac | `c3ff032cb1b8` | `fc3ca03f50e4`, `a998e5840380` |
+
+beefmarchy first received the workflow's own CLI build, `dc9a3547e6ec`, made without
+`--opt 1`. The Strix build exposed the difference and it was replaced. Marrow reports
+that its paired check with `1064b84` passed on Linux with that first CLI and this
+picker. It covered cancelling, a stale refusal, a retry and opening the note afterwards.
