@@ -86,3 +86,57 @@ test "truncated text shows the actual suffix choice and cannot reuse the previou
         assert picker_cli("--store", "get 0\nquit\n")?.ends_with("[afé/Δ]\nrev 6\n")
     }
 }
+
+priv fn key_event(kind: u32, code: i32, mods: u32 = 0) -> ui.engine.HostEvent {
+    ui.engine.HostEvent { kind, mods, a: if kind == ui.engine.EV_TEXT { 0 } else { code },
+        b: if kind == ui.engine.EV_TEXT { code } else { 0 }, t_ns: 1 }
+}
+
+test "activation and first character in one poll preserve the full tag" {
+    for schedule in 0..20 {
+        let split = schedule % 10
+        provide { std.sys.MemFs, ui.WindowHost } {
+            std.sys.Fs.make_dir_all("/db")?
+            assert picker_cli("--init", "")? == ""
+            let reply = picker_cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
+            let id = std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?
+            assert picker_cli("--store", "create 1 file local - seed\ncreate-tag 2 1 afé/Δ\ncreate-tag 3 1 café/Δ\nquit\n")?.ends_with("rev 4\n")
+            let p = Picker { source: fibril.selection("/db", id) }
+            filter_rows(mut p)
+            let sh = ui.Window.headless(.Dark)
+            defer sh.close()
+            let scene = ui.Scene.new<Message>(540.0, 380.0)
+            let browser: Option<fibril.Browser> = .None
+            present_picker(p, mut sh, mut scene)
+            if schedule >= 10 {
+                let resume: Vec<ui.engine.HostEvent> = [
+                    key_event(ui.engine.EV_KEY, 107, 1), key_event(ui.engine.EV_BLUR, 0),
+                    key_event(ui.engine.EV_FOCUS, 0)
+                ]
+                route_batch(mut p, mut sh, mut scene, resume, mut browser)
+                assert !p.active && !p.closed
+            }
+            // Ctrl+K, six Unicode scalars of café/Δ, Down and Ctrl+Enter.
+            let events: Vec<ui.engine.HostEvent> = [
+                key_event(ui.engine.EV_KEY, 107, 1),
+                key_event(ui.engine.EV_TEXT, 99),
+                key_event(ui.engine.EV_TEXT, 97),
+                key_event(ui.engine.EV_TEXT, 102),
+                key_event(ui.engine.EV_TEXT, 233),
+                key_event(ui.engine.EV_TEXT, 47),
+                key_event(ui.engine.EV_TEXT, 916),
+                key_event(ui.engine.EV_KEY, 63233),
+                key_event(ui.engine.EV_KEY, 13, 1)
+            ]
+            route_batch(mut p, mut sh, mut scene, events.items.slice(0, split), mut browser)
+            present_picker(p, mut sh, mut scene)
+            route_batch(mut p, mut sh, mut scene, events.items.slice(split, events.len()), mut browser)
+            let .Some(choice) = p.chosen else { assert false; return }
+            let .Some(source) = p.source else { assert false; return }
+            assert fibril.attach(source, choice) == "ok"
+            let readback = picker_cli("--store", "get 0\nquit\n")?
+            assert readback.ends_with("[café/Δ]\nrev 5\n")
+            assert p.query == "café/Δ"
+        }
+    }
+}

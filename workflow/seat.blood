@@ -164,15 +164,18 @@ priv fn desktop_trial(binary: str, trial: Trial, probe: str = "") -> bool needs 
             else if mode == "ok" { ["-M", "ctrl", "-k", "Return", "-k", "Return", "-m", "ctrl"] }
             else { ["-M", "ctrl", "k", "-m", "ctrl", "-k", "Down", "-M", "ctrl", "-k", "Return", "-m", "ctrl"] }
         let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, move keys))?
-        if checked_reply(mut app)? != mode { return false }
+        let reply = checked_reply(mut app)?
+        if reply != mode { std.sys.Stdio.eprintln("expected $mode, got $reply"); return false }
         let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["back", "-k", "Return", "-M", "ctrl", "d", "-m", "ctrl"]))?
         let typed = if mode == "stale" { "awayback\n" } else { "back\n" }
-        if prior.wait_within(5000000000)? != .Some(.Code(0)) || std.sys.Fs.read_text(control)? != typed { return false }
+        if prior.wait_within(5000000000)? != .Some(.Code(0)) { std.sys.Stdio.eprintln("prior still open"); return false }
+        let seen = std.sys.Fs.read_text(control)?
+        if seen != typed { std.sys.Stdio.eprintln("focus return $mode got ${std.json.encode(seen)}"); return false }
         let read = api(dir, "{\"version\":1,\"op\":\"get\",\"id\":\"$id\"}")?
         let rev: u32 = if mode == "ok" { 7 } else if mode == "stale" { 6 } else { 5 }
         let tag = id.replace(":1", ":5")
         let tags = if mode == "ok" { "[{\"id\":\"$tag\",\"name\":\"kitchen/b\"}]" } else { "[]" }
-        if read != "{\"version\":1,\"code\":\"ok\",\"revision\":$rev,\"objects\":[{\"id\":\"$id\",\"kind\":\"draft\",\"tags\":$tags}],\"capabilities\":[]}\n" { return false }
+        if read != "{\"version\":1,\"code\":\"ok\",\"revision\":$rev,\"objects\":[{\"id\":\"$id\",\"kind\":\"draft\",\"tags\":$tags}],\"capabilities\":[]}\n" { std.sys.Stdio.eprintln("membership mismatch $read"); return false }
         std.sys.Stdio.eprintln("ok: $mode and keyboard return")
     }
     if !browse_trial(host, binary)? { return false }

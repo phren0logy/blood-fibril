@@ -62,7 +62,9 @@ native UI dependencies out of the CLI executable. See [desktop checks](CLAIMS.md
 and the [editor agreement](docs/editor-api.md#picker-interaction). Marrow
 launches this same chooser after saving. Its launch key cannot establish
 keyboard delivery in a new window. Ctrl+K opens the field locally so a
-lost first key leaves the chooser inactive. On reported focus loss the
+lost first key leaves the chooser inactive. Ctrl+K mounts the field and
+commits its focus before routing the next event in the same poll. A failed
+focus check cancels attachment. On reported focus loss the
 chooser suspends the query and clears selection. Reuse Ctrl+K to resume
 and select again. Valid text alone cannot reveal dropped input. This
 rule leaves read-only browsing active. Only Ctrl+Enter applies the canonical

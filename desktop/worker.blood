@@ -1,14 +1,22 @@
 namespace desktop
 
-priv fn frame(mut p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Message>, mut events: Vec<ui.engine.HostEvent>, mut browser: Option<fibril.Browser>) needs { ui.WindowHost, std.sys.Fs } {
+priv fn present_picker(p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Message>) needs { ui.WindowHost } {
     let kind = scene.step_host_with(p, mut sh, draw)
     if !(kind is .Idle) || sh.has_pending_submit() {
         let active = scene.wants_frame()
         let _ = sh.present(mut scene, kind, active)
     }
+}
+
+priv fn frame(mut p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Message>, mut events: Vec<ui.engine.HostEvent>, mut browser: Option<fibril.Browser>) needs { ui.WindowHost, std.sys.Fs } {
+    present_picker(p, mut sh, mut scene)
     let n = sh.poll_window(16, mut events.items.slice_mut(0, 128), mut scene, ui.OutlineText {})
-    for i in 0..n {
-        let event = events[i]
+    route_batch(mut p, mut sh, mut scene, events.items.slice(0, n), mut browser)
+}
+
+priv fn route_batch(mut p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Message>, events: [ui.engine.HostEvent], mut browser: Option<fibril.Browser>) needs { ui.WindowHost, std.sys.Fs } {
+    for event in events {
+        let was_active = p.active
         if event.kind == ui.engine.EV_BLUR { blur(mut p); scene.invalidate() }
         if event.kind == ui.engine.EV_PREEDIT { p.running = false }
         let next = if p.active { after_input(p.selection, event.kind, event.mods) } else { p.selection }
@@ -19,6 +27,15 @@ priv fn frame(mut p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Message>, mu
             search_now(mut p, mut b)
             browser = .Some(move b)
             scene.invalidate()
+        }
+        // Ctrl+K mounts the field. Commit its focus before dispatching
+        // text already queued in this poll, including after a resume.
+        if was_active != p.active {
+            present_picker(p, mut sh, mut scene)
+            if p.active && p.source.is_some() && scene.focused() != ui.key("picker").child("query") {
+                p.closed = true
+                break
+            }
         }
     }
 }

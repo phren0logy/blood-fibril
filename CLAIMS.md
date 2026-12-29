@@ -435,3 +435,25 @@ and the original revision. Repeated application adds only one assignment.
 Read-only Enter and optional model search retain their own bindings.
 The shortcut cannot detect an unintended but valid query confirmed with
 Ctrl+Enter. The current pair requires coordinator review before rollout.
+
+## First text in the activation poll on 6561ad9 plus this change
+
+Marrow observed an intact input attempt attach afé/Δ at revision 5
+instead of café/Δ on 6561ad9. Server timestamps alone cannot establish
+the client poll boundaries. A separate deterministic native reproduction
+used the old dispatch loop extracted into a batch function. Ctrl+K and c
+in the first poll, then afé/Δ, Down and Ctrl+Enter after the next scene
+step, produced query afé/Δ and failed the expected catalogue readback.
+
+Run `blood test -k 'activation and first character'` with Blood 0.0.26.
+The real headless UI routes nine events with a split at each of ten
+boundaries on initial activation and again on resume. All 20 schedules
+must retain café/Δ and attach just that name at revision 5. The picker
+presents changes in field availability within the poll and checks focus
+before accepting more attachment input. No input sleeps or replay.
+
+One private desktop run stopped after the stale case without diagnostics.
+The workflow now reports the exact reply, focus return or membership
+mismatch. Two runs with diagnostics passed, as did desktop-model.
+This remains sampled evidence. Require the unrestricted joint run and
+coordinator review before any rollout.
