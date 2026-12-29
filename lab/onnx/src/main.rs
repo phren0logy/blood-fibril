@@ -167,6 +167,12 @@ fn order(hits: &mut [(&str, f64)]) {
     hits.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(b.0)));
 }
 
+/// One `ID SCORE` line per passage. A printed score reads back unchanged.
+fn reply(mut hits: Vec<(&str, f64)>) -> String {
+    order(&mut hits);
+    hits.iter().map(|(id, score)| format!("{id} {score}\n")).collect()
+}
+
 fn search(raw: &[u8]) -> Result<String, Refused> {
     let request = parse(raw)?;
     let root = Path::new(&std::env::var_os("HOME").ok_or(Home)?).join(MODELS);
@@ -181,8 +187,7 @@ fn search(raw: &[u8]) -> Result<String, Refused> {
         };
         hits.push((id, score));
     }
-    order(&mut hits);
-    Ok(hits.iter().map(|(id, score)| format!("{id} {score}\n")).collect())
+    Ok(reply(hits))
 }
 
 fn main() -> ExitCode {

@@ -109,5 +109,13 @@ test "scores that agree in 32 bits but differ in 64 keep their order and are not
         assert read.hits[0].id == "p2" && read.hits[0].score == pool.hits[0].score && read.hits[1].score == pool.hits[1].score
         assert place(read, "p2") == 1 && place(read, "p1") == 2
         assert (try read_scores(r, "$low$high$rest")) is .Err(.InvalidReply)
+        // The exact lines the ONNX worker's own test expects, then a true tie.
+        let worker = read_scores(r, "p2 1.0000000037252903\np1 1\n$rest")?
+        assert worker.hits[0].score == pool.hits[0].score && worker.hits[1].score == pool.hits[1].score
+        let tie = "p1 1.0000000037252903\np2 1.0000000037252903\n"
+        let even = read_scores(r, "$tie$rest")?
+        assert even.hits[0].id == "p1" && place(even, "p1") == 1 && place(even, "p2") == 1
+        let swapped = "p2 1.0000000037252903\np1 1.0000000037252903\n"
+        assert (try read_scores(r, "$swapped$rest")) is .Err(.InvalidReply)
     }
 }

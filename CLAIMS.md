@@ -1577,5 +1577,9 @@ On 818c8a3 plus this change with Avidity bd86cf8, a query of 1 and 2⁻¹⁴ giv
 two passages the scores 1 and 1 + 2⁻²⁸. They are equal when rounded to 32 bits.
 [Fibril's ranking](fibril/rerank_tests.blood) puts the better passage first,
 does not report a tie, and keeps the order when reading a worker's reply. The
-[ONNX worker](lab/onnx/src/tests.rs) does the same. This is one invented
-example and no model was run.
+[ONNX worker](lab/onnx/src/tests.rs) scores, sorts and prints the same example
+from supplied vectors, given in either order. Fibril reads those exact lines
+back to the same 64-bit values. When the scores are truly equal, both put the
+lower ID first and Fibril refuses the reverse. Sorting the worker's scores as
+32-bit numbers failed its test. This is one invented example. No model was run,
+so it says nothing about how close real scores get.

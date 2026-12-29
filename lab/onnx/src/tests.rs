@@ -66,6 +66,7 @@ fn scores_add_the_best_match_for_each_query_row() {
     assert_eq!(max_sim(&query, &document), 0.0); // 0.5 and -0.5
 }
 
+/// Fibril reads these exact lines in fibril/rerank_tests.blood.
 #[test]
 fn scores_equal_in_32_bits_keep_their_64_bit_order() {
     let row = |y: f32| {
@@ -74,12 +75,15 @@ fn scores_equal_in_32_bits_keep_their_64_bit_order() {
         r
     };
     let small = 2f32.powi(-14);
-    let (low, high) = (max_sim(&row(small), &row(0.0)), max_sim(&row(small), &row(small)));
+    let score = |y| max_sim(&row(small), &row(y));
+    let (low, high) = (score(0.0), score(small));
     assert!(high > low && high as f32 == low as f32);
-    let mut hits = [("p1", low), ("p2", high)];
-    order(&mut hits);
-    assert_eq!(hits[0].0, "p2");
-    assert_eq!(format!("{high}").parse(), Ok(high));
+    for hits in [vec![("p1", low), ("p2", high)], vec![("p2", high), ("p1", low)]] {
+        assert_eq!(reply(hits), "p2 1.0000000037252903\np1 1\n");
+    }
+    for hits in [vec![("p1", high), ("p2", high)], vec![("p2", high), ("p1", high)]] {
+        assert_eq!(reply(hits), "p1 1.0000000037252903\np2 1.0000000037252903\n");
+    }
 }
 
 #[test]
