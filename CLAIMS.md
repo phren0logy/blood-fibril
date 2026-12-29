@@ -938,21 +938,29 @@ Limits
 `blood test -k 'model polling'` builds [the lab probe](lab/probe/main.blood)
 and runs it as a real child through `run_model`, the private function that
 `main` also calls. Each turn uses a headless scene instead of a window. The
-full workflow includes these four cases on Blood 0.0.26, Linux x86-64.
+full workflow includes these five cases on Blood 0.0.26, Linux x86-64.
 
 - A complete reply shows its score and opens the excerpt, after the probe
   fills its stderr pipe.
 - A same-size edit after the child starts is refused, with later polls seen.
 - Escape after the child starts ends polling at once and shows no result.
+- A closed window, simulated by the turn callback returning false, ends
+  polling at once. No passages appear and a late completion is refused.
 - Exit 4 reports a failed worker. Enter then finds the note lexically.
 
 The probe rejects any other request, argument or environment. In separate
 copies, ignoring cancellation failed the Escape case, skipping the finish
 revision check failed the edit case, and polling only once failed both.
+Ignoring the callback's answer failed the closed window case. Detaching
+the child instead of aborting it failed the Escape and closed window cases.
 
-The edit and Escape cases need the test process to run within 900 ms of the
+On Linux the edit, Escape and closed window cases also require the running
+child to be listed while polling, then to be gone afterwards. Other systems
+skip that check.
+
+The edit, Escape and closed window cases need the test process to run within 900 ms of the
 probe starting. The tests need `blood` on PATH. They do not cover `main`'s
-window loop, `frame`, closing the window during a job, the 180-second limit
+window loop, `frame`, closing a real window, the 180-second limit
 in this path or a real model. Seven disposable offscreen window cases also
 passed after `run_model` was extracted. They are not checked in because they
 need wgpu headers and a software renderer.

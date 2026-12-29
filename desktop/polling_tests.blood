@@ -1,7 +1,12 @@
 namespace desktop
 
 @derive(Copy)
-priv enum Poll { Finish, Edit, Escape, Fail }
+priv enum Poll { Finish, Edit, Escape, Close, Fail }
+
+priv fn children() -> str needs { std.sys.Fs } {
+    let listed: Option<str> = try std.sys.Fs.read_text("/proc/thread-self/children")
+    if listed is .Some(pids) { pids.trim().clone() } else { "unreadable" }
+}
 
 // Run the picker's own job path against the lab probe, which checks the exact
 // request and its environment, and marks its start.
@@ -16,7 +21,7 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
     build.args = ["build", "probe.main", "-o", "$dir/worker"]
     build.cwd = "lab"
     let _ = std.sys.Process.run(build)?
-    let mode = match case { .Finish => "finish", .Edit => "revoke", .Escape => "cancel", .Fail => "fail" }
+    let mode = match case { .Finish => "finish", .Edit => "revoke", .Escape | .Close => "cancel", .Fail => "fail" }
     std.sys.write_text("$dir/mode", mode)?
     std.sys.write_text("$dir/a.md", "move sink")?
     assert picker_cli("--init", "", dir)? == ""
@@ -32,6 +37,7 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
     let turns: u64 = 0
     let acted: u64 = 0
     let edited = false
+    let child = ""
     let patch = std.sys.EnvPatch.new().set("HOME", dir)?
     provide { std.sys.Env.Overlay(move patch) } {
         run_model(mut p, mut browser) { mut p, mut browser =>
@@ -39,14 +45,20 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
             // Act once the child has the request and is still working.
             if acted == 0 && (try std.sys.Fs.exists("$dir/$mode.started")) is .Ok(true) {
                 acted = turns
+                if std.os.linux() { child = children() }
                 if case is .Edit { edited = (try std.sys.write_text("$dir/a.md", "sink move")) is .Ok(_) }
                 if case is .Escape {
                     present_picker(p, mut sh, mut scene)
                     route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 27)], mut browser)
                 }
             }
-            true
+            !(case is .Close && acted > 0)
         }
+    }
+    // A live child is listed on Linux. A reaped one is gone.
+    if std.os.linux() && acted > 0 {
+        assert !child.is_empty() && children().is_empty()
+        assert (try std.sys.Fs.exists("/proc/$child")) is .Ok(false)
     }
     assert !p.running && !p.closed && p.preview.is_none()
     let page = p.results ?? fibril.Results { status: "none" }
@@ -70,6 +82,13 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
             assert acted > 0 && turns == acted
             assert p.results.is_none() && p.query == "#home sink"
         },
+        .Close => {
+            // The worker still had a valid reply to send when the window closed.
+            assert acted > 0 && turns == acted
+            assert page.passages == 0 && page.rows.is_empty()
+            complete_model(mut p, 1, .Some(fibril.Results { status: "late" }))
+            assert !displays(p, "late") && !p.running
+        },
         .Fail => {
             assert page.status == "Model worker failed · Enter for lexical" && page.passages == 0
             route_batch(mut p, mut sh, mut scene, [enter], mut browser)
@@ -82,4 +101,5 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
 test "model polling completes a real worker reply" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Finish)? } }
 test "model polling refuses an edit made while the worker runs" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Edit)? } }
 test "model polling stops at Escape" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Escape)? } }
+test "model polling stops when the window closes" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Close)? } }
 test "model polling failure returns to lexical search" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Fail)? } }
