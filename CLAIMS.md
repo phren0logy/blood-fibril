@@ -1486,6 +1486,14 @@ covered Back, and going back in a long list left the selected row out of sight.
 Both are [fixed here](mobile/touch_tests.blood), checked at four screen sizes in
 three layouts with synthetic touches. Removing either fix fails its test.
 
+**Retest of 68b16d4**, unmodified. Both fixes held on iPhone 18 Pro, SE (3rd
+generation) and 13 mini simulators. Back stayed fully visible sideways with the
+keyboard open. Two drawing glitches remain. The list shows its old position for
+about 20 ms before moving to the selected row, because the row's place is known
+only after a first draw. The screen is stretched for about 0.3 s while the
+keyboard moves. The tester suspects Blood's controller, which is unconfirmed.
+A flick moves the list but does not glide on.
+
 **Gaps.** No physical iPhone has run this. `/var` is a symbolic link there, and
 Fibril refuses paths through links, so the trial app now resolves its path
 first. That is reasoned from the path rule and not observed. Attaching,
