@@ -225,7 +225,7 @@ priv fn complete(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<avid
         for j in offset..s.previews.len() {
             let loc = s.previews[j].location
             if c.objects[i].id != loc.object { continue }
-            let body = loc.section.text
+            let body = loc.section.text.replace("\r\n", " ").replace("\n", " ")
             let end = if body.len() > 160 { body.floor_char_boundary(160) } else { body.len() }
             let suffix = if end < body.len() { "…" } else { "" }
             rows.push("  Passage ${j+1} · lexical ${s.previews[j].score} · ${body[..end]}$suffix")

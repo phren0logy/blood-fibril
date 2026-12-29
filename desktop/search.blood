@@ -91,8 +91,11 @@ priv fn search_now(mut p: Picker, mut b: fibril.Browser) needs { std.sys.Fs } {
     }
     if p.results.is_some() {
         p.preview = fibril.read_passage(mut b, p.cursor + 1)
-        if p.preview.is_none() { clear_results(mut p) }
-        else { return }
+        if p.preview.is_none() {
+            clear_results(mut p)
+            p.results = .Some(fibril.Results { status: "Source or catalogue changed · reopen to review" })
+        }
+        return
     }
     p.results = .Some(fibril.lookup(mut b, p.query))
     p.selection = .Selected

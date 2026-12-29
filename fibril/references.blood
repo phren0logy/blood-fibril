@@ -9,6 +9,7 @@ priv fn resolve_link(s: Search, c: Catalogue, from: str, target: str, wiki: bool
     let path = parts[0].clone()
     if path.is_empty() { path = from.clone() }
     else {
+        if !wiki && path.ends_with(".json") { return "reference only · JSON not opened" }
         if wiki && !path.ends_with(".md") { path.push(".md") }
         if !permitted_path(path) { return missing }
         if from.contains("/") {
@@ -36,6 +37,15 @@ priv fn resolve_link(s: Search, c: Catalogue, from: str, target: str, wiki: bool
 
 priv fn reviewed_excerpt(s: Search, c: Catalogue, loc: Location) -> str {
     let result = excerpt(loc)
+    for n in s.notes {
+        if n.object != loc.object { continue }
+        let seen = false
+        for h in n.headings {
+            if h.title != loc.section.heading { continue }
+            if seen { result.push(" · Duplicate heading · use the byte range"); break }
+            seen = true
+        }
+    }
     let line = loc.section.text
     let at: u64 = 0
     let count: u64 = 0

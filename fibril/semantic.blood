@@ -17,8 +17,9 @@ pub fn prepare(mut b: Browser, text: str) -> Option<Job> needs { std.sys.Fs } {
     if r.input.passages.is_empty() || r.input.passages.len() > 8 { return .None }
     let input = "${r.input.query}\n"
     for p in r.input.passages {
-        if p.text.contains("\r") { return .None }
-        input.push("${p.id} ${p.text}\n")
+        let body = p.text.replace("\r\n", " ").replace("\n", " ")
+        if body.contains("\r") { return .None }
+        input.push("${p.id} $body\n")
     }
     if input.len() > 4096 { return .None }
     for i in 0..input.len() { if input.byte(i) >= 128 { return .None } }

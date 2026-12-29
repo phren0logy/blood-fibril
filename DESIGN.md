@@ -52,7 +52,7 @@ passed a recovered-file check with independent local permission.
 needs no grants. An optional explicit list of local file handles and relative
 Markdown paths lasts for one window. The CLI and desktop share grant checks,
 scope selection, Avidity ranking and page validation. Each owns its display.
-Only submission and preview trigger source reads after startup. Losing focus
+Submission, model completion and preview recheck the selected sources. Losing focus
 clears displayed results. A changed catalogue requires reopening the window.
 
 In attachment mode the same picker takes one local draft
@@ -305,11 +305,11 @@ and the original bytes on refresh. Parent checks are path-based. Do not
 use directories subject to hostile concurrent replacements. The root and
 grant generation identify the session-local collection.
 
-Each nonblank body line is a passage under the most recent ATX heading.
-This is a small Markdown subset. Recognized front matter consists of
-three lines with a single status between `---` delimiters. Current and
-approved notes are eligible. Superseded notes stay separate. Other marked
-notes, conflict filenames and unmarked proposals stay in Review. A changed
+Each paragraph under an ATX heading is a passage. Blank lines and headings
+end paragraphs. Keep the exact UTF-8 range across wrapped lines, including
+CRLF, so a line break cannot strip a preceding negation from the preview.
+Flatten wraps for the one-line worker protocol and CLI result summaries.
+See the [reader subset](#disposable-weftbook-reader) for metadata rules. A changed
 source requires a new grant. The CLI displays local excerpts only. Gather
 and external disclosure remain future work.
 

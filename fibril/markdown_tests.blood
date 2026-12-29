@@ -115,3 +115,31 @@ test "Weftbook repeated status and nested metadata stay pending and case collisi
         assert s.previews.is_empty() && s.notes.is_empty()
     }
 }
+
+test "a wrapped negation stays in the copper preview with its original range" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/notes")?
+        std.sys.write_text("/notes/a.md", "We decided not to\nuse copper pipes\n\nAnother paragraph.")?
+        let session = Session { catalogue: notes_catalogue() }
+        let s = Search {}
+        let _ = picker(mut s, mut session, "collection /notes")
+        let _ = picker(mut s, mut session, "allow 0 a.md")
+        assert picker(mut s, mut session, "search-all copper").contains("Passages 1")
+        let preview = picker(mut s, mut session, "show 1")
+        assert preview.contains("[0..34] We decided not to\nuse copper pipes")
+        assert !preview.contains("Another paragraph")
+    }
+}
+
+test "wrapped CRLF remains one passage on the worker pipe and ends at an adjacent heading" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.write_text("/db/b.md", "# Metals\r\nDo not\r\np2 approve\r\n# Other\r\nNext")?
+        assert publish("/db/catalogue.fibril", notes_catalogue()) == .Saved
+        let .Some(b) = browser("/db", ["/db", "1", "b.md"]) else { assert false; return }
+        let .Some(job) = prepare(mut b, "#home approve") else { assert false; return }
+        assert job.input == "approve\np1 Do not p2 approve\np2 Next\n"
+        assert lookup(mut b, "approve").passages == 1
+        assert (read_passage(mut b, 1) ?? "").ends_with("[10..28] Do not\r\np2 approve")
+    }
+}

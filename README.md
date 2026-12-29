@@ -287,3 +287,40 @@ truncated encodings fail as a whole. Use Enter for lexical search, including
 while the worker is busy. Escape stops the worker. Editing, composing,
 leaving the window and Ctrl+R also cancel it. Enter on a result previews it.
 The picker starts no worker on a lexical miss.
+
+## Disposable Weftbook editor trial
+
+Use a fresh, trusted copy of [the invented inputs](integration/weftbook).
+Start with Decision.md, Pond.md and sources/pond-received.json only.
+Reserve Proposal.md for Marrow. Keep the original copy and all actual user
+profiles out of the trial. From this checkout with Blood 0.0.26 run
+
+```sh
+blood build cli.main -o blood-fibril
+blood run workflow.main -- weftbook "$vault" before
+blood run workflow.main -- weftbook "$vault" watch
+```
+
+Set `vault` to the disposable vault's absolute directory. Wait for Ready,
+then change only “The morning survey is pending.” to “The morning survey is
+scheduled for Friday.” in Decision.md. Save and press Enter in the waiting
+terminal. The open CLI must refuse its old preview and a fresh CLI must
+show the Friday revision. Run the independent after check before creating
+a proposal.
+
+```sh
+blood run workflow.main -- weftbook "$vault" after
+```
+
+Review and publish the separate [draft](integration/weftbook/Proposal.md)
+through Marrow into the vault root. Preserve the final newline. Run the
+following check there and again with the absolute path of the moved vault.
+
+```sh
+blood run workflow.main -- weftbook "$vault" proposal
+```
+
+The checks require exact bytes before and after each read, including the
+relative JSON source. Only the trial reads that explicit JSON file. The
+picker leaves JSON references unopened. A missing or partial proposal fails
+the proposal phase. Recheck editor settings before accepting any difference.

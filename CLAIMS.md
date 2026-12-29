@@ -380,3 +380,21 @@ all 296 bytes matched Marrow f01d4bd and SHA-256
 `8ce26c7cd58ac9f97cf0379c28cfdafa733860ccda8a30726c4a643e06f1277e`.
 The CLI showed pond only after local approval, excluded willow and the
 decoy, then rejected preview after revocation. No inference ran.
+
+## Field journal reader on 8ded0d5 plus this change
+
+Blood 0.0.26. Both `blood test -k 'wrapped negation' -k 'changed first source'`
+cases failed at their assertions before the changes. The copper preview
+now retains bytes 0 through 33 including the negation. Enter on a changed
+first match shows a warning with no rows, even when the second file still
+matches. A CRLF case checks original offsets and a single worker record
+per paragraph.
+
+The [Weftbook workflow](workflow/weftbook.blood) uses invented, byte-exact
+inputs. The verify command exercises an equal-size substitution, a Friday
+edit in an open CLI, interrupted publication, fresh reads after a directory
+move and rejection of a modified JSON source. The two Evidence passages
+start at 303 and 348 before the edit and 303 and 361 after it. Rationale
+stays at 171. A disposable terminal trial also exercised the watch prompt.
+This is simulated evidence. Record actual editor version, settings and
+results separately following the [trial steps](README.md#disposable-weftbook-editor-trial).

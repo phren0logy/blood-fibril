@@ -69,21 +69,33 @@ priv fn markdown(object: str, relative: str, raw: str) -> Note {
     note.lifecycle = "Current"
     let heading = "(unheaded)"
     let offset: u64 = 0
+    let begin_at: u64 = 0
+    let end_at: u64 = 0
     for i in 0..lines.len() {
         let line = lines[i]
         let start = offset
         offset += line.len() + 1
         let text = line.trim()
-        if i < first || text.is_empty() { continue }
+        if i < first { continue }
         let level: u64 = 0
         while level < text.len() && text.byte(level) == 35 { level += 1 }
-        if level > 0 && level <= 6 && level < text.len() && text.byte(level) == 32 {
+        let title = level > 0 && level <= 6 && level < text.len() && text.byte(level) == 32
+        if !title && !text.is_empty() {
+            let at = start + (line.find(text) ?? 0)
+            if end_at == 0 { begin_at = at }
+            end_at = at + text.len()
+            if i+1 < lines.len() { continue }
+        }
+        if end_at != 0 {
+            note.sections.push(Section {
+                heading: heading.clone(), start: begin_at, end: end_at, text: raw[begin_at..end_at].clone()
+            })
+            end_at = 0
+        }
+        if title {
             heading = text[level..].trim()
             note.headings.push(Heading { title: heading.clone(), at: start + (line.find(text) ?? 0) })
-            continue
         }
-        let at = start + (line.find(text) ?? 0)
-        note.sections.push(Section { heading: heading.clone(), start: at, end: at + text.len(), text: text.clone() })
     }
     note
 }

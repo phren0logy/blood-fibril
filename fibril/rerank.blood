@@ -92,7 +92,7 @@ priv fn toy_docs() -> Vec<Rows> {
 
 priv fn toy_request(mut s: Search, mut session: Session, limit: u64) -> Option<Request> needs { std.sys.Fs } {
     std.sys.Fs.make_dir_all("/demo") ?? { return .None }
-    std.sys.write_text("/demo/quotes.md", "cabinet quote cancelled\ncabinet quote pending\ncabinet quote accepted\ncabinet quote archived") ?? { return .None }
+    std.sys.write_text("/demo/quotes.md", "cabinet quote cancelled\n\ncabinet quote pending\n\ncabinet quote accepted\n\ncabinet quote archived") ?? { return .None }
     std.sys.write_text("/demo/other.md", "cabinet quote unrelated") ?? { return .None }
     for line in ["create 0 file local - quotes", "create 1 file local - other", "create-tag 2 0 kitchen",
         "collection /demo", "allow 0 quotes.md", "allow 1 other.md"] {

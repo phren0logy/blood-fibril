@@ -128,7 +128,7 @@ test "Q46 lockers are discoverable beyond five and unanswered helmet matches are
             "Lockers with phone charging sockets are rented by the day from the lifeboat shed for four pounds.",
             "Passes can be transferred to another person through the ticket portal until ten days before opening, after which the name on the booking is fixed."
         ]
-        std.sys.write_text("/notes/festival.md", std.text.join(lines, "\n"))?
+        std.sys.write_text("/notes/festival.md", std.text.join(lines, "\n\n"))?
         let _ = picker(mut s, mut session, "collection /notes")
         let _ = picker(mut s, mut session, "allow 0 festival.md")
         assert page(mut s, session.catalogue, "What is the daily charge for secure storage?", .All, 5)

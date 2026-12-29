@@ -1,0 +1,19 @@
+namespace desktop
+
+test "changed first source warns instead of silently reranking the survivor" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.write_text("/db/a.md", "sink first")?
+        std.sys.write_text("/db/b.md", "sink second")?
+        std.sys.write_text("/db/catalogue.fibril", r#"fibril-2 3112acedfc29da6b4877d7b23a980474e5eb1c2f264f6c8696ee29a04c0c158d
+{"journal":"{\"id\":13647356278816700617,\"clock\":2,\"entries\":[{\"writer\":13647356278816700617,\"tick\":1,\"document\":\"fibril.catalogue.v2\",\"text\":\"{\\\"id\\\":\\\"13647356278816700617:1\\\",\\\"verb\\\":\\\"create\\\",\\\"kind\\\":\\\"file\\\",\\\"object\\\":\\\"\\\",\\\"tag\\\":\\\"\\\",\\\"survivor\\\":\\\"\\\",\\\"name\\\":\\\"\\\"}\"},{\"writer\":13647356278816700617,\"tick\":2,\"document\":\"fibril.catalogue.v2\",\"text\":\"{\\\"id\\\":\\\"13647356278816700617:2\\\",\\\"verb\\\":\\\"create\\\",\\\"kind\\\":\\\"file\\\",\\\"object\\\":\\\"\\\",\\\"tag\\\":\\\"\\\",\\\"survivor\\\":\\\"\\\",\\\"name\\\":\\\"\\\"}\"}]}","handles":[{"id":"13647356278816700617:1","binding":{"kind":"file","owner":"local","account":"-","key":"a"}},{"id":"13647356278816700617:2","binding":{"kind":"file","owner":"local","account":"-","key":"b"}}]}"#)?
+        let .Some(b) = fibril.browser("/db", ["/db", "0", "a.md", "1", "b.md"]) else { assert false; return }
+        let p = Picker { query: "sink" }
+        search_now(mut p, mut b)
+        assert (p.results ?? fibril.Results { status: "" }).passages == 2
+        std.sys.write_text("/db/a.md", "changed")?
+        search_now(mut p, mut b)
+        let .Some(result) = p.results else { assert false; return }
+        assert result.status.contains("changed") && result.rows.is_empty() && p.preview.is_none()
+    }
+}
