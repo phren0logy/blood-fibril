@@ -66,6 +66,56 @@ priv fn name_notes(mut rows: Vec<Row>, previews: [Preview]) {
     }
 }
 
+// Passages of one section can start with the same words. Those rows start at the
+// last word they share. Rows that still show the same words end with their range.
+priv fn tell_apart(mut rows: Vec<Row>, previews: [Preview]) {
+    let order: Vec<(str, str, u64)> = []
+    for i in 0..previews.len() {
+        let loc = previews[i].location
+        order.push(("${loc.relative}\n${loc.section.heading}", one_line(loc.section.text), i))
+    }
+    // Sorted, the passage that shares the most is always next to it.
+    order.sort()
+    for n in 0..order.len() {
+        let (section, text, i) = order[n]
+        let shared: u64 = 0
+        for near in [n - std.num.min(n, 1), std.num.min(n + 1, order.len() - 1)] {
+            if near == n || order[near].0 != section { continue }
+            if order[near].1 == text { shared = 0; break }
+            shared = std.num.max(shared, common_start(text, order[near].1))
+        }
+        if shared >= 20 { rows[i].text = "…${summary(text[last_word(text, shared)..].clone(), 80)}" }
+    }
+    let shown: Map<(str, str), u64> = Map.new()
+    for (section, _, i) in order {
+        let key = (section.clone(), rows[i].text.clone())
+        let count = shown.get(key) ?? 0
+        shown.insert(move key, count + 1)
+    }
+    for (section, _, i) in order {
+        let loc = previews[i].location
+        if (shown.get((section.clone(), rows[i].text.clone())) ?? 0) > 1 { rows[i].text.push(" [${loc.section.start}..${loc.section.end}]") }
+    }
+}
+
+priv fn common_start(a: str, b: str) -> u64 {
+    let n: u64 = 0
+    while n < a.len() && n < b.len() && std.text.byte(a, n) == std.text.byte(b, n) { n += 1 }
+    n
+}
+
+// Where the word at `at` starts, or twelve characters back in a long one.
+priv fn last_word(text: str, at: u64) -> u64 {
+    let start = text.floor_char_boundary(at)
+    for _ in 0..12 {
+        if start == 0 { break }
+        let before = std.text.prev_grapheme(text, start)
+        if start < text.len() && text[before..start] == " " { break }
+        start = before
+    }
+    start
+}
+
 pub fn browser(dir: str, grants: [str]) -> Option<Browser> needs { std.sys.Fs } {
     if !directory(dir) { return .None }
     let .Some(c) = open_store(std.path.join(dir, "catalogue.fibril")) else { return .None }
@@ -153,6 +203,7 @@ pub fn lookup(mut b: Browser, text: str) -> Results needs { std.sys.Fs } {
             seen.push(i)
         }
         name_notes(mut result.rows, b.search.previews)
+        tell_apart(mut result.rows, b.search.previews)
         result.passages = result.rows.len()
         gap = if failed { ("Search failed", "Search again.") }
             else if b.search.notes.is_empty() { ("No notes open to search", "Browse a #tag, or reopen with the notes you want.") }

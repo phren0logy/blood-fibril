@@ -135,6 +135,51 @@ test "rows under the same heading name their note and open their own notes, also
     }
 }
 
+test "passages of a section that start alike show where they differ" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        seed("create 0 file local - a\ncreate-tag 1 0 home")?
+        let same = "red blue. red blue. red blue. red blue. red blue. red blue. red blue. red blue. "
+        let han = "東京駅前の喫茶店で朝食を食べてから友人と待ち合わせ"
+        let cases: Vec<(str, str, Vec<str>)> = [
+            ("red", "${same}north\n\n${same}south", ["…north", "…south"]),
+            // One passage is the start of another.
+            ("red", "The red door by the old mill\n\nThe red door by the old mill is locked", ["…mill", "…mill is locked"]),
+            // The first two share more than either shares with the third.
+            ("red", "The red door by the old mill is open\n\nThe red door by the old mill is shut\n\nThe red door by the old barn", ["…open", "…shut", "…barn"]),
+            // The same words twice leave only the place.
+            ("red", "The red door\n\nThe red door", ["The red door [7..19]", "The red door [21..33]"]),
+            // Avidity's case. Two pairs differ in the middle but end alike.
+            ("red", "${same}first north\n\n${same}first south\n\n${same}second north\n\n${same}second south",
+                ["…north [7..98]", "…south [100..191]", "…north [193..285]", "…south [287..379]"]),
+            // A short shared start stays whole.
+            ("red", "The red door\n\nThe red gate", ["The red door", "The red gate"]),
+            // Without spaces the cut keeps whole characters, accents included.
+            ("red", "red ${han}山\n\nred ${han}川", ["…べてから友人と待ち合わせ山", "…べてから友人と待ち合わせ川"]),
+            ("red", "red door by the old cafe\u{301}\n\nred door by the old cafe\u{300}", ["…cafe\u{301}", "…cafe\u{300}"]),
+        ]
+        for (query, body, expected) in cases {
+            std.sys.write_text("/db/a.md", "# Plan\n$body")?
+            let b = fibril.browser("/db", ["/db", "0", "a.md"])
+            let p = State { active: true, notes: true, query: "#home $query", pending: true }
+            assert settle(mut p, mut b)
+            let page = p.results.clone() ?? { assert false; return }
+            assert std.text.join([r.text.clone() for r in page.rows], " | ") == std.text.join(expected, " | ")
+            for i in 0..page.rows.len() {
+                let _ = act(mut p, .Pick(i))
+                let _ = act(mut p, .Accept)
+                assert settle(mut p, mut b)
+                // The opened passage is the row's own, by range and last word.
+                assert (p.preview ?? "").contains(page.rows[i].place[5..])
+                let end = page.rows[i].text.find(" [") ?? page.rows[i].text.len()
+                let words = page.rows[i].text[..end].clone()
+                assert (p.preview ?? "").ends_with(words.replace("…", ""))
+                let _ = act(mut p, .Dismiss)
+            }
+        }
+    }
+}
+
 test "listed note text goes as soon as its note changes, with no key pressed" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all("/db")?

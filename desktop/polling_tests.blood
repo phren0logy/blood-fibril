@@ -1,7 +1,7 @@
 namespace desktop
 
 @derive(Copy)
-priv enum Poll { Finish, Edit, Escape, Close, Fail, Expire }
+priv enum Poll { Finish, Edit, Escape, Close, Fail, Retry, Expire }
 
 priv fn children() -> str needs { std.sys.Fs } {
     let listed: Option<str> = try std.sys.Fs.read_text("/proc/thread-self/children")
@@ -24,9 +24,9 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
     // The test report names only `Nonzero`, so let the build explain itself.
     build.stderr = .Inherit
     let _ = std.sys.Process.run(build)?
-    let mode = match case { .Finish => "finish", .Edit => "revoke", .Escape | .Close | .Expire => "cancel", .Fail => "fail" }
+    let mode = match case { .Finish => "finish", .Edit => "revoke", .Escape | .Close | .Expire => "cancel", .Fail | .Retry => "fail" }
     std.sys.write_text("$dir/mode", mode)?
-    std.sys.write_text("$dir/a.md", "move sink")?
+    std.sys.write_text("$dir/a.md", if case is .Retry { "move sink\n\nblue door" } else { "move sink" })?
     assert picker_cli("--init", "", dir)? == ""
     let _ = picker_cli("--store", "create 0 file local - a\ncreate-tag 1 0 home\nquit\n", dir)?
     let browser = fibril.browser(dir, [dir.clone(), "0", "a.md"])
@@ -104,10 +104,31 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
             picker.complete_model(mut p, 1, .Some(fibril.Results { status: "late" }))
             assert !displays(p, "late") && !p.running
         },
-        .Fail | .Expire => {
+        .Fail | .Retry | .Expire => {
             let status = if case is .Expire { "The local model timed out" } else { "The local model failed" }
             assert page.status == status && page.passages == 0 && page.rows.is_empty()
             assert displays(p, status) && displays(p, "Press Enter to search by words.")
+            if case is .Retry {
+                std.sys.write_text("$dir/mode", "retry")?
+                assert std.sys.Fs.exists("$dir/fail.started")?
+                p.query = "#home door"
+                route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 13, 1)], mut browser)
+                assert p.running && p.serial == 2 && p.results.is_none()
+                picker.complete_model(mut p, 1, .Some(fibril.Results { status: "late" }))
+                assert p.running && p.results.is_none()
+                let retry = std.sys.EnvPatch.new().set("HOME", dir)?
+                provide { std.sys.Env.Overlay(move retry) } {
+                    picker.run_model(mut p, mut browser) { mut _p, mut _browser => true }
+                }
+                let next = p.results ?? fibril.Results { status: "none" }
+                assert !p.running && next.passages == 2 && next.rows.len() == 2
+                assert next.rows[0].rank == "MaxSim 2.5" && next.rows[1].rank == "MaxSim 0.5"
+                scene.invalidate()
+                present_picker(p, mut sh, mut scene)
+                route_batch(mut p, mut sh, mut scene, [enter], mut browser)
+                assert (p.preview ?? "").ends_with("blue door")
+                return
+            }
             route_batch(mut p, mut sh, mut scene, [enter], mut browser)
             let found = p.results ?? fibril.Results { status: "none" }
             assert found.passages == 1 && !found.status.contains("MaxSim")
@@ -119,5 +140,6 @@ test "model polling completes a real worker reply" { provide { std.sys.Host, ui.
 test "model polling refuses an edit made while the worker runs" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Edit)? } }
 test "model polling stops at Escape" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Escape)? } }
 test "model polling stops when the window closes" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Close)? } }
+test "model retry ignores failed output and a late completion" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Retry)? } }
 test "model polling failure returns to lexical search" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Fail)? } }
 test "model polling stops a worker at its time limit" { provide { std.sys.Host, ui.WindowHost } { check_polling(.Expire)? } }

@@ -111,8 +111,8 @@ test "a changed catalogue refuses a tag link" {
     }
 }
 
-// Avidity's case. Both passages show the same row.
-test "going back returns to the same passage among rows that look the same" {
+// Avidity's case. The passages share an item, a heading and their first words.
+test "going back returns to the same passage of a note" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all("/db")?
         let same = "red blue. red blue. red blue. red blue. red blue. red blue. red blue. red blue. "
@@ -123,7 +123,7 @@ test "going back returns to the same passage among rows that look the same" {
             let b = fibril.browser("/db", ["/db", "0", "two.md"])
             let p = State { active: true, notes: true, query: "red blue", pending: true }
             assert settle(mut p, mut b)
-            assert p.results is .Some(r) && row_label(r.rows[0]) == row_label(r.rows[1]) && r.rows[0].place != r.rows[1].place
+            assert p.results is .Some(r) && r.rows[0].item == r.rows[1].item && r.rows[0].title == r.rows[1].title
             let _ = act(mut p, .Pick(1))
             let shown = std.mem.take(mut p.results) ?? { assert false; return }
             shown.rows[1].rank = rank.clone()

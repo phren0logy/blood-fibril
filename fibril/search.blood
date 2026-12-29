@@ -237,8 +237,10 @@ priv fn notices(s: Search, tagged: u64, offset: u64, empty_scope: bool) -> Vec<s
     rows
 }
 
+priv fn one_line(text: str) -> str { text.replace("\r\n", " ").replace("\n", " ") }
+
 priv fn summary(text: str, limit: u64) -> str {
-    let body = text.replace("\r\n", " ").replace("\n", " ")
+    let body = one_line(text)
     if body.len() <= limit { return body }
     "${body[..body.floor_char_boundary(limit)]}…"
 }

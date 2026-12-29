@@ -1977,9 +1977,7 @@ The [test](picker/notice_tests.blood) uses two notes with the same heading and f
 characters. The names were also read in private windows 540 and 360 wide and in
 terminals of 60 and 40 columns, in all three layouts.
 
-**Limits.** Long folder names can still be cut alike, leaving the item number. Two passages
-of one note with the same start look alike until opened, when the exact range shows.
-The phone layout uses the same row text but was not viewed.
+**Limits.** Long folder names can still be cut alike, leaving the item number. The phone layout uses the same row text but was not viewed.
 
 **Going back to a passage.** Avidity found that following a tag and going back could
 select the wrong one of two passages that look the same. The picker compared what
@@ -2008,3 +2006,25 @@ opened still tagged only the original item, and Marrow's data was unchanged. An
 earlier run failed with `std.sys.IoError` while this picker was being installed.
 The log names no step, so the cause is unknown. Strix and the Mac have not run the
 paired check with this picker.
+
+## Passages that start alike, and a second model search — tested and observed
+
+Checked on 2026-12-29 with Blood 0.0.26, on the tree committed with this section.
+
+**Rows.** Passages under one heading of a note that share at least 20 bytes now start at the
+last word they share, as in "…north" and "…south". Rows that still show the same words end
+with their byte range. The [test](picker/notice_tests.blood) covers one passage starting another,
+repeated passages, a pair within a group, accents and text without spaces. It opens every
+row and checks its range. Avidity found the case where two shortened pairs matched each other.
+Repeated and near-identical rows were read apart in private windows 540 and 360 wide
+and in terminals of 60 and 40 columns.
+
+**Model searches.** Affinity wrote a [test](desktop/polling_tests.blood) in which the first
+worker prints valid scores and then fails. None of them appear. A different search then
+succeeds, a late reply for the first is ignored and the right passage opens.
+
+**Limits.** Below 20 shared bytes, a very narrow terminal can still cut two different rows
+alike. The worker is the lab probe. No phone layout was viewed.
+
+The full workflow and the private desktop, one pointer layout, terminal, model and
+online trials passed. Bandage reported nothing new in either workspace.

@@ -26,7 +26,7 @@ pub fn prepare(mut b: Browser, text: str) -> Job needs { std.sys.Fs } fails { Mo
     if r.input.passages.len() > 8 { fail .TooMany }
     let input = "${r.input.query}\n"
     for p in r.input.passages {
-        let body = p.text.replace("\r\n", " ").replace("\n", " ")
+        let body = one_line(p.text)
         if body.contains("\r") { fail .Unsupported }
         input.push("${p.id} $body\n")
     }
@@ -118,5 +118,6 @@ pub fn finish_job(mut b: Browser, move job: Job, method: Method, replies: [str])
     b.search.preview_revision = r.revision
     for row in ranked { b.search.previews.push(Preview { location: row.location.clone(), score: 0 }) }
     name_notes(mut result.rows, b.search.previews)
+    tell_apart(mut result.rows, b.search.previews)
     result
 }

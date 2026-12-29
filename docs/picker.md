@@ -139,7 +139,9 @@ Use arrows to navigate and Enter to browse a tag, search or preview a
 passage. Escape goes back one step, so a tag opened from the list returns to
 the list, then closes the window. A result shows the heading, or the file name
 without one, then the start of the passage. If notes share a heading, the file name
-comes first. The selected row also shows how many
+comes first. Passages under one heading that start with the same words are shown from
+where they differ, after an ellipsis. Rows that still look the same end with the
+byte range. The selected row also shows how many
 of your words match. Listed and open note text is checked
 on idle polls too. A changed source or catalogue clears the preview.
 After a changed note, search again to use the others. After a changed catalogue,
