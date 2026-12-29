@@ -1861,3 +1861,13 @@ desktop, pointer, terminal, model, online and hotplug trials also passed.
 screen in each layout. Five route one command or check one request, link, replay or lookup in order,
 where a split would hide which refusal comes first. Five are trial scripts that
 read as a list of steps. None is suppressed.
+
+**Installed.** `f94d92b` replaced the test installs on all three machines on 2026-12-29.
+Each machine passed the suite, a disposable store check and `install-check` before
+and after the swap. Old files were backed up. SHA-256 prefixes:
+
+| Machine | CLI | Picker |
+| --- | --- | --- |
+| beefmarchy | `3814b0b55ff7` | `245f176ec492` |
+| Strix | `3814b0b55ff7` | `e54683bee077` |
+| Mac | `1dd7f49763f2` | `2e8276640990`, `eaf195897b97` |

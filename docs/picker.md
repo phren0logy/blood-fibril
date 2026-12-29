@@ -19,15 +19,16 @@ and invented files.
 
 ## What has been tested
 
-These were installed for testing on 2026-12-29. The command `fibril` is from
-`273be88`. The picker is from `1de4900`, and its source is the same in both.
+These were installed for testing on 2026-12-29. The command `fibril` and the
+picker are both from `f94d92b`.
 
 | Machine | Installed | Checked | Not checked |
 | --- | --- | --- | --- |
 | beefmarchy, Linux | CLI and picker | CLI. The picker passed the private desktop trial. | Your live desktop, a real GPU |
 | Strix, Linux | Two CLI copies and the picker | The same | The same, and opening it from Marrow |
-| Mac | Two CLI copies and two picker copies | CLI, linked libraries, refusal of bad arguments | Any window |
+| Mac | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, refusal of bad arguments | Any window |
 
+Marrow's paired check with these builds is still to come.
 There is no phone app to install. The Linux tests did not
 exercise [keyboard loss without leave](wayland-keyboard-loss.md). For the earlier
 pair, Marrow `a507205` and Fibril picker `0d8de63`, Marrow reported
