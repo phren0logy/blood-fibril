@@ -58,7 +58,9 @@ priv fn navigate(mut p: Picker, msg: Message) {
     let last = count - 1
     p.cursor = match msg {
         .Up => if p.cursor > 0 { p.cursor - 1 } else { 0 },
-        .Down => if p.selection == .Selected && p.cursor < last { p.cursor + 1 } else { p.cursor },
+        // A visible search row is already highlighted. Only attachment
+        // requires a first Down to arm the suggested tag.
+        .Down => if (p.source.is_none() || p.selection == .Selected) && p.cursor < last { p.cursor + 1 } else { p.cursor },
         .Previous => if p.cursor >= PAGE { p.cursor - PAGE } else { 0 },
         .Next => if last - p.cursor >= PAGE { p.cursor + PAGE } else { last },
         .First => 0,

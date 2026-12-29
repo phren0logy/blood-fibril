@@ -65,6 +65,23 @@ priv struct Seat {
 @derive(Copy)
 priv enum Trial { Existing, MissingChord, ImmediateChord }
 
+priv fn expected_attachment(trial: Trial, reply: str, read: str) -> bool {
+    if trial is .MissingChord { return reply == "cancelled" && read.ends_with("[]\nrev 5\n") }
+    reply == "ok" && read.ends_with("[café/Δ]\nrev 6\n")
+}
+
+test "only the missing activation trial accepts cancellation" {
+    let unchanged = "[]\nrev 5\n"
+    let exact = "[café/Δ]\nrev 6\n"
+    assert expected_attachment(.MissingChord, "cancelled", unchanged)
+    assert !expected_attachment(.MissingChord, "ok", exact)
+    for trial in [Trial.ImmediateChord, Trial.Existing] {
+        assert !expected_attachment(trial, "cancelled", unchanged)
+        assert !expected_attachment(trial, "ok", "[afé/Δ]\nrev 6\n")
+        assert expected_attachment(trial, "ok", exact)
+    }
+}
+
 priv fn first_key(seat: Seat, binary: str, trial: Trial) -> bool
     needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
     fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
@@ -99,8 +116,11 @@ priv fn first_key(seat: Seat, binary: str, trial: Trial) -> bool
     }
     let reply = checked_reply(mut app)?
     let read = session("get 0\nquit\n", dir)?
-    if reply == "cancelled" { return !(trial is .Existing) && read.ends_with("[]\nrev 5\n") }
-    if reply != "ok" || trial is .MissingChord || !read.ends_with("[café/Δ]\nrev 6\n") { return false }
+    if !expected_attachment(trial, reply, read) {
+        std.sys.Stdio.eprintln("unexpected keyboard trial result: $reply and $read")
+        return false
+    }
+    if trial is .MissingChord { return true }
     std.sys.Stdio.eprintln("ok: café/Δ selected")
     true
 }

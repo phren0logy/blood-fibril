@@ -540,3 +540,15 @@ With a 1 ms wait, the diagnostic write finished. Timeout and a separate
 Escape after that write left no preview, allowed immediate lexical Enter
 and left neither child PID in /proc nor a delayed completion marker.
 No full inference or production latency measurement was performed.
+
+## Search navigation after preedit on 4b38960 plus this change
+
+With Blood 0.0.26, `blood test -k 'first Down after preedit'` failed
+before the change with cursor 0 instead of 1. Search highlights its
+current row already, so Down moves immediately after cancellation.
+Attachment still needs a fresh selection. The separate native
+`intact text in one poll` test starts active and routes blur, focus,
+Ctrl+K, café/Δ, Down and Ctrl+Enter together. It verifies the exact query,
+tag and revision 5. The `missing activation trial` test rejects cancellation
+for ImmediateChord. Earlier hotplug counts used a weaker criterion and do
+not establish that every activation succeeded. No new release trial.

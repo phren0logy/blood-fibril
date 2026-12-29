@@ -48,7 +48,7 @@ pub fn main() -> u8 needs { std.sys.Clock, std.sys.Process, std.sys.Env, std.sys
         for _ in 0..10 {
             if desktop_trial(args[1], .MissingChord)? && desktop_trial(args[1], .ImmediateChord)? { passed += 1 }
         }
-        std.sys.Stdio.eprintln("hotplug: $passed/10 fresh seat pairs attached only the intended tag or cancelled")
+        std.sys.Stdio.eprintln("hotplug: $passed/10 pairs cancelled without activation and attached café/Δ with activation")
         return if passed == 10 { 0 } else { 1 }
     }
     if args.len() == 1 && args[0] == "oath" { return oath()? }

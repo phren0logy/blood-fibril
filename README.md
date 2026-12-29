@@ -165,6 +165,9 @@ Sway, wtype, Foot and the renderer available. The trial creates a private
 headless compositor, keyboard and catalogue. It uses no global shortcuts.
 Run `blood run workflow.main -- hotplug "$PWD/fibril-picker"` to test ten
 pairs of new keyboards with and without the activation shortcut.
+Without activation, the draft must stay untagged at revision 5. Immediate
+activation must attach exactly café/Δ at revision 6. Cancellation in this
+second case fails the trial even if no incorrect tag was written.
 
 ## Try scoped passage search
 

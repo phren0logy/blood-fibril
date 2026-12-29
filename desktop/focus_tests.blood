@@ -1,7 +1,7 @@
 namespace desktop
 
 @derive(Copy, Eq)
-priv enum FocusCase { Stale, Full, Resume, ClickResume, Cancel, Commit, Arrows, Held }
+priv enum FocusCase { Stale, Full, Resume, OnePoll, ClickResume, Cancel, Commit, Arrows, Held }
 
 priv fn check_focus(mode: FocusCase) needs { ui.WindowHost } fails { std.sys.IoError, std.os.Errno, fibril.StoreFailure, std.Malformed, std.json.Bad } {
     provide { std.sys.MemFs } {
@@ -65,6 +65,11 @@ priv fn check_focus(mode: FocusCase) needs { ui.WindowHost } fails { std.sys.IoE
             let exit = if mode == .Commit { ui.engine.EV_COMMIT } else { ui.engine.EV_PREEDIT }
             let end: Vec<ui.engine.HostEvent> = [key_event(exit, 0), down, apply]
             route_batch(mut p, mut sh, mut scene, end, mut browser)
+        } else if mode == .OnePoll {
+            let cycle: Vec<ui.engine.HostEvent> = [blur, focus, k]
+            for event in full { cycle.push(event) }
+            route_batch(mut p, mut sh, mut scene, cycle, mut browser)
+            assert p.query == "café/Δ"
         } else if mode == .Resume {
             let cycle: Vec<ui.engine.HostEvent> = [blur, focus, down, apply, k]
             route_batch(mut p, mut sh, mut scene, cycle, mut browser)
@@ -83,11 +88,11 @@ priv fn check_focus(mode: FocusCase) needs { ui.WindowHost } fails { std.sys.IoE
         }
         let stale: Vec<ui.engine.HostEvent> = [key_event(ui.engine.EV_TEXT, 99), apply]
         if mode == .Stale { route_batch(mut p, mut sh, mut scene, stale, mut browser) }
-        else if !ime { route_batch(mut p, mut sh, mut scene, full, mut browser) }
+        else if !ime && mode != .OnePoll { route_batch(mut p, mut sh, mut scene, full, mut browser) }
         if p.chosen is .Some(i) && p.source is .Some(src) { assert fibril.attach(src, i) == "ok" }
         let readback = picker_cli("--store", "get 0\nquit\n")?
         if ime { assert readback.ends_with("[afé/Δ]\nrev 5\n") }
-        else if mode == .Resume || mode == .ClickResume { assert readback.ends_with("[café/Δ]\nrev 5\n") }
+        else if mode == .Resume || mode == .OnePoll || mode == .ClickResume { assert readback.ends_with("[café/Δ]\nrev 5\n") }
         else { assert readback.ends_with("[]\nrev 4\n") }
     }
 }
@@ -96,6 +101,7 @@ test "picker stale selection after margin click" { provide { ui.WindowHost } { c
 test "picker full input after margin click" { provide { ui.WindowHost } { check_focus(.Full)? } }
 test "picker IME cancellation then fresh navigation" { provide { ui.WindowHost } { check_focus(.Cancel)? } }
 test "picker active empty resume" { provide { ui.WindowHost } { check_focus(.Resume)? } }
+test "picker blur focus resume and intact text in one poll" { provide { ui.WindowHost } { check_focus(.OnePoll)? } }
 test "picker resumes after margin click with a fresh selection" { provide { ui.WindowHost } { check_focus(.ClickResume)? } }
 test "picker IME commit then fresh navigation" { provide { ui.WindowHost } { check_focus(.Commit)? } }
 test "picker arrows select the displayed tag ID across separate polls" { provide { ui.WindowHost } { check_focus(.Arrows)? } }
@@ -118,5 +124,21 @@ test "picker held arrows move search rows only outside composition and without m
         assert p.cursor == 1
         route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_PREEDIT, 0, 1), down], mut browser)
         assert p.cursor == 1 && p.selection == .Composing
+    }
+}
+
+test "search moves on the first Down after preedit cancellation" {
+    provide { ui.WindowHost, std.sys.MemFs } {
+        let p = Picker { active: true, results: .Some(fibril.Results { status: "", rows: ["a", "b", "c"] }), selection: .Selected }
+        let sh = ui.Window.headless(.Dark)
+        defer sh.close()
+        let scene = ui.Scene.new<Message>(540.0, 520.0)
+        let browser: Option<fibril.Browser> = .None
+        present_picker(p, mut sh, mut scene)
+        let start = key_event(ui.engine.EV_PREEDIT, 0, 1)
+        let cancel = key_event(ui.engine.EV_PREEDIT, 0)
+        let down = key_event(ui.engine.EV_KEY, 63233)
+        route_batch(mut p, mut sh, mut scene, [start, cancel, down], mut browser)
+        assert p.cursor == 1 && displays(p, "▶ b")
     }
 }
