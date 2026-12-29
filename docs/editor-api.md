@@ -1,5 +1,8 @@
 # Editor API v1
 
+Follow the [Weftbook rules](weftbook.md) for agent callers. An editor
+request can change tags without granting access to any source.
+
 Save the draft in the editor first. Keep the returned immutable draft ID and
 the stable ID of its owning profile. **Retry only tagging.** Fibril cannot
 save a draft or retrieve its content.

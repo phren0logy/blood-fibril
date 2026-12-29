@@ -67,18 +67,20 @@ priv fn markdown(object: str, relative: str, raw: str, proposal_root: bool = fal
             }
             let value = line[split+2..].trim()
             if value.is_empty() || !std.text.is_ascii_alnum(value.byte(0)) || value.contains(": ") { return note }
-            if std.text.ascii_lower_str(key) == "status" {
+            let field = std.text.ascii_lower_str(key)
+            if field == "type" && std.text.ascii_lower_str(value.split("#")[0].trim()) == "proposal" { return note }
+            if field == "status" {
                 if key != "status" { return note }
                 status = value.clone()
             }
             keys.push(move key)
         }
         if first == 0 || keys.is_empty() { return note }
-        if status == "superseded" {
+        if status == "superseded" || status == "deprecated" {
             note.lifecycle = "Superseded"
             return note
         }
-        if !status.is_empty() && status != "current" && status != "approved" { return note }
+        if !status.is_empty() && status != "stable" && status != "current" && status != "approved" { return note }
     }
     note.lifecycle = "Current"
     let heading = "(unheaded)"

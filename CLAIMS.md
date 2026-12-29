@@ -630,3 +630,41 @@ replay. In a disposable control, inserting an extra pond grant immediately
 after selecting the replay directory changed a successful run to exit 1.
 This tests local replay. It cannot establish transport acceptance or
 authenticate an arbitrary file supplied on the command line.
+
+## Weftbook reader on ad8d1e0 plus this change
+
+With Blood 0.0.26, the CLI previously exposed a standalone `type: proposal`
+without status as Current and excluded a flat `status: stable` note. The
+proposal regression failed on the observed Current label before the fix.
+Run `blood test -k Weftbook` for the shared reader and desktop paths.
+The fixtures check that proposals cannot supply passages, metadata
+ambiguities stay in Review, stable text is readable and files are unchanged.
+The Marrow writer fixture has 179 bytes including a CRLF, relative source,
+approval-looking body and an instruction. Its pinned digest is checked in
+the test. With only the draft granted, lookup returns no passage, model
+preparation refuses and no preview is available inside or outside Proposals.
+The invented source, draft and catalogue remain unchanged.
+
+Use `blood test -k 'editor rejects malformed'` for rejected content fields
+and `blood test -k 'desktop lookup separates'` for revoked previews.
+These checks cover selected examples of the flat reader grammar. They
+do not establish general YAML support, detection of contradictory prose,
+editor write safety or remote delivery.
+
+## Observed CPU deadline on b6873cf
+
+On beefmarchy, Blood 0.0.26 O1, nice 19, four runnable tasks, Affinity
+acf8e09 and Avidity 425325b, a disposable picker with window polling omitted
+ran one fresh worker per request. The short one and eight passage cases
+returned all previews in 4.623 and 4.831 seconds including setup. The
+4096-byte Unicode pool from the browse test timed out at 180.071 seconds.
+No preview remained. Immediate lexical lookup returned no matching passages.
+
+One separate disposable build added clock readings around file reads,
+load, each tokenizer and encoder call and ranking. The same invented input
+reached load completion at 3.970 seconds, query completion at 23.602 and
+first document completion at 138.479. Tokenization took under 0.2 ms per
+call for 1005, 4096 and 4096 positions. The external 180-second limit
+interrupted second document encoding after tokenization and before ranking.
+Stdout was empty. Brief test builds overlapped this diagnostic. These are
+single observations on a shared host with uncontrolled caches.

@@ -8,6 +8,9 @@ of the content.
 See [how the phren0logy Blood projects fit together](docs/blood-ecosystem.md) for the
 planned integrations. Fibril already uses Circulation in its offline demo.
 
+Follow the [Weftbook rules](docs/weftbook.md) for scoped reading, review,
+agent use and handoffs.
+
 ## First checkout
 
 Populate the Blood 0.0.26 package cache and verify the tracked lock.

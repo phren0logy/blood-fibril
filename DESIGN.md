@@ -433,7 +433,9 @@ missing or duplicate headings. Count empty headings too. Inspect at most
 eight links per passage. A new search or a changed source retires previews.
 
 Keep every file in a Proposals directory pending. Ordinary notes may omit
-status. Current and approved are searchable without an approval badge.
+status. Stable, current and approved are searchable without an approval badge.
+A plain `type: proposal` stays in Review even outside `Proposals/`. Deprecated
+and superseded notes remain outside current evidence.
 Accept at most 64 unique flat properties with simple ASCII keys and plain
 values beginning with an ASCII letter or digit. Preserve original bytes.
 Nested, repeated or unsupported metadata stays pending. An attempted grant
