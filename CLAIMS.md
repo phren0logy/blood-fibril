@@ -693,3 +693,41 @@ checks cafe ID `:3` before attaching and reads back cafe at revision 5.
 The [missing leave case](docs/wayland-keyboard-loss.md) exercises only
 the delivered suffix and stops before writing. This Linux checkpoint
 does not verify native macOS delivery or unobserved keyboard removal.
+
+### Independent Mac composition and preview recheck
+
+The original composition revoke failure was reported independently on
+Mac arm64 at 21a6380. The Linux reproductions above and the 121 uncached
+workspace passes at 5bf044a were local. The independent Mac recheck
+reported 12/12 external probes and 25/25 desktop tests passing at 5bf044a
+with Blood 0.0.26. Its 21a6380 control passed 6/12 probes with the six
+intended assertion failures. Headless routing with an in-memory filesystem
+covered Cmd+R across 54 schedules, invalidation on the next poll and cafe
+ID suffix `:3` at revision 5 across 13 split points plus individual events.
+No native keyboard delivery, real disk or refresh latency was tested there.
+The desktop hold remains in effect.
+
+## Request-local document reuse on 5bf044a plus this change
+
+For one worker invocation, the same model and document role receive the
+same input bytes for exact repeats. Encode the first occurrence of each
+distinct body and borrow its completed embedding for each original ID.
+Keep query encoding independent. Check the complete pool before returning
+scores. No cross-request storage, normalization-based matching or new limit.
+
+Run `blood test` in lab for nonadjacent repeats, independent signed score
+and tie comparisons, duplicate IDs, different Unicode spellings and the
+two 1820-byte bodies. At the root run `blood test -k 'model full Unicode'`
+for the 4096-byte request, both original preview ranges, partial reply
+refusal, supersession and revocation.
+
+On beefmarchy with Blood 0.0.26, disposable builds substituted a counting
+encoder with synthetic unit rows. The exact boundary fixture went from
+two document calls to one. A one-byte difference took two. A/B/A took
+two instead of three, plus a separate query call for A. The exact repeat
+and A/B/A outputs matched baseline bytes. A truncated unique encoding,
+duplicate ID and cancellation during the second distinct encoding each
+left stdout empty. The real worker rejected a repeated reserved `[D] `
+input with TokenError after a valid first document and wrote no scores.
+These are call counts and refusal checks. The long inference was not
+replayed. No claim of a speedup or meeting the 180-second deadline.

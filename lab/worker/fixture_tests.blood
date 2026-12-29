@@ -26,3 +26,41 @@ test "borrowed passage IDs order tied hits and reject a duplicate below the cuto
     assert try { let _ = avidity.rerank(borrowed(q), 1, bad)?; false }
         catch { avidity.InputError.DuplicateId => true, _ => ? }
 }
+
+test "nonadjacent equal documents retain all IDs and match independent scoring" {
+    let q = axis(.Query, 1.0)?
+    let a = avidity.Passage { id: "p2", text: "A" }
+    let b = avidity.Passage { id: "p3", text: "B" }
+    let c = avidity.Passage { id: "p10", text: "A" }
+    let pool = [a, b, c]
+    let docs = documents(pool)
+    assert docs.first == [0, 1] && docs.slots == [0, 1, 0]
+    let vectors = [axis(.Document, 1.0)?, axis(.Document, -1.0)?]
+    let hits = rank(q, pool, docs, vectors)?
+    let x = axis(.Document, 1.0)?
+    let y = axis(.Document, -1.0)?
+    let z = axis(.Document, 1.0)?
+    let reference = avidity.rerank(borrowed(q), 3, [paired(pool[0], x), paired(pool[1], y), paired(pool[2], z)])?
+    assert hits.len() == 3 && hits[0].id == "p10" && hits[1].id == "p2" && hits[2].id == "p3"
+    for i in 0..3 {
+        assert hits[i].id == reference[i].id && hits[i].score == reference[i].score
+    }
+    pool[2].id = "p2"
+    assert try { let _ = rank(q, pool, docs, vectors)?; false }
+        catch { avidity.InputError.DuplicateId => true, _ => ? }
+}
+
+test "exact Unicode document bytes alone determine reuse for this request" {
+    let body = ""
+    for i in 0..455 { std.text.push_scalar(mut body, 0x1d160) }
+    let pool = [avidity.Passage { id: "p1", text: body.clone() }, avidity.Passage { id: "p2", text: body.clone() }]
+    assert documents(pool).first == [0]
+    assert documents(pool).slots == [0, 0]
+    pool[1].text = body[4..].clone()
+    std.text.push_scalar(mut pool[1].text, 0x1d161)
+    assert documents(pool).first == [0, 1]
+    pool[0].text = "café"
+    pool[1].text = "cafe"
+    std.text.push_scalar(mut pool[1].text, 0x301)
+    assert documents(pool).first == [0, 1]
+}

@@ -15,6 +15,33 @@ priv fn paired(p: avidity.Passage, e: affinity.Embedding) -> avidity.Candidate f
     avidity.Candidate { id: p.id, document: borrowed(e) }
 }
 
+// At most eight passages. Share only exact document inputs within one
+// request. The query always has its own encoding.
+priv struct Documents {
+    first: Vec<u64> = []
+    slots: Vec<u64> = []
+}
+
+priv fn documents(passages: [avidity.Passage]) -> Documents {
+    let docs = Documents {}
+    for i in 0..passages.len() {
+        let slot = docs.first.len()
+        for j in 0..docs.first.len() {
+            if passages[docs.first[j]].text == passages[i].text { slot = j; break }
+        }
+        if slot == docs.first.len() { docs.first.push(i) }
+        docs.slots.push(slot)
+    }
+    docs
+}
+
+priv fn rank(q: affinity.Embedding, passages: [avidity.Passage], docs: Documents, vectors: [affinity.Embedding])
+    -> Vec<avidity.MaxSimHit> fails { avidity.InputError, avidity.VectorError } {
+    let candidates: Vec<avidity.Candidate> = []
+    for i in 0..passages.len() { candidates.push(paired(passages[i], vectors[docs.slots[i]])) }
+    avidity.rerank(borrowed(q), passages.len(), candidates)?
+}
+
 priv fn valid_id(id: str) -> bool {
     if !id.starts_with("p") || id.len() < 2 || id.len() > 21 { return false }
     for j in 1..id.len() { if id.byte(j) < 48 || id.byte(j) > 57 { return false } }
@@ -51,14 +78,13 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs }
         let q = model.encode(.Query, lines[0])?
         if q.metadata().truncated { return 4 }
         let vectors: Vec<affinity.Embedding> = []
-        for p in passages {
-            let e = model.encode(.Document, p.text)?
+        let docs = documents(passages)
+        for index in docs.first {
+            let e = model.encode(.Document, passages[index].text)?
             if e.metadata().truncated { return 4 }
             vectors.push(move e)
         }
-        let candidates: Vec<avidity.Candidate> = []
-        for i in 0..passages.len() { candidates.push(paired(passages[i], vectors[i])) }
-        let hits = avidity.rerank(borrowed(q), passages.len(), candidates)?
+        let hits = rank(q, passages, docs, vectors)?
         for h in hits { std.sys.Stdio.write_out("${h.id} ${h.score}\n")? }
         0
     }

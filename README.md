@@ -300,7 +300,12 @@ Press Ctrl+K, type `#home where can I borrow a novel?` and press Ctrl+Enter.
 This searches one to eight granted current passages, with a 4096-byte
 UTF-8 input limit including IDs and delimiters. The optional worker uses
 Affinity’s Unicode 9 normalization for both roles. Rebuild the worker and
-picker together. The picker passes only `HOME` and `BLOOD_THREADS=4` to the
+picker together.
+
+Within a request the worker encodes byte-identical document inputs once.
+Each passage keeps its ID and source range. Query encoding stays separate.
+No embedding is reused across requests.
+The picker passes only `HOME` and `BLOOD_THREADS=4` to the
 worker to limit concurrent CPU work. Original Markdown spelling and byte
 ranges are preserved. Oversize requests and
 truncated encodings fail as a whole. Use Enter for lexical search, including

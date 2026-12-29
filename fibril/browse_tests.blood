@@ -177,5 +177,14 @@ test "model full Unicode pool rejects partial and superseded scores at 4096 byte
         assert result.status.contains("No matching passages")
         assert (try finish_job(mut b, move old, "p1 2\np2 1\n")) is .Err(.Superseded)
         assert read_passage(mut b, 1).is_none()
+        let tied = prepare(mut b, "#home $query")?
+        let page = finish_job(mut b, move tied, "p1 1\np2 1\n")?
+        assert page.passages == 2
+        assert (read_passage(mut b, 1) ?? "").contains("[0..1820]")
+        assert (read_passage(mut b, 2) ?? "").contains("[1822..3642]")
+        revoke_notes(mut b)
+        assert read_passage(mut b, 2).is_none()
+        assert std.sys.Fs.read_text("/db/b.md")? == "$body\n\n$body"
+        assert read_passage(mut b, 1).is_none()
     }
 }
