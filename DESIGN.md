@@ -41,6 +41,12 @@ Both routes resolve a tag once and pass its slot to the same membership edit.
 Marrow owns the two-process integration test. Its first CLI trial against
 `f70b198` recovered both lost replies after one local save.
 
+**Current checkpoints.** The [Weftbook reader](#disposable-weftbook-reader)
+passed simulated file checks. Coordinate a disposable editor trial before
+using Obsidian. [Local ranking](#user-requested-local-ranking) is opt-in
+and ASCII only pending joint NFC checks. The [reviewed pair](CLAIMS.md#reviewed-pair-on-8370a24-plus-this-change)
+passed a recovered-file check with independent local permission.
+
 **Desktop handoff.** The [picker](desktop/main.blood) opens a read-only
 [browse session](fibril/browse.blood) with a directory alone. Tag browsing
 needs no grants. An optional explicit list of local file handles and relative

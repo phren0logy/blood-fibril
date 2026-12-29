@@ -372,3 +372,11 @@ A separate invented decoy matches both words and stays excluded. Revoking
 pond retires its preview. The picker test with two simultaneous grants checks
 that the remaining grant still works. These are local checks. Circulation
 owns the network run. The earlier single-note CPU experiment stays frozen.
+
+In run `selected-two-01`, Circulation 79f2896 reported recovering the
+Strix to beefmarchy delivery after hub restart. On beefmarchy Fibril
+35ed9d6 ran the receiver once on the recovered stdout. Before and after,
+all 296 bytes matched Marrow f01d4bd and SHA-256
+`8ce26c7cd58ac9f97cf0379c28cfdafa733860ccda8a30726c4a643e06f1277e`.
+The CLI showed pond only after local approval, excluded willow and the
+decoy, then rejected preview after revocation. No inference ran.
