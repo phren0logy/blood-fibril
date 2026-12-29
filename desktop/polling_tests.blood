@@ -18,7 +18,8 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
     let dir = tmp.join(".fibril-seat.test")?
     std.sys.Fs.make_dir_all(dir)?
     let build = std.sys.command("blood")
-    build.args = ["build", "probe.main", "-o", "$dir/worker"]
+    // Cases run in parallel. A store each keeps their build locks apart.
+    build.args = ["--db", tmp.join("build-store")?, "build", "--dev", "probe.main", "-o", "$dir/worker"]
     build.cwd = "lab"
     // The test report names only `Nonzero`, so let the build explain itself.
     build.stderr = .Inherit

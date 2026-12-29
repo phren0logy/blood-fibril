@@ -973,6 +973,25 @@ probe, the earlier helper reported only `Nonzero` and the new one also showed
 the compiler error. This explains a future failure. It does not fix this one.
 Probe stderr at run time is still piped and drained by the picker.
 
+A later Mac run of 4ae94b6 with a fresh compile cache failed 1 of 5, before
+the Escape case polled. The inherited stderr showed the nested build
+`refusing build cursor lock at …/k2-cache/build.lock: it must be a
+single-link regular file only you can write`. The file met that rule when
+checked afterwards. All five cases then shared the lab's build store.
+First-use contention is plausible but unproved. The first Mac failure may
+have had another cause.
+
+Each case now builds the probe with `--db` in its own temporary directory,
+as Marrow's tests do, and with `--dev`. Blood's lock check is unchanged. On
+Linux, five fresh-cache runs of the earlier helper each left one shared lab
+build lock, and seven of the new helper left none, two of them side by side.
+All twelve runs passed 5/5, so Linux did not reproduce the refusal. A broken
+probe still shows its compiler error.
+
+One isolated probe build took about 0.4 seconds and 18 MB of temporary
+space. Five fresh runs of all cases took about four seconds with either
+helper. Builds still share Blood's compiled object cache.
+
 The edit, Escape and closed window cases need the test process to run within 900 ms of the
 probe starting. The tests need `blood` on PATH. They do not cover `main`'s
 window loop, `frame`, closing a real window, the 180-second limit
