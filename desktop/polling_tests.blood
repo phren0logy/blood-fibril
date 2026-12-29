@@ -20,6 +20,8 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
     let build = std.sys.command("blood")
     build.args = ["build", "probe.main", "-o", "$dir/worker"]
     build.cwd = "lab"
+    // The test report names only `Nonzero`, so let the build explain itself.
+    build.stderr = .Inherit
     let _ = std.sys.Process.run(build)?
     let mode = match case { .Finish => "finish", .Edit => "revoke", .Escape | .Close => "cancel", .Fail => "fail" }
     std.sys.write_text("$dir/mode", mode)?

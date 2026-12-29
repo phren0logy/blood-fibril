@@ -958,6 +958,21 @@ On Linux the edit, Escape and closed window cases also require the running
 child to be listed while polling, then to be gone afterwards. Other systems
 skip that check.
 
+An independent Mac M2 Max run, arm64, Blood 0.0.26 (#26b18274), used matching
+trees. The first run of 49e6298 failed. The complete reply and worker
+failure cases stopped with `std.sys.Nonzero` before any polling, while the
+edit and Escape cases passed. The nested probe build is the only step there
+that can report it. Its output was captured and lost, so the cause is
+unknown. An unchanged rerun passed 4/4 and a warm run of a2b68fd passed 5/5,
+including the closed window case. Trying to reproduce the failure with empty
+caches and parallel builds was inconclusive. The Linux child checks did not
+run there.
+
+The nested build now inherits stderr. In a disposable copy with a broken
+probe, the earlier helper reported only `Nonzero` and the new one also showed
+the compiler error. This explains a future failure. It does not fix this one.
+Probe stderr at run time is still piped and drained by the picker.
+
 The edit, Escape and closed window cases need the test process to run within 900 ms of the
 probe starting. The tests need `blood` on PATH. They do not cover `main`'s
 window loop, `frame`, closing a real window, the 180-second limit
