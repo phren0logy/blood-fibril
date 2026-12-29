@@ -36,7 +36,7 @@ priv fn starts(cmd: std.sys.Command) -> bool needs { std.sys.Process, std.sys.St
 // On a Mac, programs that open Terminal or an app use the real home folder whatever
 // HOME says. Deny both to the command and to everything it starts.
 priv fn contained(cmd: std.sys.Command, home: str) -> std.sys.Command {
-    let rules = "(version 1)(allow default)(deny lsopen)(deny appleevent-send)(deny process-exec (literal \"/usr/bin/open\") (literal \"/usr/bin/osascript\"))(deny file-read* file-write* (subpath \"$home\"))"
+    let rules = "(version 1)(allow default)(deny lsopen)(deny appleevent-send)(deny process-exec (literal \"/usr/bin/open\") (literal \"/usr/bin/osascript\") (subpath \"$home\"))(deny file-read* file-write* (subpath \"$home\"))"
     let args: Vec<str> = ["-p", move rules, cmd.program.clone()]
     for a in cmd.args { args.push(a.clone()) }
     let wrapped = cmd.clone()
@@ -67,14 +67,19 @@ priv fn run_contained(dir: str, program: str, move args: Vec<str>) -> u8
     needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
     let home = std.sys.home_dir() ?? ""
     if !std.os.macos() || home.len() < 2 || !dir.starts_with("/") || !program.starts_with("/") ||
-        "$dir/".starts_with("$home/") || program.starts_with("$home/") || !std.sys.Fs.exists(dir)? {
+        !std.sys.Fs.exists(dir)? || !std.sys.Fs.exists(program)? ||
+        "${std.sys.Fs.resolve(dir)?}/".starts_with("$home/") || std.sys.Fs.resolve(program)?.starts_with("$home/") {
         std.sys.Stdio.eprintln("contained runs on a Mac and needs a folder and a program outside the home folder")
         return 2
     }
     if !containment_holds(dir, home)? { return 1 }
     let cmd = contained(isolated(program, dir, "", move args), home)
-    cmd.stdout = .Inherit
-    let result = std.sys.Process.run(cmd) catch { std.sys.Nonzero { output } => output, _ => ? }
+    // Launchers read their commands from standard input. Process.run would drop it.
+    let options = std.sys.SpawnOptions.piped()
+    options.stdin = .Inherit
+    options.stdout = .Inherit
+    options.stderr = .Inherit
+    let result = std.sys.IoChild.close(std.sys.spawn_io(cmd, options)?)?
     if result.status is .Code(code) { code } else { 1 }
 }
 
