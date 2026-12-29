@@ -4,8 +4,8 @@ Lock {
       name: "affinity"
       url: "https://github.com/phren0logy/blood-affinity.git"
       version: "0.1.0"
-      commit: "acf8e09115a63c06ceb0a82bb94204b5d7c42769"
-      hash: "blake3:58c52a5aad5a8df905babc3aec499387052c207c5ab70169ffd05cfeed296564"
+      commit: "7acff294a3ef06b8215fa3016859cc94ef1746b0"
+      hash: "blake3:3d4af99d7d8ec72b4001c282922dd2279c248c5929a4fbfc656892a3d0fd2f95"
       path: "affinity"
       deps: ["regex"]
       caps: [.Scheduler]

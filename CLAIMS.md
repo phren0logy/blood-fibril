@@ -653,7 +653,7 @@ editor write safety or remote delivery.
 
 ## Observed CPU deadline on b6873cf
 
-On beefmarchy, Blood 0.0.26 O1, nice 19, four runnable tasks, Affinity
+On beefmarchy, Blood 0.0.26 default build, nice 19, four runnable tasks, Affinity
 acf8e09 and Avidity 425325b, a disposable picker with window polling omitted
 ran one fresh worker per request. The short one and eight passage cases
 returned all previews in 4.623 and 4.831 seconds including setup. The
@@ -721,7 +721,7 @@ two 1820-byte bodies. At the root run `blood test -k 'model full Unicode'`
 for the 4096-byte request, both original preview ranges, partial reply
 refusal, supersession and revocation.
 
-On beefmarchy with Blood 0.0.26, disposable builds substituted a counting
+Observed on beefmarchy with Blood 0.0.26. Disposable builds substituted a counting
 encoder with synthetic unit rows. The exact boundary fixture went from
 two document calls to one. A one-byte difference took two. A/B/A took
 two instead of three, plus a separate query call for A. The exact repeat
@@ -731,3 +731,46 @@ left stdout empty. The real worker rejected a repeated reserved `[D] `
 input with TokenError after a valid first document and wrote no scores.
 These are call counts and refusal checks. The long inference was not
 replayed. No claim of a speedup or meeting the 180-second deadline.
+
+## Distinct document worker on 9440e29 plus the lab pin
+
+One standalone run used the [optional worker](lab/README.md) with Affinity
+7acff29 and Avidity 425325b. Blood 0.0.26 (#9278c48e), Clang 23.1.5,
+Linux x86-64 on shared beefmarchy, explicit `--opt 1 --symbols`, nice 19,
+`BLOOD_THREADS=4`, existing local assets and a 180-second external deadline.
+The compiler warns about loop vectorization at O2 and O3. Stick to the
+tested O1 invocation. This does not establish compiler correctness.
+
+The invented 4096-byte request uses the Unicode fixture above with the
+final scalar of p2 changed to U+1D161. Tokenizer checks confirmed 1005
+query positions and two distinct 4096-position documents without truncation.
+The worker exited 0 in **141.690 seconds** with empty stderr. A separate
+native Blood check fed the captured output into `finish_job`, confirmed
+the exact request and both complete excerpts, then rejected late replies
+after revocation and a same-size edit. The authorized source stayed
+unchanged on revocation.
+
+| ID | Score | Original bytes, end exclusive |
+| --- | ---: | --- |
+| p1 | 964.161186786858 | [0, 1820) |
+| p2 | 964.0759290230809 | [1822, 3642) |
+
+SHA-256 digests for this observation
+
+- Worker `52cd842a26737022382a79a33efbcad211aaea9fc228c3472da325fff95b18e1`
+- Request `3d77a738ceaf119a817f480775638ad631669a62fb9ac895ee91269bcd296800`
+- Response `5b40aa40b428a7abbc90d7ffb6e9f09a8ac9d1cf11c8ee032e713d0d0d4fa840`
+
+Frozen builds reproduced the complete worker at the same path, including
+with a separate compiler database. Other checkout paths appeared in DWARF
+and changed the binary digest. Copies compared byte-identically after
+removing debug sections and the GNU build ID. The worker source stayed
+unchanged. Native tests check document slots and independently scored
+rows. Main-loop call counts were observed with a disposable counting
+encoder. The checked-in tests cannot detect every redundant encoder call.
+
+The separate 105.441-second duplicate-body observation used Affinity
+acf8e09 and the compiler default. Its retained binary matched an explicit
+`--opt 3` rebuild, correcting the earlier O1 attribution. These observations
+do not measure picker latency, establish a general deadline guarantee or
+support a speed comparison.

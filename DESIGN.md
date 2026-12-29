@@ -486,7 +486,7 @@ The reviewed pair replaces the single-envelope input in the transfer drill.
 Normalize for embedding only inside Affinity. Both roles use one model
 instance and one space. Fibril passes UTF-8 through unchanged and keeps
 the source ranges tied to the original bytes. The optional worker pins
-Avidity 425325b and Affinity acf8e09. Leave cancellation at the process
+Avidity 425325b and Affinity 7acff29. Leave cancellation at the process
 boundary. The picker can stop the entire request including model loading
 and encoding. A second cancellation mechanism inside rerank would cover
 only the final scoring step.

@@ -292,7 +292,7 @@ specified tag scope and runs with your user permissions. The worker needs
 the [pre-provisioned local assets](lab/README.md). No download is performed.
 
 ```sh
-(cd lab && blood pkg fetch --frozen && blood build worker.main --opt 1 -o "$PWD/local-search")
+(cd lab && blood pkg fetch --frozen && blood build worker.main --opt 1 --symbols --offline -o "$PWD/local-search")
 ./fibril-picker "$DIR" --worker "$PWD/lab/local-search" --notes "$NOTES" 0 first.md 1 second.md
 ```
 

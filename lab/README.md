@@ -1,4 +1,22 @@
-# Optional scoped CPU trial
+# Optional local search worker
+
+The [worker manifest](worker/package.blood) pins Affinity 7acff29 and
+Avidity 425325b. Use Blood 0.0.26 from this directory.
+
+```sh
+blood pkg fetch --frozen
+blood check --offline
+blood test
+blood build worker.main --opt 1 --symbols --offline -o "$PWD/local-search"
+```
+
+The tests use synthetic rows and require no model files. Follow the
+[picker instructions](../README.md#optional-local-search-in-the-read-only-picker)
+for explicit grants and the local asset location below. The [standalone
+measurement](../CLAIMS.md#distinct-document-worker-on-9440e29-plus-the-lab-pin)
+covers one request. Keep the deadline and lexical fallback.
+
+## Historical scoped CPU trial
 
 The frozen disposable test uses the invented notes, prompts and borrowed embedding
 views from [Avidity's joint trial](https://github.com/phren0logy/blood-avidity/tree/ba49a0683927d5c9e6aa9f878628477019a38299/lab/interop).
@@ -6,7 +24,7 @@ It exercises a separate, explicitly requested search over a bounded pool.
 A lexical miss never starts inference. The normal workspace has no model
 dependency and neither executable starts this worker.
 
-## Reproduce with Blood 0.0.26
+### Reproduce the historical trial with Blood 0.0.26
 
 Use fresh disposable copies of Fibril and Avidity. Check out Avidity
 `ba49a0683927d5c9e6aa9f878628477019a38299`. Its joint workspace pins
