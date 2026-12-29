@@ -1724,7 +1724,12 @@ the three layouts of `desktop-pointer`.
 The second was installed for a short time. The trial had passed because the
 sandbox supplied the library, and Marrow's paired check passed too. With no
 library supplied, the same trial fails for that build and passes for the
-corrected one, which is now installed. Marrow has not repeated its paired check on it.
+corrected one, which is now installed. Marrow reports that its paired check with
+no library supplied does the same.
+
+On Strix the library was supplied during the trial. Outside it, the installed
+picker finds its own copy and starts far enough to print its usage. No window was
+opened that way.
 
 **Limits.** No live desktop, real GPU, physical keyboard or Mac window was used.
 Going back to the old files was not tried.
