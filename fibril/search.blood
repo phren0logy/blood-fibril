@@ -206,7 +206,22 @@ priv fn finish_page(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<a
     if offset == 0 {
         for i in tagged { if !objects.contains(i) { objects.push(i) } }
     }
-    let rows: Vec<str> = ["Tagged ${tagged.len()} · Passages ${s.previews.len()}"]
+    let rows = notices(s, tagged.len(), offset, r.input.passages.is_empty())
+    for i in objects {
+        let label = if tagged.contains(i) { "Tagged " } else { "" }
+        rows.push("$label#$i ${c.objects[i].kind}")
+        for j in offset..s.previews.len() {
+            let loc = s.previews[j].location
+            if c.objects[i].id != loc.object { continue }
+            rows.push("  Passage ${j+1} · lexical ${s.previews[j].score} · ${summary(loc.section.text)}")
+        }
+    }
+    std.text.join(rows, "\n")
+}
+
+// What the counts and scores mean, before any row.
+priv fn notices(s: Search, tagged: u64, offset: u64, empty_scope: bool) -> Vec<str> {
+    let rows: Vec<str> = ["Tagged $tagged · Passages ${s.previews.len()}"]
     if offset > 0 { rows.push("Showing ${offset + 1}–${s.previews.len()}") }
     if s.more is .Some(next) {
         let tied = s.previews[s.previews.len()-1].score == next.next.score
@@ -217,21 +232,15 @@ priv fn finish_page(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<a
         rows.push("Shared highest lexical score · compare the sources")
     }
     if s.notes.is_empty() { rows.push("no grants") }
-    else if r.input.passages.is_empty() { rows.push("empty scope") }
+    else if empty_scope { rows.push("empty scope") }
     else if s.previews.is_empty() { rows.push("no hits") }
-    for i in objects {
-        let label = if tagged.contains(i) { "Tagged " } else { "" }
-        rows.push("$label#$i ${c.objects[i].kind}")
-        for j in offset..s.previews.len() {
-            let loc = s.previews[j].location
-            if c.objects[i].id != loc.object { continue }
-            let body = loc.section.text.replace("\r\n", " ").replace("\n", " ")
-            let end = if body.len() > 160 { body.floor_char_boundary(160) } else { body.len() }
-            let suffix = if end < body.len() { "…" } else { "" }
-            rows.push("  Passage ${j+1} · lexical ${s.previews[j].score} · ${body[..end]}$suffix")
-        }
-    }
-    std.text.join(rows, "\n")
+    rows
+}
+
+priv fn summary(text: str) -> str {
+    let body = text.replace("\r\n", " ").replace("\n", " ")
+    if body.len() <= 160 { return body }
+    "${body[..body.floor_char_boundary(160)]}…"
 }
 
 priv fn show_hit(s: Search, c: Catalogue, number: u64) -> str fails { Refusal } {

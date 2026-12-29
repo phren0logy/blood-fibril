@@ -149,11 +149,27 @@ priv fn desktop_trial(binary: str, trial: Trial, probe: str = "", online: str = 
     if trial is .Pointer { return pointer_trial(move host, binary, probe)? }
     if !online.is_empty() { return online_trial(host, binary, online, probe)? }
     if !probe.is_empty() { return model_trial(host, binary, probe)? }
+    if !attach_trial(host, binary, id)? || seat.try_wait()?.is_some() { return false }
+    if !browse_trial(host, binary)? { return false }
+    if !first_key(host, binary, .Existing)? { return false }
+    let seed_more = "alias 7 orange kitchen\n"
+    for i in 0..8 { seed_more.push("create-tag ${8+i} 1 shelf/$i\n") }
+    if !session(seed_more, dir)?.ends_with("rev 16\n") { return false }
+    navigation_trial(host, binary, id)?
+}
+
+// Cancel, a revision that moves underneath, and a successful attachment.
+priv fn attach_trial(host: Seat, binary: str, id: str) -> bool
+    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
+    fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+    let dir = host.dir
+    let display = host.display
+    let ipc = host.ipc
     for mode in ["cancelled", "stale", "ok"] {
-        let control = temp.join(mode)?
+        let control = "$dir/$mode"
         let prior = launch_child(isolated("/usr/bin/foot", dir, display, ["-d", "error", "-a", "fibrilprior", "/usr/bin/tee", control.clone()]))?
         defer std.sys.IoChild.abort(move prior)
-        if !mapped(dir, display, ipc, true)? || seat.try_wait()?.is_some() { return false }
+        if !mapped(dir, display, ipc, true)? { return false }
         let app = std.sys.spawn_io(isolated(binary, dir, display, [dir.clone(), id.clone()]), std.sys.SpawnOptions.piped())?
         defer std.sys.IoChild.abort(move app)
         app.close_stdin()
@@ -199,11 +215,15 @@ priv fn desktop_trial(binary: str, trial: Trial, probe: str = "", online: str = 
         if read != "{\"version\":1,\"code\":\"ok\",\"revision\":$rev,\"objects\":[{\"id\":\"$id\",\"kind\":\"draft\",\"tags\":$tags}],\"capabilities\":[]}\n" { std.sys.Stdio.eprintln("membership mismatch $read"); return false }
         std.sys.Stdio.eprintln("ok: $mode and keyboard return")
     }
-    if !browse_trial(host, binary)? { return false }
-    if !first_key(host, binary, .Existing)? { return false }
-    let seed_more = "alias 7 orange kitchen\n"
-    for i in 0..8 { seed_more.push("create-tag ${8+i} 1 shelf/$i\n") }
-    if !session(seed_more, dir)?.ends_with("rev 16\n") { return false }
+    true
+}
+
+priv fn navigation_trial(host: Seat, binary: str, id: str) -> bool
+    needs { std.sys.Process, std.sys.Clock, std.sys.Stdio }
+    fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+    let dir = host.dir
+    let display = host.display
+    let ipc = host.ipc
     let cases: Vec<Vec<str>> = [
         ["-M", "ctrl", "k", "-m", "ctrl", "missing", "-M", "ctrl", "-k", "Return", "-m", "ctrl", "-k", "Escape"],
         ["-M", "ctrl", "k", "-m", "ctrl", "kitchen", "-M", "ctrl", "-k", "Return", "-m", "ctrl", "-M", "ctrl", "-k", "Return", "-m", "ctrl", "-k", "Escape"],

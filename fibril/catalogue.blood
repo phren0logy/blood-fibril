@@ -130,54 +130,62 @@ priv fn edit(mut c: Catalogue, args: Vec<str>) -> str fails { Refusal } {
     if !fresh(c.revision, expected) { fail Refusal { reason: "error: stale revision" } }
     if c.revision == std.u32.MAX { fail Refusal { reason: "error: revision exhausted" } }
     let op = args[0]
-    if op == "create" {
-        if args.len() != 6 { fail Refusal { reason: "error: expected kind namespace account key" } }
-        if !known_kind(args[2]) { fail Refusal { reason: "error: invalid kind" } }
-        let key = ExternalKey {
-            kind: args[2].clone()
-            owner: args[3].clone()
-            account: args[4].clone()
-            key: args[5].clone()
-        }
-        if lookup_binding(c, key) is .Some(i) { return "existing #$i" }
-        let id = register(mut c, move key)
-        return "created #$id"
-    }
+    if op == "create" { return create(mut c, args)? }
     if args.len() != 4 || !valid(args[3]) { fail Refusal { reason: "error: expected target and tag path" } }
-    let name = args[3]
-    let change = Operation { id: next_id(c), verb: op.clone() }
-    if op == "alias" || op == "rename" || op == "merge" {
-        let .Some(t) = resolve(c, args[2]) else { fail Refusal { reason: "error: unknown tag" } }
-        change.tag = c.tags[t].ids[0].clone()
-        if op == "merge" {
-            let .Some(target) = resolve(c, name) else { fail Refusal { reason: "error: unknown survivor" } }
-            if t == target { return "unchanged" }
-            change.survivor = c.tags[target].ids[0].clone()
-            merge_tags(mut c, t, target)
-        } else {
-            if resolve(c, name) is .Some(other) {
-                if t != other { fail Refusal { reason: "error: name collision" } }
-                if op == "alias" || c.tags[t].name == name { return "unchanged" }
-            }
-            change.name = name.clone()
-            spell(mut c, t, name, op == "rename")
-        }
+    match op {
+        "alias" | "rename" | "merge" => retag(mut c, op, args[2], args[3])?,
+        "assign" | "remove" | "create-tag" => tag_object(mut c, op, args[2], args[3])?,
+        _ => fail Refusal { reason: "error: unknown command" },
+    }
+}
+
+priv fn create(mut c: Catalogue, args: Vec<str>) -> str fails { Refusal } {
+    if args.len() != 6 { fail Refusal { reason: "error: expected kind namespace account key" } }
+    if !known_kind(args[2]) { fail Refusal { reason: "error: invalid kind" } }
+    let key = ExternalKey {
+        kind: args[2].clone()
+        owner: args[3].clone()
+        account: args[4].clone()
+        key: args[5].clone()
+    }
+    if lookup_binding(c, key) is .Some(i) { return "existing #$i" }
+    let id = register(mut c, move key)
+    "created #$id"
+}
+
+// Change a tag itself: its spellings, or its merge into another tag.
+priv fn retag(mut c: Catalogue, op: str, target: str, name: str) -> str fails { Refusal } {
+    let .Some(t) = resolve(c, target) else { fail Refusal { reason: "error: unknown tag" } }
+    let change = Operation { id: next_id(c), verb: op.clone(), tag: c.tags[t].ids[0].clone() }
+    if op == "merge" {
+        let .Some(survivor) = resolve(c, name) else { fail Refusal { reason: "error: unknown survivor" } }
+        if t == survivor { return "unchanged" }
+        change.survivor = c.tags[survivor].ids[0].clone()
+        merge_tags(mut c, t, survivor)
     } else {
-        if op != "assign" && op != "remove" && op != "create-tag" { fail Refusal { reason: "error: unknown command" } }
-        let .Some(i) = object_id(c, args[2]) else { fail Refusal { reason: "error: unknown object" } }
-        let target: TagTarget = match resolve(c, name) {
-            .Some(slot) => {
-                if op == "create-tag" { fail Refusal { reason: "error: name taken" } }
-                .Existing(slot)
-            },
-            .None => {
-                if op == "remove" { return "unchanged" }
-                if op != "create-tag" { fail Refusal { reason: "error: unknown tag; use create-tag" } }
-                .New(name.clone())
-            },
+        if resolve(c, name) is .Some(other) {
+            if t != other { fail Refusal { reason: "error: name collision" } }
+            if op == "alias" || c.tags[t].name == name { return "unchanged" }
         }
-        return if membership(mut c, i, target, op != "remove") { "ok" } else { "unchanged" }
+        change.name = name.clone()
+        spell(mut c, t, name, op == "rename")
     }
     record(mut c, move change)
     "ok"
+}
+
+priv fn tag_object(mut c: Catalogue, op: str, object: str, name: str) -> str fails { Refusal } {
+    let .Some(i) = object_id(c, object) else { fail Refusal { reason: "error: unknown object" } }
+    let target: TagTarget = match resolve(c, name) {
+        .Some(slot) => {
+            if op == "create-tag" { fail Refusal { reason: "error: name taken" } }
+            .Existing(slot)
+        },
+        .None => {
+            if op == "remove" { return "unchanged" }
+            if op != "create-tag" { fail Refusal { reason: "error: unknown tag; use create-tag" } }
+            .New(name.clone())
+        },
+    }
+    if membership(mut c, i, target, op != "remove") { "ok" } else { "unchanged" }
 }

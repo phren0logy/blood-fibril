@@ -21,9 +21,5 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { std
     }
     if !shown { std.sys.Stdio.eprintln("fibril-tui needs an interactive terminal"); return 3 }
     // The screen is closed. Only the result goes to standard output.
-    let .Some(source) = p.source else { return 0 }
-    let .Some(i) = p.chosen else { std.sys.Stdio.write_out("cancelled\n")?; return 2 }
-    let code = fibril.attach(source, i)
-    std.sys.Stdio.write_out("$code\n")?
-    if code == "ok" { 0 } else { 1 }
+    picker.finish(p)?
 }

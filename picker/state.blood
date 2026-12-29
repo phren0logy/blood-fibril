@@ -245,6 +245,16 @@ fn search_input(mut p: State, move msg: Act) -> Effect {
     .None
 }
 
+// Attach the chosen tag once the window has closed. Only the result goes to
+// standard output. A search session has nothing to report.
+fn finish(p: State) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let .Some(source) = p.source else { return 0 }
+    let .Some(i) = p.chosen else { std.sys.Stdio.write_out("cancelled\n")?; return 2 }
+    let code = fibril.attach(source, i)
+    std.sys.Stdio.write_out("$code\n")?
+    if code == "ok" { 0 } else { 1 }
+}
+
 // Finish what the last act asked for. False means the session cannot go on.
 fn settle(mut p: State, mut browser: Option<fibril.Browser>) -> bool needs { std.sys.Fs } {
     if p.relayout is .Some(change) {

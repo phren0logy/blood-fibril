@@ -117,39 +117,41 @@ priv fn editor(mut c: Catalogue, req: EditorRequest) -> Reply {
         for i in find_objects(c, req.name) { result.objects.push(reference(c, i)) }
         return result
     }
-    if req.op == "register" {
-        let key = ExternalKey { kind: "draft", owner: req.app.clone(), account: req.account.clone(), key: req.key.clone() }
-        // A retry of a committed registration is a lookup, even with the old revision.
-        if lookup_binding(c, key) is .Some(i) {
-            result.objects.push(reference(c, i))
-            return result
-        }
-        if !fresh(c.revision, req.revision) {
-            return Reply { code: "stale", revision: c.revision }
-        }
-        if c.revision == std.u32.MAX { return Reply { code: "revision_exhausted", revision: c.revision } }
-        let i = register(mut c, move key)
-        result.objects.push(reference(c, i))
-    } else {
-        let .Some(i) = by_id(c, req.id) else { return Reply { code: "unknown_object", revision: c.revision } }
-        if req.op != "get" {
-            if !fresh(c.revision, req.revision) {
-                return Reply { code: "stale", revision: c.revision }
-            }
-            if c.revision == std.u32.MAX { return Reply { code: "revision_exhausted", revision: c.revision } }
-            if req.op == "create_tag" {
-                if resolve(c, req.name).is_some() { return Reply { code: "name_taken", revision: c.revision } }
-                let _ = membership(mut c, i, .New(req.name.clone()), true)
-            } else {
-                let .Some(t) = tag_id(c, req.tag) else { return Reply { code: "unknown_tag", revision: c.revision } }
-                if c.tags[t].retired.contains(req.tag) { return Reply { code: "retired_tag", revision: c.revision } }
-                let _ = membership(mut c, i, .Existing(t), req.op == "assign")
-            }
-        }
-        result.objects.push(reference(c, i))
+    match try { if req.op == "register" { editor_register(mut c, req)? } else { editor_object(mut c, req)? } } {
+        .Ok(i) => result.objects.push(reference(c, i)),
+        .Err(refused) => { result.code = refused.reason },
     }
     result.revision = c.revision
     result
+}
+
+// Every write checks the revision last read, then room for one more.
+priv fn writable(c: Catalogue, req: EditorRequest) fails { Refusal } {
+    if !fresh(c.revision, req.revision) { fail Refusal { reason: "stale" } }
+    if c.revision == std.u32.MAX { fail Refusal { reason: "revision_exhausted" } }
+}
+
+priv fn editor_register(mut c: Catalogue, req: EditorRequest) -> u64 fails { Refusal } {
+    let key = ExternalKey { kind: "draft", owner: req.app.clone(), account: req.account.clone(), key: req.key.clone() }
+    // A retry of a committed registration is a lookup, even with the old revision.
+    if lookup_binding(c, key) is .Some(i) { return i }
+    writable(c, req)?
+    register(mut c, move key)
+}
+
+priv fn editor_object(mut c: Catalogue, req: EditorRequest) -> u64 fails { Refusal } {
+    let .Some(i) = by_id(c, req.id) else { fail Refusal { reason: "unknown_object" } }
+    if req.op == "get" { return i }
+    writable(c, req)?
+    if req.op == "create_tag" {
+        if resolve(c, req.name).is_some() { fail Refusal { reason: "name_taken" } }
+        let _ = membership(mut c, i, .New(req.name.clone()), true)
+        return i
+    }
+    let .Some(t) = tag_id(c, req.tag) else { fail Refusal { reason: "unknown_tag" } }
+    if c.tags[t].retired.contains(req.tag) { fail Refusal { reason: "retired_tag" } }
+    let _ = membership(mut c, i, .Existing(t), req.op == "assign")
+    i
 }
 
 // Read the complete request before locking. No raw input or OS path appears

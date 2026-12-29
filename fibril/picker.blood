@@ -73,6 +73,41 @@ priv fn page(mut s: Search, c: Catalogue, query: str, scope: Scope, limit: u64, 
     true
 }
 
+priv fn revoke_note(mut s: Search, c: Catalogue, handle_text: str) -> str fails { Refusal } {
+    let .Some(handle) = object_id(c, handle_text) else { fail Refusal { reason: "unknown object" } }
+    for i in 0..s.notes.len() {
+        if s.notes[i].object == c.objects[handle].id {
+            let _ = s.notes.try_remove(i)
+            invalidate(mut s)
+            s.grant += 1
+            return "revoked #$handle"
+        }
+    }
+    "not granted"
+}
+
+// Leave the old collection first, so a mistyped switch never keeps its grants.
+priv fn collection(mut s: Search, line: str) -> str needs { std.sys.Fs } fails { Refusal } {
+    revoke(mut s)
+    if !line.starts_with("collection") { fail Refusal { reason: "collection revoked · type collection in lowercase" } }
+    if !line.starts_with("collection ") { fail Refusal { reason: "collection revoked · expected absolute directory without links" } }
+    let root = line[11..].trim()
+    if !directory(root) { fail Refusal { reason: "collection revoked · expected absolute directory without links" } }
+    let info = std.sys.Fs.lstat(root) ?? { fail Refusal { reason: "collection revoked · directory unavailable" } }
+    s.root_id = info.file_id()
+    s.root = move root
+    "collection selected; allow each note separately"
+}
+
+priv fn show_more(mut s: Search, c: Catalogue, move expansion: Expansion) fails { Refusal } {
+    if s.preview_revision != c.revision {
+        invalidate(mut s)
+        fail Refusal { reason: "stale catalogue; search again" }
+    }
+    let limit = s.previews.len() + 10
+    if !page(mut s, c, expansion.query, expansion.scope, limit, .Some(expansion.next)) { fail Refusal { reason: "invalid search" } }
+}
+
 priv fn search_command(mut s: Search, mut session: Session, line: str) -> str needs { std.sys.Fs } fails { Refusal } {
     if line == "kitchen" { return kitchen() }
     if line == "rerank-demo" { return rerank_demo() }
@@ -80,31 +115,10 @@ priv fn search_command(mut s: Search, mut session: Session, line: str) -> str ne
         revoke(mut s)
         return "collection revoked"
     }
-    if line.starts_with("revoke ") {
-        let .Some(handle) = object_id(session.catalogue, line[7..].trim()) else { fail Refusal { reason: "unknown object" } }
-        for i in 0..s.notes.len() {
-            if s.notes[i].object == session.catalogue.objects[handle].id {
-                let _ = s.notes.try_remove(i)
-                invalidate(mut s)
-                s.grant += 1
-                return "revoked #$handle"
-            }
-        }
-        return "not granted"
-    }
+    if line.starts_with("revoke ") { return revoke_note(mut s, session.catalogue, line[7..].trim())? }
     if line == "abort" || line == "cancel" { return cancel(mut s, mut session) }
     // Any case shows intent to switch. Only the lowercase command can select.
-    if std.text.ascii_lower_str(line).starts_with("collection") {
-        revoke(mut s)
-        if !line.starts_with("collection") { fail Refusal { reason: "collection revoked · type collection in lowercase" } }
-        if !line.starts_with("collection ") { fail Refusal { reason: "collection revoked · expected absolute directory without links" } }
-        let root = line[11..].trim()
-        if !directory(root) { fail Refusal { reason: "collection revoked · expected absolute directory without links" } }
-        let info = std.sys.Fs.lstat(root) ?? { fail Refusal { reason: "collection revoked · directory unavailable" } }
-        s.root_id = info.file_id()
-        s.root = move root
-        return "collection selected; allow each note separately"
-    }
+    if std.text.ascii_lower_str(line).starts_with("collection") { return collection(mut s, line)? }
     if line.starts_with("allow ") { return allow(mut s, session.catalogue, line[6..])? }
     let verb = line.split(" ")[0]
     let all = verb == "search-all" || verb == "start-all"
@@ -120,12 +134,7 @@ priv fn search_command(mut s: Search, mut session: Session, line: str) -> str ne
     }
     if line == "more" {
         let .Some(expansion) = std.mem.take(mut s.more) else { return "no more matches" }
-        if s.preview_revision != session.catalogue.revision {
-            invalidate(mut s)
-            fail Refusal { reason: "stale catalogue; search again" }
-        }
-        let limit = s.previews.len() + 10
-        if !page(mut s, session.catalogue, expansion.query, expansion.scope, limit, .Some(expansion.next)) { fail Refusal { reason: "invalid search" } }
+        show_more(mut s, session.catalogue, move expansion)?
     } else if searching {
         let args = line[verb.len()..].trim()
         let scope: Scope = .All

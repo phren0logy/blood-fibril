@@ -15,10 +15,6 @@ priv fn load_fonts(mut sh: ui.Window) needs { ui.WindowHost } {
     for name in serif { if sh.font(SERIF, name, ui.FACE_REGULAR) { break } }
 }
 
-priv fn color(rgb: u32) -> ui.Color {
-    ui.Color.srgb((rgb >> 16 & 255).to_u8(), (rgb >> 8 & 255).to_u8(), (rgb & 255).to_u8(), 1.0)
-}
-
 priv fn modifier() -> str { if std.os.macos() { "Cmd" } else { "Ctrl" } }
 
 // Every color comes from the four the desktop theme supplies.
@@ -26,7 +22,7 @@ priv struct Paint { mode: picker.Layout, bg: ui.Color, ink: ui.Color, accent: ui
 
 priv fn paint(p: picker.State) -> Paint {
     let c = p.look.palette
-    let (bg, ink, accent, shade) = (color(c.bg), color(c.ink), color(c.accent), color(c.selection))
+    let (bg, ink, accent, shade) = (ui.Color.from_rgb(c.bg, 1.0), ui.Color.from_rgb(c.ink, 1.0), ui.Color.from_rgb(c.accent, 1.0), ui.Color.from_rgb(c.selection, 1.0))
     Paint {
         mode: picker.layout(p), bg, ink, accent, shade,
         panel: ui.Color.mix_srgb(bg, shade, 0.5), rule: ui.Color.mix_srgb(bg, ink, 0.22), dim: ui.Color.mix_srgb(bg, ink, 0.73), glow: ui.Color.mix_srgb(bg, accent, 0.1)

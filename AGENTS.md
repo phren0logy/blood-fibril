@@ -105,6 +105,13 @@ workspace root on a stable checkout. It checks locked dependencies, runs
 uncached tests, finite proofs and seeded VM histories, lints, builds and
 exercises two CLI processes. Repeat after any subsequent edits.
 
+At milestones and before release, run `bandage --fail-on never` and
+`bandage complexity --fail-on never` in the root and in `lab`. The results are
+advice, not a gate. Before deleting anything, check for users in other
+repositories and in `lab`. Fix real dead code, unused dependencies and
+duplication. Split a function only when it does separate jobs, never to lower
+a number. Do not silence findings in bulk. Record what remains and why in CLAIMS.
+
 ## Test installs
 
 The user wants each verified build installed for testing on every machine that

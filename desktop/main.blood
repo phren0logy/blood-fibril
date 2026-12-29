@@ -39,11 +39,7 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Stdio, std.sys.Env, std.sys
             }
         }
     }
-    let .Some(source) = p.source else { return 0 }
-    let .Some(i) = p.chosen else { std.sys.Stdio.write_out("cancelled\n")?; return 2 }
-    let code = fibril.attach(source, i)
-    std.sys.Stdio.write_out("$code\n")?
-    if code == "ok" { 0 } else { 1 }
+    picker.finish(p)?
 }
 
 priv fn update(mut p: picker.State, move msg: picker.Act, move cmds: ui.Cmds<picker.Act>) -> ui.Cmds<picker.Act> {

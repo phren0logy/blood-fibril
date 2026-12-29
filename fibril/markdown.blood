@@ -42,47 +42,66 @@ priv fn markdown(object: str, relative: str, raw: str, proposal_root: bool = fal
         if raw.contains(label) || relative.contains(label) { return note }
     }
     let lines = raw.split("\n")
-    // Check before collecting any headings, including ones before a fence.
+    if fenced(lines) { return note }
+    let .Some((lifecycle, first)) = front_matter(lines) else { return note }
+    note.lifecycle = move lifecycle
+    if note.lifecycle == "Current" { collect(mut note, raw, lines, first) }
+    note
+}
+
+// Check before collecting any headings, including ones before a fence.
+// Front matter must open on the first line.
+priv fn fenced(lines: Vec<str>) -> bool {
     let leading = true
     for i in 0..lines.len() {
         let text = lines[i].trim()
         if text.is_empty() { continue }
-        if leading && i > 0 && text == "---" { return note }
+        if leading && i > 0 && text == "---" { return true }
         leading = false
-        if text.starts_with("```") || text.starts_with("~~~") { return note }
+        if text.starts_with("```") || text.starts_with("~~~") { return true }
     }
+    false
+}
+
+// The lifecycle and the first body line. None leaves the note in Review.
+priv fn front_matter(lines: Vec<str>) -> Option<(str, u64)> {
+    if lines.is_empty() || lines[0].trim() != "---" { return .Some(("Current", 0)) }
+    let keys: Vec<str> = []
+    let status = ""
     let first: u64 = 0
-    if !lines.is_empty() && lines[0].trim() == "---" {
-        let keys: Vec<str> = []
-        let status = ""
-        for i in 1..lines.len() {
-            let line = lines[i]
-            if line.starts_with("---") && line.trim() == "---" { first = i + 1; break }
-            let split = line.find(": ") ?? { return note }
-            let key = line[..split].clone()
-            if keys.len() >= 64 || key.is_empty() || keys.contains(key) { return note }
-            for j in 0..key.len() {
-                let b = key.byte(j)
-                if !std.text.is_ascii_alnum(b) && b != 45 && b != 95 { return note }
-            }
-            let value = line[split+2..].trim()
-            if value.is_empty() || !std.text.is_ascii_alnum(value.byte(0)) || value.contains(": ") { return note }
-            let field = std.text.ascii_lower_str(key)
-            if field == "type" && std.text.ascii_lower_str(value.split("#")[0].trim()) == "proposal" { return note }
-            if field == "status" {
-                if key != "status" { return note }
-                status = value.clone()
-            }
-            keys.push(move key)
+    for i in 1..lines.len() {
+        let line = lines[i]
+        if line.starts_with("---") && line.trim() == "---" { first = i + 1; break }
+        let split = line.find(": ") ?? { return .None }
+        let key = line[..split].clone()
+        if keys.len() >= 64 || keys.contains(key) || !front_key(key) { return .None }
+        let value = line[split+2..].trim()
+        if value.is_empty() || !std.text.is_ascii_alnum(value.byte(0)) || value.contains(": ") { return .None }
+        let field = std.text.ascii_lower_str(key)
+        if field == "type" && std.text.ascii_lower_str(value.split("#")[0].trim()) == "proposal" { return .None }
+        if field == "status" {
+            if key != "status" { return .None }
+            status = value.clone()
         }
-        if first == 0 || keys.is_empty() { return note }
-        if status == "superseded" || status == "deprecated" {
-            note.lifecycle = "Superseded"
-            return note
-        }
-        if !status.is_empty() && status != "stable" && status != "current" && status != "approved" { return note }
+        keys.push(move key)
     }
-    note.lifecycle = "Current"
+    if first == 0 || keys.is_empty() { return .None }
+    match status {
+        "superseded" | "deprecated" => .Some(("Superseded", first)),
+        "" | "stable" | "current" | "approved" => .Some(("Current", first)),
+        _ => .None,
+    }
+}
+
+priv fn front_key(key: str) -> bool {
+    for b in std.bytes.of_str(key) {
+        if !std.text.is_ascii_alnum(b) && b != 45 && b != 95 { return false }
+    }
+    !key.is_empty()
+}
+
+// Each section keeps its exact byte range in the original note.
+priv fn collect(mut note: Note, raw: str, lines: Vec<str>, first: u64) {
     let heading = "(unheaded)"
     let offset: u64 = 0
     let begin_at: u64 = 0
@@ -113,7 +132,6 @@ priv fn markdown(object: str, relative: str, raw: str, proposal_root: bool = fal
             note.headings.push(Heading { title: heading.clone(), at: start + (line.find(text) ?? 0) })
         }
     }
-    note
 }
 
 priv fn directory(path: str) -> bool needs { std.sys.Fs } {

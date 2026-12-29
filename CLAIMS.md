@@ -1831,3 +1831,33 @@ opening apps by other means were accepted by macOS but not triggered. A program 
 its own window. A disposable home named by another spelling of the real one is
 not refused, though the sandbox denies its files. `contained` stops a program after
 five seconds.
+
+## Bandage clean-up
+
+Bandage 0.2.3 on Blood 0.0.26, run in the root and in `lab` on 2026-12-29 from
+`9481cd3`. `lab` had no findings before or after.
+
+| Finding in the root | Before | After |
+| --- | --- | --- |
+| Unused dependencies | 2 | 0 |
+| Duplicate function or block | 2 | 0 |
+| Functions over complexity 25 | 22 | 17 |
+
+- `coag.fit` and `coag.report` were listed only to allow file access inside
+  `coag.campaign`. Two grants in `workspace.blood` now say that. The lock is unchanged.
+- The desktop and terminal pickers share `picker.finish`. Both color helpers gave
+  way to `ui.Color.from_rgb`.
+- Reading front matter, collecting passages, catalogue edits, editor writes and
+  workflow commands were mixed in long functions. Each is now separate.
+
+**Same behavior.** The new command was compared with the installed 273be88 one,
+whose production source matches `9481cd3`. In 280 random sessions over invented notes
+and 10,400 random editor calls, replies and exit codes matched, with random IDs masked
+in the sessions. After each editor call the saved files matched byte for byte.
+This is sampled evidence. The full workflow, the revision proof and the private
+desktop, pointer, terminal, model, online and hotplug trials also passed.
+
+**What remains.** The 17 functions each do one job. Seven decode input or draw one
+screen in each layout. Five route one command or check one request, link, replay or lookup in order,
+where a split would hide which refusal comes first. Five are trial scripts that
+read as a list of steps. None is suppressed.

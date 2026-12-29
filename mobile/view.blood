@@ -1,9 +1,5 @@
 namespace mobile
 
-priv fn color(rgb: u32) -> ui.Color {
-    ui.Color.srgb((rgb >> 16 & 255).to_u8(), (rgb >> 8 & 255).to_u8(), (rgb & 255).to_u8(), 1.0)
-}
-
 @derive(Copy)
 priv struct Pens { mode: picker.Layout, head: ui.StyleId, ink: ui.StyleId, quiet: ui.StyleId, mark: ui.StyleId, picked: ui.StyleId, row: ui.StyleId, bar: ui.StyleId, main: ui.StyleId, main_ink: ui.StyleId, side: ui.StyleId, side_ink: ui.StyleId, passage: ui.StyleId }
 
@@ -11,8 +7,8 @@ priv fn pens(m: Model, mut v: ui.View<Tap>) -> Pens {
     let c = m.p.look.palette
     let mode = picker.layout(m.p)
     let press = mode == .Press
-    let ink = color(c.ink)
-    let bg = color(c.bg)
+    let ink = ui.Color.from_rgb(c.ink, 1.0)
+    let bg = ui.Color.from_rgb(c.bg, 1.0)
     let bold = ui.Font { face: ui.FACE_SEMIBOLD, size_pt: if press { 18.0 } else { 16.0 } }
     let label = ui.Font { face: ui.FACE_SEMIBOLD, size_pt: 15.0 }
     Pens {
@@ -20,13 +16,13 @@ priv fn pens(m: Model, mut v: ui.View<Tap>) -> Pens {
         head: v.style(ui.Style { color: .Some(ink), font: ui.Font { face: ui.FACE_SEMIBOLD, size_pt: if press { 20.0 } else { 16.0 } } }),
         ink: v.style(ui.Style { color: .Some(ink), font: ui.Font { size_pt: 16.0 } }),
         quiet: v.style(ui.Style { color: .Some(ui.Color.mix_srgb(bg, ink, 0.72)), font: ui.Font { size_pt: 13.0 } }),
-        mark: v.style(ui.Style { color: .Some(color(c.accent)), font: ui.Font { face: ui.FACE_SEMIBOLD, size_pt: 14.0 } }),
+        mark: v.style(ui.Style { color: .Some(ui.Color.from_rgb(c.accent, 1.0)), font: ui.Font { face: ui.FACE_SEMIBOLD, size_pt: 14.0 } }),
         picked: v.style(ui.Style { color: .Some(if press { bg } else { ink }), font: bold }),
         row: v.style(ui.Style { radius: 6.0 }),
-        bar: v.style(ui.Style { bg: .Some(if press { ink } else { color(c.selection) }), radius: 6.0 }),
-        main: v.style(ui.Style { bg: .Some(color(c.accent)), radius: 8.0 }),
+        bar: v.style(ui.Style { bg: .Some(if press { ink } else { ui.Color.from_rgb(c.selection, 1.0) }), radius: 6.0 }),
+        main: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(c.accent, 1.0)), radius: 8.0 }),
         main_ink: v.style(ui.Style { color: .Some(bg), font: label }),
-        side: v.style(ui.Style { bg: .Some(color(c.selection)), radius: 8.0 }),
+        side: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(c.selection, 1.0)), radius: 8.0 }),
         side_ink: v.style(ui.Style { color: .Some(ink), font: label }),
         passage: v.style(ui.Style { color: .Some(ink), font: ui.Font { size_pt: if press { 19.0 } else { 16.0 } } }),
     }
@@ -44,7 +40,7 @@ priv fn short(m: Model) -> bool { m.height > 0.0 && m.height < 290.0 && m.width 
 // Every button keeps its order and meaning in all three layouts.
 priv fn draw(m: Model, mut v: ui.View<Tap>) {
     let p = m.p
-    let paper = v.style(ui.Style { bg: .Some(color(p.look.palette.bg)) })
+    let paper = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(p.look.palette.bg, 1.0)) })
     v.col("picker", ui.Box { h: .Fill, gap: 8.0, style: paper }.with_pad_all(12.0)) { mut v =>
         let s = pens(m, mut v)
         if !m.done.is_empty() {
