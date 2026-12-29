@@ -2040,4 +2040,5 @@ read each other's disposable stores. Old files were backed up.
 | Mac | `47f2f492ce73` | `0eb51e22a9c7`, `639c9ec3ab2a` |
 
 Avidity repeated the row checks on `ba5efc6` with its pinned revision, without a window.
-Marrow has not reported a paired check with these files.
+Marrow reports that its paired check passed on beefmarchy with these files and a
+candidate Marrow build, `e6ca323f1d8b`. It has not reported one for Strix or the Mac.
