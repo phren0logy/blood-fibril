@@ -163,9 +163,10 @@ encoding. For a passing example, run
 `blood run workflow.main -- replay bt1_17_fibril-history-v2_42_z28`.
 
 The optional Oath command needs [Blood Oath](https://github.com/komplexkonjugat/blood-oath),
-a proof checker, on your path. Version 0.7.3 contains Blood 0.0.25, so its result
-does not prove the 0.0.26 build used here. It runs separately and uses a
-disposable folder.
+a proof checker, on your path. Use [version 0.7.4](https://github.com/komplexkonjugat/blood-oath/releases/tag/v0.7.4),
+which contains the Blood 0.0.26 used here. The command fails with any other
+compiler. It proves [one comparison](CLAIMS.md#revision-rule--proved-by-blood-oath),
+runs separately and uses a disposable folder.
 
 See [the design](DESIGN.md) for storage assumptions and open work.
 

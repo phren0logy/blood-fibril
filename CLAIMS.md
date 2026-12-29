@@ -102,15 +102,26 @@ and action string. Strict replay checks reject 27 or 29 draws. See the [campaign
   These checks do not prove power-loss safety, external rollback handling
   or recovery from corruption.
 
-## Open proof gap
+## Revision rule — proved by Blood Oath
 
-[The Oath workflow](workflow/oath.blood) proved and replayed the
-[revision equality predicate](fibril/revision.blood) for all pairs of
-32-bit revisions with Blood Oath 0.7.3, embedded Blood 0.0.25, BIR v31,
-`oath-bir-v4` on Linux x86-64. Inverting the implementation in a temporary
-copy produced `REFUTED` with an ensures violation at (0, 0). This is an
-experiment on a different compiler. The 0.0.26 contract remains unproved
-by Oath. Rerun when the verifier supports the project pin.
+On 71d2b10 plus this change, [the Oath workflow](workflow/oath.blood) proved
+and replayed the [revision equality rule](fibril/revision.blood) for every pair
+of 32-bit revisions, with none excluded and no added axioms. It used Blood Oath
+0.7.4 on Linux x86-64 (beefmarchy), with embedded Blood 0.0.26 at `5e39bf1`,
+the commit of the pinned release, BIR v32 and model `oath-bir-v4`.
+[Catalogue edits](fibril/catalogue.blood) and the
+[editor service](fibril/editor.blood) both call this function.
+
+Reproduce it with `blood run workflow.main -- oath`. The run fails unless Oath
+embeds the compiler named in `workspace.blood`. With the comparison inverted in
+a temporary copy, Oath reports `REFUTED` with an ensures violation at (0, 0),
+and refuses the original certificate for that copy.
+
+**Limits.** This covers one comparison. It does not show that every edit makes
+the check, that revisions advance correctly, or that saving, replication or
+search are correct. The proof is about Blood's compiled intermediate code and
+not the machine code Clang produces. Oath is experimental software and is
+trusted here together with its embedded compiler.
 
 ## Desktop and retrieval evidence
 

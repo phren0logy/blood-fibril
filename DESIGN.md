@@ -15,8 +15,8 @@ ephemeral. Use [local storage](docs/cli.md#reopen-a-local-catalogue) to reopen o
   explicitly selected batches and deterministic replay. Live transport remains open.
 - [Verification](CLAIMS.md) covers eight finite models, seeded VM
   runs and process recovery. The extended Coag run sampled 512 histories.
-  Oath 0.7.3 embeds Blood 0.0.25, so its revision proof leaves the 0.0.26
-  build unproved. Blood also warns about loop vectorization in Clang 23.1.5.
+  Blood Oath 0.7.4 proves the revision equality rule on the pinned
+  compiler and nothing wider. Blood also warns about loop vectorization in Clang 23.1.5.
   Use Clang 23.1.8 or newer when available.
 
 **Scoped search uses the published Avidity library.** Run `kitchen` to

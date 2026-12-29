@@ -109,9 +109,9 @@ exercises two CLI processes. Repeat after any subsequent edits.
 - Require negative controls to fail for the intended reason. A timeout or
   compilation failure cannot demonstrate that an assertion detects a defect.
   Use `blood run workflow.main -- oath` for the revision predicate with
-  Blood Oath on PATH. Replay against the same source and require the inverted
-  implementation to be refuted. A compiler or IR mismatch leaves the current
-  contract unproved.
+  Blood Oath on PATH. It must embed the pinned compiler. Replay against the
+  same source and require the inverted implementation to be refuted. Prove
+  again after changing the rule, the compiler pin or Oath.
 
 ## Additional checks by risk
 
