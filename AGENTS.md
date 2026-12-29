@@ -20,7 +20,8 @@ when measured gains do not justify the added complexity.
 - Start packages with `blood new`. Use idiomatic Blood for implementation,
   dependencies, fixtures, generators, tests, process drills and automation.
   Prefer the standard library, first-party packages and typed services with
-  replaceable layers.
+  replaceable layers. The user approved one exception, the Rust worker in
+  [lab/onnx](lab/onnx). Remove it once a Blood library matches its speed.
 - Pin external sources and commit `package.lock` with dependency changes.
   Keep durable formats, action encodings and regression fixtures under
   Fibril's control. In a fresh checkout run `blood pkg fetch`, verify the tracked

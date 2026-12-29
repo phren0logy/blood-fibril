@@ -1377,3 +1377,50 @@ the VM runs and the drills passed. The picker and workers built. The window
 workflows were skipped there because wgpu-native is not in `/usr/local/lib`.
 Both Linux machines use Clang 23.1.5. Blood warns that this version can
 miscompile optimized loops and asks for 23.1.8. No failure was traced to it.
+
+## Faster local worker on 9d131e8 plus this change — observed
+
+The [ONNX worker](lab/onnx/src/main.rs) replaces the Blood worker as the one to
+use with the picker. Both ran the same invented requests in turn on beefmarchy
+(i7-13700K, Linux x86-64) on 2026-12-29, with `HOME` and `BLOOD_THREADS=4`, files
+already in the disk cache and other work running. Each run is a new process.
+
+| Request | Blood worker | ONNX worker | Runs each |
+| --- | --- | --- | --- |
+| One short note | 3.86 s | 0.83 s | 5 |
+| Eight short notes | 5.06 s | 0.98 s | 5 |
+| Two notes, 4 KB in all | 15.9 and 18.1 s | 2.03 s | 2 and 5 |
+| Peak memory, eight notes | 4172 MB | 580 MB | 1 |
+
+Times are medians, except that both Blood runs are listed for the long request.
+Under heavier load, eight notes took the Blood worker 5.4 to 10.0 seconds.
+Eight threads instead of four saved little and used more processor time.
+
+In a timed copy of the Blood worker, loading took about 3.8 of its seconds:
+1.9 to read 2.4 GB, 0.9 to check it and 1.0 to convert it and the tokenizer.
+
+On the 24 questions from the [harder comparison](#harder-search-comparison-on-c95d6fb--sampled),
+both workers put the same note first every time, so 19 of 20 answers stay right.
+The full order matched for 23. In the other, two notes the Blood worker scored
+within 0.001 of each other changed places. No score moved by more than 0.012. Order also
+matched for notes in French, Chinese, Russian, Arabic and symbols.
+
+The shipped picker path ran the real worker headless. A search finished and
+opened the right passage in 0.8 seconds. Escape during loading stopped it, with no
+process left. Both workers refused a malformed request, a reserved token and
+a note with nothing to score, with the same exit codes. A missing file and one
+changed byte in the weights were each refused.
+
+`cargo test --release --locked -- --include-ignored` in `lab/onnx` covers the
+protocol, limits, file checks, score rule, ties and the pinned tokenizer.
+The `verify` workflow does not build this worker.
+
+Limits
+
+- The 8-bit conversion comes from a third party. Its digests are pinned, but
+  only the comparisons above check it against the original model.
+- Longer notes were compared once. First use after a restart, macOS and Strix
+  were not tested. Results came from one busy machine.
+- `ort` is a release candidate and downloads its ONNX Runtime at build time.
+- `blood-onnx` b8a63c2 lists none of `Scan`, `CumSum`, `ScatterND` or
+  `MatMulNBits`, which this model needs. It was not run.

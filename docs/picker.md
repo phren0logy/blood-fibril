@@ -166,30 +166,28 @@ nothing that either model method alone did not.
 The picker calls this “Local model” and labels its results “Local MaxSim”.
 This experiment ranks the complete eligible pool in a chosen tag scope,
 not just the lexical matches.
-Affinity encodes the query and passages. Avidity ranks the supplied vectors
-with MaxSim. Independent validation of the CPU model remains open. The
-[separate worker](../lab/README.md) needs pre-provisioned assets. It runs
+A [separate worker](../lab/README.md#onnx-worker) encodes the query and
+passages and ranks them with MaxSim. Download its model files first. It runs
 with your user permissions and receives the query, passage IDs and text
 over stdin. Use only a trusted executable and approved inputs.
 
 ```sh
-(cd lab && blood pkg fetch --frozen && blood build worker.main --opt 1 --symbols --offline -o "$PWD/local-search")
-./fibril-picker "$DIR" --worker "$PWD/lab/local-search" --notes "$NOTES" 0 first.md 1 second.md
+(cd lab/onnx && cargo build --release --locked)
+./fibril-picker "$DIR" --worker "$PWD/lab/onnx/target/release/onnx-search" --notes "$NOTES" 0 first.md 1 second.md
 ```
 
 Activate the field, type `#home where can I borrow a novel?` and press
 Ctrl+Enter or Command+Return.
 This searches one to eight granted current passages, with a 4096-byte
 UTF-8 input limit including IDs and delimiters. A lone carriage return in a
-passage is refused. Nothing is shortened to fit. The optional worker uses
-Affinity’s Unicode 9 normalization for both roles. Rebuild the worker and
+passage is refused. Nothing is shortened to fit. Rebuild the worker and
 picker together.
 
 Within a request the worker encodes byte-identical document inputs once.
 Each passage keeps its ID and source range. Query encoding stays separate.
 No embedding is reused across requests.
 The picker passes only `HOME` and `BLOOD_THREADS=4` to the
-worker to limit concurrent CPU work. Original Markdown spelling and byte
+worker. The ONNX worker always uses four threads. Original Markdown spelling and byte
 ranges are preserved. Oversize requests and
 truncated encodings fail as a whole. Use Enter for lexical search, including
 while the worker is busy or after a failed model request. The picker stops

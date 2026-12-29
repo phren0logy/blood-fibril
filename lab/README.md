@@ -1,4 +1,38 @@
-# Optional local search worker
+# Optional local search workers
+
+Use the ONNX worker for searching. Keep the Blood worker as the reference
+its scores are checked against. Both read the same request and print the
+same reply, so either can be passed to the picker's `--worker`.
+
+## ONNX worker
+
+[This worker](onnx/src/main.rs) is Rust, a stopgap until a Blood library can
+run the model as fast. It runs a third-party 8-bit conversion of the same MIT
+licensed model on ONNX Runtime. It needs about 600 MB of disk for the model and
+580 MB of memory during a search. Run these commands from this directory. The
+downloads are the only step that contacts Hugging Face.
+
+```sh
+FROM=https://huggingface.co/nynefold/pplx-embed-v2-late-0.6b-ONNX/resolve/3256b8e267521ff0ea01c32477483fb46af73819
+TO="$HOME/.cache/blood-fibril/pplx-late-int8-3256b8e"
+mkdir -p "$TO"
+curl -fL "$FROM/tokenizer.json" -o "$TO/tokenizer.json"
+curl -fL "$FROM/e8-w8-rtn-a4/model.onnx" -o "$TO/model.onnx"
+curl -fL "$FROM/e8-w8-rtn-a4/model.onnx.data" -o "$TO/model.onnx.data"
+(cd onnx && cargo test --release --locked -- --include-ignored && cargo build --release --locked)
+```
+
+The first build also downloads a prebuilt ONNX Runtime through the `ort`
+crate. The finished worker makes no network requests. It checks the SHA-256
+of all three model files on every search and refuses any other bytes. This
+catches damage and mix-ups. It does not protect against a program that can
+already change your files.
+
+It refuses a repeated passage ID, a reserved model token or text with nothing
+to score, and exits 4 if text is too long. Messages never quote notes. See the
+[measurements](../CLAIMS.md#faster-local-worker-on-9d131e8-plus-this-change--observed).
+
+## Blood worker
 
 The [worker manifest](worker/package.blood) pins Affinity 7acff29 and
 Avidity 425325b. Use Blood 0.0.26 from this directory.
@@ -12,7 +46,7 @@ blood build worker.main --opt 1 --symbols --offline -o "$PWD/local-search"
 
 The tests use synthetic rows and require no model files. Follow the
 [picker instructions](../docs/picker.md#optional-local-search)
-for explicit grants. The [worker](worker/main.blood) reads `tokenizer.json`,
+for explicit grants, with `lab/local-search` as the worker. The [worker](worker/main.blood) reads `tokenizer.json`,
 `1_Dense/model.safetensors` and `model.safetensors` from
 `~/.cache/blood-affinity/7bba8e7cf2075dec747fa8557f41eb90e70361ed`.
 There is no automatic download. The [standalone

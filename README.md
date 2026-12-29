@@ -18,8 +18,9 @@ You can use the catalogue offline without a running peer or a Marrow
 installation. Marrow can register a saved draft by reference through
 the [editor API](docs/editor-api.md).
 
-Only the separately built [local search worker](lab/README.md) needs
-Affinity and local model files. It uses its own Avidity pin for MaxSim.
+Local model search needs a separately built [worker](lab/README.md) and
+downloaded model files. For now that worker is written in Rust and uses
+ONNX Runtime. A slower Blood worker using Affinity and Avidity is the reference.
 The [online worker](online/package.blood) contacts a configured service
 only on request. See [how the Blood projects fit together](docs/blood-ecosystem.md).
 

@@ -328,8 +328,8 @@ outcomes hand-written. No shared build or model downloads are required.
 Fibril's test double records inputs and returns canned hits or failures.
 Avidity splits lexical terms and owns ranking tests and retrieval quality.
 The normal workflow exercises both the real library and the fault injection
-tests. The [optional local worker](#user-requested-local-ranking) uses
-Affinity for model tokenization and encoding.
+tests. The [optional local worker](#user-requested-local-ranking) owns model
+tokenization and encoding.
 
 ## Source and handoff rules
 
@@ -496,6 +496,15 @@ and catalogue before display and again before preview. Exit the child scope
 on cancellation so even a busy encoder is killed and reaped. No background
 index, persistent vectors, automatic retries or combined score.
 
+The default worker is a Rust program on ONNX Runtime, approved by the user as
+a stopgap. No Blood library could run this model as a replacement. It is faster
+because it loads a 572 MB 8-bit copy instead of reading, hashing and converting
+2.4 GB for each search. That made a resident model process unnecessary, so one
+child per search remains and Escape, revocation and stale checks are unchanged.
+It repeats Avidity's MaxSim and ID order in a few lines because Rust cannot
+call them. The Blood worker stays only as the reference for those rules and
+scores. When a Blood library is fast enough, delete the Rust worker.
+
 ### Online and combined search
 
 The user asked for word, local, online and combined search as choices. The
@@ -529,9 +538,9 @@ even the row numbers can change. Preserve other grants, catalogue membership
 and the selected directory. Bare `revoke` still clears the whole collection.
 The reviewed pair replaces the single-envelope input in the transfer drill.
 
-Normalize for embedding only inside Affinity. Both roles use one model
+Normalize for embedding only inside the worker. Both roles use one model
 instance and one space. Fibril passes UTF-8 through unchanged and keeps
-the source ranges tied to the original bytes. The optional worker pins
+the source ranges tied to the original bytes. The Blood worker pins
 Avidity 425325b and Affinity 7acff29. Leave cancellation at the process
 boundary. The picker can stop the entire request including model loading
 and encoding. A second cancellation mechanism inside rerank would cover
