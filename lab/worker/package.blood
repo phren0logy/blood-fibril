@@ -2,21 +2,22 @@ Package {
     name: "worker"
     version: "0.1.0"
     entry: "worker.main"
-    caps: [.Fs, .Env, .Stdio]
+    caps: [.Fs, .Env, .Stdio, .Scheduler]
     deps: [
         Dep {
             name: "avidity"
             source: .Git {
                 url: "https://github.com/phren0logy/blood-avidity.git"
-                rev: "bd86cf8c4894df9bdda2b35075192be83ad6556f"
+                rev: "425325bea4d0bc9102f62062579c7acbea3fbea2"
                 path: "avidity"
             }
         }
         Dep {
             name: "affinity"
+            caps: [.Scheduler]
             source: .Git {
                 url: "https://github.com/phren0logy/blood-affinity.git"
-                rev: "c40f43623eb8076db9d64ec2e3baad842ae20454"
+                rev: "f964c39af4a1b6dbe1c9d9df0e947f6fdd87b580"
                 path: "affinity"
             }
         }

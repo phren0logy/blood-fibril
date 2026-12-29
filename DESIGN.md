@@ -44,7 +44,7 @@ Marrow owns the two-process integration test. Its first CLI trial against
 **Current checkpoints.** The [Weftbook reader](#disposable-weftbook-reader)
 passed simulated file checks. Coordinate a disposable editor trial before
 using Obsidian. [Local ranking](#user-requested-local-ranking) is opt-in
-and ASCII only pending joint NFC checks. The [reviewed pair](CLAIMS.md#reviewed-pair-on-8370a24-plus-this-change)
+and accepts UTF-8 with the separately pinned model worker. The [reviewed pair](CLAIMS.md#reviewed-pair-on-8370a24-plus-this-change)
 passed a recovered-file check with independent local permission.
 
 **Desktop handoff.** The [picker](desktop/main.blood) opens a read-only
@@ -456,3 +456,11 @@ rereading other files. Invalidate every pending ranking and preview because
 even the row numbers can change. Preserve other grants, catalogue membership
 and the selected directory. Bare `revoke` still clears the whole collection.
 The reviewed pair replaces the single-envelope input in the transfer drill.
+
+Normalize for embedding only inside Affinity. Both roles use one model
+instance and one space. Fibril passes UTF-8 through unchanged and keeps
+the source ranges tied to the original bytes. The optional worker pins
+Avidity 425325b and Affinity f964c39. Leave cancellation at the process
+boundary. The picker can stop the entire request including model loading
+and encoding. A second cancellation mechanism inside rerank would cover
+only the final scoring step.

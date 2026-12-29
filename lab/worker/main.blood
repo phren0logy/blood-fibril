@@ -47,17 +47,19 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs }
     let dense = std.sys.Fs.read("$root/1_Dense/model.safetensors")?
     let base = std.sys.Fs.read("$root/model.safetensors")?
     let model = affinity.LateCpu.load(move base, move dense, tokenizer)?
-    let q = model.encode(.Query, lines[0])?
-    if q.metadata().truncated { return 4 }
-    let vectors: Vec<affinity.Embedding> = []
-    for p in passages {
-        let e = model.encode(.Document, p.text)?
-        if e.metadata().truncated { return 4 }
-        vectors.push(move e)
+    provide { std.tasks.PoolTasks } {
+        let q = model.encode(.Query, lines[0])?
+        if q.metadata().truncated { return 4 }
+        let vectors: Vec<affinity.Embedding> = []
+        for p in passages {
+            let e = model.encode(.Document, p.text)?
+            if e.metadata().truncated { return 4 }
+            vectors.push(move e)
+        }
+        let candidates: Vec<avidity.Candidate> = []
+        for i in 0..passages.len() { candidates.push(paired(passages[i], vectors[i])) }
+        let hits = avidity.rerank(borrowed(q), passages.len(), candidates)?
+        for h in hits { std.sys.Stdio.write_out("${h.id} ${h.score}\n")? }
+        0
     }
-    let candidates: Vec<avidity.Candidate> = []
-    for i in 0..passages.len() { candidates.push(paired(passages[i], vectors[i])) }
-    let hits = avidity.rerank(borrowed(q), passages.len(), candidates)?
-    for h in hits { std.sys.Stdio.write_out("${h.id} ${h.score}\n")? }
-    0
 }

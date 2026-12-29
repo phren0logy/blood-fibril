@@ -19,7 +19,7 @@ priv fn draw_search(p: Picker, mut v: ui.View<Message>) {
     if p.running { v.text("running", "Local search…   Esc  Cancel", ui.StyleId.none()); return }
     if !p.worker.is_empty() {
         v.key(.Enter, ui.Mods { cmd: true }, .Semantic)
-        v.text("model", "Ctrl+Enter  Local model · #tag words · up to 8 ASCII passages", ui.StyleId.none())
+        v.text("model", "Ctrl+Enter  Local model · #tag words · up to 8 passages", ui.StyleId.none())
     }
     if p.preview is .Some(text) {
         v.text("back", "Esc  Back to results", ui.StyleId.none())

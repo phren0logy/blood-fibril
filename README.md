@@ -286,7 +286,9 @@ the [pre-provisioned local assets](lab/README.md). No download is performed.
 
 Press Ctrl+K, type `#home where can I borrow a novel?` and press Ctrl+Enter.
 This searches one to eight granted current passages, with a 4096-byte
-ASCII input limit including IDs and delimiters. Oversize requests and
+UTF-8 input limit including IDs and delimiters. The optional worker uses
+Affinity’s Unicode 9 normalization for both roles. Rebuild the worker and
+picker together. Original Markdown spelling and byte ranges are preserved. Oversize requests and
 truncated encodings fail as a whole. Use Enter for lexical search, including
 while the worker is busy. Escape stops the worker. Editing, composing,
 leaving the window and Ctrl+R also cancel it. Enter on a result previews it.

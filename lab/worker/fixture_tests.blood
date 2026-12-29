@@ -1,0 +1,28 @@
+namespace worker
+
+priv fn axis(role: affinity.Role, x: f32) -> affinity.Embedding
+    fails { affinity.MatrixError, affinity.EmbeddingError } {
+    let matrix = affinity.Matrix.from_vec(1, 2, [x, 0.0], 8)?
+    affinity.Embedding.new(move matrix, affinity.Metadata {
+        role, positions: [0], truncated: false, model_revision: "fixture", space_id: "fibril-axis"
+    })?
+}
+
+test "borrowed passage IDs order tied hits and reject a duplicate below the cutoff" {
+    let q = axis(.Query, 1.0)?
+    let high = axis(.Document, 1.0)?
+    let low = axis(.Document, -1.0)?
+    let first = avidity.Passage { id: "p9", text: "north" }
+    let second = avidity.Passage { id: "p10", text: "west" }
+    let last = avidity.Passage { id: "p1", text: "south" }
+    let pool = [paired(first, high), paired(second, high), paired(last, low)]
+    let hits = avidity.rerank(borrowed(q), 3, pool)?
+    assert hits.len() == 3 && hits[0].id == "p10" && hits[1].id == "p9" && hits[2].id == "p1"
+    assert hits[0].score == 1.0 && hits[1].score == 1.0 && hits[2].score == -1.0
+    let limited = avidity.rerank(borrowed(q), 1, pool)?
+    assert limited.len() == 1 && limited[0].id == "p10"
+    let duplicate = avidity.Passage { id: first.id.clone(), text: "south" }
+    let bad = [paired(first, high), paired(second, high), paired(duplicate, low)]
+    assert try { let _ = avidity.rerank(borrowed(q), 1, bad)?; false }
+        catch { avidity.InputError.DuplicateId => true, _ => ? }
+}

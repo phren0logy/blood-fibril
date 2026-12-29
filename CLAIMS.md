@@ -457,3 +457,20 @@ The workflow now reports the exact reply, focus return or membership
 mismatch. Two runs with diagnostics passed, as did desktop-model.
 This remains sampled evidence. Require the unrestricted joint run and
 coordinator review before any rollout.
+
+## Optional worker pin check on 9701c9f plus this change
+
+Blood 0.0.26. In lab, run frozen fetch, offline check, native and VM tests,
+lint and `blood build worker.main`. The [worker fixture](lab/worker/fixture_tests.blood)
+passes invented Affinity matrices through the same borrowed views used by
+the worker. At Avidity 425325b, equal scores sort p10 before p9, both ahead
+of p1 at −1. A duplicated ID below the cutoff must return DuplicateId even
+when requesting one result. This makes no allocation or speed claim.
+
+The [joint caller evidence](https://github.com/phren0logy/blood-avidity/blob/9503b03/CLAIMS.md)
+covers Unicode 9 NFC in both roles, marker refusal and mixed-space refusal
+for Affinity f964c39. Here `blood test -k 'local model'` checks original
+UTF-8 query and document spellings through the 4096-byte boundary. At 4097
+bytes the request is refused and lexical search remains usable. The worker
+was built without running inference or repeating earlier acceptance data.
+The root lexical dependency and frozen experimental pins are unchanged.

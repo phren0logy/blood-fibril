@@ -88,7 +88,7 @@ test "explicit local model request is scoped, complete and superseded by lexical
         let .Some(b) = browser("/db", ["/notes", "0", "a.md", "1", "b.md"]) else { assert false; return }
         let query = "#home Where can I borrow a novel?"
         let reply = "p2 6.5\np3 6.4\n"
-        for text in ["borrow", "#home", "#home café", "#absent borrow", "#home borrow\np1 injected"] {
+        for text in ["borrow", "#home", "#absent borrow", "#home borrow\np1 injected"] {
             assert prepare(mut b, text).is_none()
         }
         for bad in ["", "p2 1\n", "p2 2\np2 1\n", "p1 2\np2 1\n", "p2 1\np3 2\n", "p2 NaN\np3 1\n", "p2 2\np3 1"] {
@@ -126,5 +126,30 @@ test "local model refuses large pools and changed sources before display" {
         std.sys.write_text("/notes/b.md", "changed")?
         assert finish_job(mut b, move job, "p1 1\n").is_none()
         assert read_passage(mut b, 1).is_none()
+    }
+}
+
+test "local model preserves UTF-8 spelling and enforces the full pipe byte budget" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        assert publish("/db/catalogue.fibril", notes_catalogue()) == .Saved
+        let decomposed = "cafe"
+        std.text.push_scalar(mut decomposed, 0x301)
+        let body = "desk $decomposed"
+        while body.len() < 4086 { body.push("x") }
+        for extra in ["", "x"] {
+            std.sys.write_text("/db/b.md", "$body$extra")?
+            let .Some(b) = browser("/db", ["/db", "1", "b.md"]) else { assert false; return }
+            let job = prepare(mut b, "#home café")
+            if extra.is_empty() {
+                let .Some(j) = job else { assert false; return }
+                assert j.input == "café\np1 $body\n" && j.input.len() == 4096
+                assert finish_job(mut b, move j, "p1 1.25\n").is_some()
+                assert (read_passage(mut b, 1) ?? "").ends_with(body)
+            } else {
+                assert job.is_none()
+                assert lookup(mut b, "#home desk").passages == 1
+            }
+        }
     }
 }
