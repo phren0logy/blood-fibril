@@ -157,3 +157,18 @@ revision and transaction code. Cancellation writes no row. Compare the
 selected ID with the editor API readback before interpreting a failed
 path lookup. A missing row is inconclusive if the process was interrupted
 or writing the trace failed after the transaction.
+
+To check the trace in the [desktop process trial](../docs/picker.md#linux-process-checks),
+insert this in `workflow/seat.blood` just before the line that calls
+`first_key(host, binary, .Existing)`. Cancelling adds no row. The refused stale
+attempt names `kitchen/a`, because losing focus clears the choice and one Down
+arrow then selects the first match.
+
+```blood
+    let expected = ""
+    for (tag, name, revision, code) in [("4", "kitchen/a", 5u32, "stale"), ("5", "kitchen/b", 6u32, "ok")] {
+        expected.push("{\"query\":\"kitchen\",\"draft\":\"$id\",\"tag\":\"${id.replace(":1", ":$tag")}\",\"name\":\"$name\",\"revision\":$revision,\"code\":\"$code\"}\n")
+    }
+    let trace = std.sys.Fs.read_text("$dir/picker-trace")?
+    if trace != expected { std.sys.Stdio.eprintln(trace); return false }
+```

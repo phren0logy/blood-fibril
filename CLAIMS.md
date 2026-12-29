@@ -330,7 +330,10 @@ Sway desktop workflow checked unchanged replies and focus return. After
 cancellation, one stale confirmation and one successful retry, the trace
 matched exactly two rows. Both identified query kitchen and kitchen/b
 by the same stable tag ID, with displayed revisions 5 and 6 respectively.
-This verifies instrumentation only. It did not explain the earlier Strix
+On 9675285 the stale row names kitchen/a instead, because losing focus now
+clears the choice. The [saved check](lab/README.md#picker-confirmation-probe)
+expects that. It passed in the full private desktop trial, and the same trial
+failed with the old expected row. This verifies instrumentation only. It did not explain the earlier Strix
 failure. See the [later reproduction](#strix-retry-failure-on-90baa57--likely-explained).
 
 ## Weftbook reader on fdfa5f3 plus this change
