@@ -19,8 +19,8 @@ and invented files.
 
 ## What has been tested
 
-These were installed for testing on 2026-12-29. The command `fibril` and the
-picker are both from `fc1c9b0`.
+These were installed for testing on 2026-12-29. The picker is from `1b91b8e`. The
+command `fibril` is from `fc1c9b0` and builds the same from both.
 
 | Machine | Installed | Checked | Not checked |
 | --- | --- | --- | --- |
@@ -28,8 +28,9 @@ picker are both from `fc1c9b0`.
 | Strix, Linux | Two CLI copies and the picker | The same | The same, and opening it from Marrow |
 | Mac | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, refusal of bad arguments | Any window |
 
-Marrow reports that its paired check with `1064b84` passed on both Linux machines. On
-the Mac only the command was checked with Marrow. The picker window was not opened.
+Marrow reports that its paired check with `c86d73f` and this picker passed on
+beefmarchy. Strix last passed with the `fc1c9b0` picker. On the Mac only the command
+was checked with Marrow. The picker window was not opened.
 There is no phone app to install. The Linux tests did not
 exercise [keyboard loss without leave](wayland-keyboard-loss.md). For the earlier
 pair, Marrow `a507205` and Fibril picker `0d8de63`, Marrow reported

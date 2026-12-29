@@ -1938,3 +1938,16 @@ Checked on 2026-12-29 with Blood 0.0.26, on the tree committed with this section
   revision and with `8b215b7`. Only the item number tells such rows apart.
 
 **Limits.** The local model was the lab probe and the server ran on this computer.
+
+**Installed.** The picker from `1b91b8e` replaced the test installs on all three
+machines on 2026-12-29. The suite and `install-check` passed on each. The rebuilt
+CLI was identical to the installed `fc1c9b0` one, so it was kept.
+
+| Machine | Picker |
+| --- | --- |
+| beefmarchy | `756ede98130c` |
+| Strix | `3e3fb95035b3` |
+| Mac | `0aefa7608e59`, `4ee1cd977d04` |
+
+Marrow reports that its paired check with `c86d73f` passed on beefmarchy with this picker.
+It has not reported one for Strix or the Mac with this picker.
