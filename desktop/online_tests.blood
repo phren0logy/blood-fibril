@@ -63,8 +63,40 @@ test "the picker names the host before anything is sent and keeps the words when
     }
 }
 
+test "an online search needs a new key press after a frame that names the host" {
+    provide { std.sys.MemFs, ui.WindowHost } {
+        std.sys.Fs.make_dir_all("/db")?
+        let service = Service { worker: "/o", url: "https://rank.example/v2/rerank", model: "m1", host: "rank.example" }
+        let browser: Option<fibril.Browser> = .None
+        let start = key_event(ui.engine.EV_KEY, 13, 1)
+        let change = key_event(ui.engine.EV_KEY, 116, 1)
+        let activate = key_event(ui.engine.EV_KEY, 107, 1)
+        let sh = ui.Window.headless(.Dark)
+        defer sh.close()
+        let scene = ui.Scene.new<Message>(540.0, 520.0)
+        let p = Picker { active: true, worker: "/w", service: .Some(service.clone()), query: "#home sink" }
+        present_picker(p, mut sh, mut scene)
+        route_batch(mut p, mut sh, mut scene, [change, start], mut browser)
+        assert p.method == .Online && !p.running
+        present_picker(p, mut sh, mut scene)
+        let held = ui.engine.MOD_REPEAT
+        route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 13, 1 | held), key_event(ui.engine.EV_KEY, 116, 1 | held)], mut browser)
+        assert p.method == .Online && !p.running
+        route_batch(mut p, mut sh, mut scene, [start], mut browser)
+        assert p.running && p.serial == 1
+        let late = Picker { service: .Some(move service), method: .Online, query: "#home sink" }
+        let other = ui.Scene.new<Message>(540.0, 520.0)
+        present_picker(late, mut sh, mut other)
+        assert picker_cli("--init", "")? == ""
+        let opened = fibril.browser("/db", [])
+        assert opened.is_some()
+        route_batch(mut late, mut sh, mut other, [activate, start], mut opened)
+        assert late.active && !late.closed && !late.running
+    }
+}
+
 @derive(Copy, Eq, Show)
-priv enum Online { Alone, Both, LocalFails, Edited, Refused, Silent }
+priv enum Online { Alone, Both, LocalFails, Edited, Escaped, Revoked, Refused, Silent }
 
 // Answer one waiting connection. The listener does not block.
 priv fn answer(listener: std.os.Fd, status: str) -> Option<str> needs { std.sys.Net, std.sys.Fs, std.sys.Clock } fails { std.sys.IoError, std.Malformed } {
@@ -99,12 +131,12 @@ test "picker search sends text to the named server only when every earlier step 
         }
         assert picker_cli("--init", "", dir)? == ""
         let _ = picker_cli("--store", "create 0 file local - private-name\ncreate-tag 1 0 home\nquit\n", dir)?
-        for case in [Online.Alone, .Both, .LocalFails, .Edited, .Refused, .Silent] {
+        for case in [Online.Alone, .Both, .LocalFails, .Edited, .Escaped, .Revoked, .Refused, .Silent] {
             let listener = std.sys.Net.listen(std.sys.SocketAddr.localhost(0), std.sys.ListenOptions {})?
             defer std.sys.Fs.close_quiet(move listener)
             std.sys.Net.set_nonblocking(listener, true)?
             let host = "127.0.0.1:${std.sys.Net.local_port(listener)?}"
-            let mode = match case { .LocalFails => "fail", .Edited => "revoke", _ => "finish" }
+            let mode = match case { .LocalFails => "fail", .Edited => "revoke", .Escaped | .Revoked => "cancel", _ => "finish" }
             std.sys.write_text("$dir/mode", mode)?
             std.sys.Fs.remove("$dir/$mode.started") ?? ()
             std.sys.write_text("$dir/secret-path.md", "move sink")?
@@ -114,14 +146,26 @@ test "picker search sends text to the named server only when every earlier step 
             assert configure(mut p, args.view_of()).is_some()
             p.method = if case == .Alone || case == .Refused || case == .Silent { .Online } else { .Hybrid }
             if case == .Silent { p.service_ns = 300000000 }
-            let _ = update(mut p, .Semantic, ui.Cmds.new())
+            let sh = ui.Window.headless(.Dark)
+            defer sh.close()
+            let scene = ui.Scene.new<Message>(540.0, 520.0)
+            present_picker(p, mut sh, mut scene)
+            route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 13, 1)], mut browser)
+            assert p.running
+            scene.invalidate()
+            present_picker(p, mut sh, mut scene)
             let sent: Vec<str> = []
             let edited = false
+            let stopped = false
             let patch = std.sys.EnvPatch.new().set("HOME", dir)?.set("FIBRIL_ONLINE_KEY", "test-key")?
             provide { std.sys.Env.Overlay(move patch) } {
-                run_model(mut p, mut browser) { mut _, mut _ =>
+                run_model(mut p, mut browser) { mut p, mut browser =>
                     if case == .Edited && !edited && (try std.sys.Fs.exists("$dir/revoke.started")) is .Ok(true) {
                         edited = (try std.sys.write_text("$dir/secret-path.md", "sink move")) is .Ok(_)
+                    }
+                    if (case == .Escaped || case == .Revoked) && !stopped && (try std.sys.Fs.exists("$dir/cancel.started")) is .Ok(true) {
+                        stopped = true
+                        route_batch(mut p, mut sh, mut scene, [if case == .Escaped { key_event(ui.engine.EV_KEY, 27) } else { key_event(ui.engine.EV_KEY, 114, 1) }], mut browser)
                     }
                     if case != .Silent {
                         let status = if case == .Refused { "503 Service Unavailable" } else { "200 OK" }
@@ -141,7 +185,10 @@ test "picker search sends text to the named server only when every earlier step 
                 assert sent[0].ends_with("\r\n\r\n{\"model\":\"m1\",\"query\":\"sink\",\"documents\":[\"move sink\"]}")
                 for private in ["secret-path", "private-name", "home", "p1", ".fibril-seat"] { assert !sent[0].contains(private) }
             } else { assert sent.is_empty() }
+            assert stopped == (case == .Escaped || case == .Revoked)
             assert page.status == match case {
+                .Escaped => "none",
+                .Revoked => "Note access revoked · edit to search again",
                 .Alone => "Online ranking · check the source",
                 .Both => "Local + online · check the source",
                 .LocalFails => "Model worker failed · Enter for lexical",
@@ -153,10 +200,11 @@ test "picker search sends text to the named server only when every earlier step 
             assert page.passages == (if case == .Alone || case == .Both { 1 } else { 0 })
             if case == .Both { assert page.rows[0].ends_with("local 1 · online 1") }
             if case == .Refused {
-                let sh = ui.Window.headless(.Dark)
-                defer sh.close()
-                let scene = ui.Scene.new<Message>(540.0, 520.0)
+                scene.invalidate()
                 present_picker(p, mut sh, mut scene)
+                // Keys still held from the first request start nothing.
+                route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 13, 1 | ui.engine.MOD_REPEAT)], mut browser)
+                assert !p.running && p.serial == 1
                 route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 13)], mut browser)
                 assert (p.results ?? fibril.Results { status: "none" }).passages == 1
             }

@@ -122,12 +122,14 @@ blood build online.main --opt 1 -o online-search
 Add `--worker` before `--notes` to have all four methods. The picker shows
 the host before you search. The address must be `https://` with a lowercase
 host, a path and no user name, query or fragment. Plain `http://127.0.0.1` is
-allowed for a server on this computer. The key goes only to the online worker
+allowed for a server on this computer. An `https://` server on a private
+network address is refused. The key goes only to the online worker
 and never on a command line.
 
 Each request sends one to eight granted passages from the tag, up to 4096
-bytes, exactly as for the local model. The worker sends once. It follows no
-redirect and never retries. A reply that omits, repeats or invents a passage
+bytes, exactly as for the local model. Each new key press sends once.
+Holding the keys sends nothing more, and a new method must appear on screen
+before it can run. The worker follows no redirect and never retries. A reply that omits, repeats or invents a passage
 is refused whole. The picker waits up to 60 seconds. Escape stops the wait
 but cannot take back text that was already sent.
 
@@ -157,7 +159,8 @@ over stdin. Use only a trusted executable and approved inputs.
 Activate the field, type `#home where can I borrow a novel?` and press
 Ctrl+Enter or Command+Return.
 This searches one to eight granted current passages, with a 4096-byte
-UTF-8 input limit including IDs and delimiters. The optional worker uses
+UTF-8 input limit including IDs and delimiters. A lone carriage return in a
+passage is refused. Nothing is shortened to fit. The optional worker uses
 Affinity’s Unicode 9 normalization for both roles. Rebuild the worker and
 picker together.
 

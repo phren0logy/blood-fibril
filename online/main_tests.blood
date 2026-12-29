@@ -11,6 +11,8 @@ test "one online request carries only the query, text and model" {
         assert search(Target { url: URL, model: "m1", key: "secret" }, INPUT)? == "p3 0.9\np10 0.25\np2 0.25\n"
         let sent = http.ClientStubCtrl.requests()
         assert sent.len() == 1 && sent[0].url == URL && sent[0].method == .Post
+        // The picker's own limit is 60 seconds, so it must not be shortened here.
+        assert sent[0].timeout.headers_ms == 60000 && sent[0].timeout.total_ms == 60000 && sent[0].timeout.idle_ms == 60000
         assert sent[0].headers.get("authorization") == .Some("Bearer secret")
         assert sent[0].body is .Json { data } && data == r#"{"model":"m1","query":"where \"now\"?","documents":["library desk","bicycle shed","café"]}"#
     }

@@ -9,6 +9,12 @@ pub fn destination(url: str) -> Option<str> {
         else { return .None }
     let end = rest.find("/") ?? { return .None }
     if end == 0 || end > 100 { return .None }
+    let parts = rest[..end].clone().split(":")
+    if parts[0].is_empty() || parts.len() > 2 { return .None }
+    if parts.len() == 2 {
+        let port = std.num.parse_u64(parts[1]) ?? { return .None }
+        if port == 0 || port > 65535 { return .None }
+    }
     for i in 0..rest.len() {
         let c = rest.byte(i)
         let plain = (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 45 || c == 46

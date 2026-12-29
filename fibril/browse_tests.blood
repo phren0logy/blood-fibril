@@ -250,7 +250,7 @@ test "an online address names one plain host and hides nothing" {
     for bad in ["", "https://", "https://example.com", "https:///rerank", "http://example.com/rerank",
         "http://127.0.0.1.example.com/rerank", "http://localhost/rerank", "https://good.example@evil.example/rerank",
         "https://example.com/rerank?key=secret", "https://example.com/rerank#x", "https://ex\u{430}mple.com/rerank",
-        "https://Example.com/rerank", "https://example.com/a b", "https://example.com/a\nb", "ftp://example.com/x"] {
+        "https://Example.com/rerank", "https://a.com:0/x", "https://a.com:99999/x", "https://a.com:80:90/x", "https://a.com:/x", "https://:80/x", "http://127.0.0.1:80.evil.example/x", "https://example.com/a b", "https://example.com/a\nb", "ftp://example.com/x"] {
         assert destination(bad).is_none()
     }
 }

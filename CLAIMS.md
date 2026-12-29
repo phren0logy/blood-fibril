@@ -1243,12 +1243,21 @@ returns fixed scores, stands in for the local model.
 | Local + online | Once | Combined ranking |
 | Local worker fails | None | Model worker failed |
 | Note edited during the local step | None | Source changed |
+| Escape or note access revoked during the local step | None | Cancelled, or access revoked |
 | Server answers 503 | Once | Online search failed, then Enter finds the passage by words |
 | Server never answers, with a 300 ms limit | Not checked | Online search timed out |
 
 The request held the key, model, words and passage text. It held no file name,
 reference, tag, passage ID or directory. Removing the second source check in a
 disposable copy sent the text of the edited note and failed this test.
+
+An independent review then found that holding Ctrl+Enter repeated the request
+after each quick reply, and that Ctrl+T and Ctrl+Enter in one poll could start
+before the host was drawn. Held keys now start nothing, and an online method must
+have been drawn first. `blood test -k 'new key press'` covers both, and removing
+either guard fails it. Key repeats were simulated events. The review also found
+no difference between the shown host and the one Blood's client uses in 23,530
+generated addresses that both accept. That comparison is not checked in.
 
 Other tests cover the combined order with ties, a missing or bad half, edits,
 revocation and a new search before the next step, misleading addresses, bad

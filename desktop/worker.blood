@@ -24,8 +24,17 @@ priv fn route_batch(mut p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Messag
         browser = .Some(move b)
         if p.preview.is_none() { scene.invalidate() }
     }
+    // What the last painted frame offered to run.
+    let offered = p.active
+    let method = p.method
     for event in events {
         if p.closed { break }
+        // Modifier bit 1 is Ctrl, or Command on macOS. Holding the keys must not send the notes again. An online search
+        // also waits for a frame that names its host.
+        if p.source.is_none() && event.kind == ui.engine.EV_KEY && event.mods & 1 != 0 && (event.a == 13 || event.a == 116) {
+            if event.mods & ui.engine.MOD_REPEAT != 0 { continue }
+            if event.a == 13 && p.method != .Local && (!offered || p.method != method) { continue }
+        }
         let was_active = p.active
         let composing = p.selection == .Composing
         if event.kind == ui.engine.EV_BLUR || (p.active && p.source.is_some() && scene.focused() != query) {
