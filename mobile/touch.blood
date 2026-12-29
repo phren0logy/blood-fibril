@@ -15,7 +15,6 @@ priv struct Model {
     browser: Option<fibril.Browser> = .None
     dir: str
     draft: str = ""
-    notes: bool = false
     rev: u64 = 0
     // Why the last attach was refused. The choice must be made again.
     refused: Option<str> = .None
@@ -49,7 +48,6 @@ pub fn Touch.open(args: [str], layouts: picker.Layouts) -> Option<Touch> needs {
         if !m.p.worker.is_empty() || m.p.service.is_some() { return .None }
         m.browser = fibril.browser(m.dir, args[start..])
         if m.browser.is_none() { return .None }
-        m.notes = start < args.len()
         // Start with the tags, so browsing needs no typing.
         m.p.pending = true
         if !picker.settle(mut m.p, mut m.browser) { return .None }

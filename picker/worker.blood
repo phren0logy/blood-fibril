@@ -1,5 +1,7 @@
 namespace picker
 
+priv const WORDS: str = "Press Enter to search by words."
+
 // Keep the linear child inside one activation. Every return path reaps it.
 // `turn` handles one frame of input and reports whether the window is open.
 fn worker_reply(mut p: State, mut browser: Option<fibril.Browser>, cmd: std.sys.Command, input: str, turn: |mut State, mut Option<fibril.Browser>| -> bool from { turn }) -> Option<str>
@@ -56,17 +58,17 @@ fn compute(mut p: State, mut browser: Option<fibril.Browser>, turn: |mut State, 
         let checked = try fibril.recheck(mut now, job)
         browser = .Some(move now)
         if checked is .Err(e) { return model_failure(e) }
-        let name = if step == .Local { "Model worker" } else { "Online search" }
+        let name = if step == .Local { "The local model" } else { "Online search" }
         let .Some(cmd) = worker_command(p, step) else { return .None }
         let reply = worker_reply(mut p, mut browser, cmd, job.input, turn) catch {
             std.sys.IoError { kind: .TimedOut, .. } => {
-                let status = if step == .Local { "Model timed out · Enter for lexical" } else { "Online search timed out · Enter for lexical" }
-                return .Some(fibril.Results { status })
+                let status = if step == .Local { "The local model timed out" } else { "Online search timed out" }
+                return .Some(fibril.Results { status, help: WORDS })
             },
             std.sys.IoError { .. } => .None,
         }
         if p.closed || !p.running || p.serial != serial { return .None }
-        let .Some(text) = move reply else { return .Some(fibril.Results { status: "$name failed · Enter for lexical" }) }
+        let .Some(text) = move reply else { return .Some(fibril.Results { status: "$name failed", help: WORDS }) }
         replies.push(move text)
     }
     let .Some(now) = std.mem.take(mut browser) else { return .None }
@@ -88,7 +90,7 @@ fn complete_model(mut p: State, serial: u64, move reply: Option<fibril.Results>)
     if !p.closed && p.running && p.serial == serial {
         p.running = false
         p.selection = .Selected
-        p.results = .Some(reply ?? fibril.Results { status: "Model worker failed · Enter for lexical" })
+        p.results = .Some(reply ?? fibril.Results { status: "The search failed", help: WORDS })
     }
 }
 
@@ -99,10 +101,10 @@ fn poll_worker(mut child: std.sys.IoChild) -> Option<std.sys.Exit> fails { std.s
 
 fn model_failure(reason: fibril.ModelError) -> Option<fibril.Results> {
     let status = match reason {
-        .Changed => "Source or catalogue changed · reopen to review",
-        .Unsupported => "Check #tag words, grants or model limits · Enter for lexical",
-        .InvalidReply => "Invalid model reply · Enter for lexical",
-        .Superseded => "Search superseded · Enter for lexical",
+        .Changed => return .Some(fibril.changed()),
+        .Unsupported => return .Some(fibril.Results { status: "This search needs #tag words and open notes", help: "Shorten it if it is long, or press Enter to search by words." }),
+        .InvalidReply => "The reply could not be used",
+        .Superseded => "A newer search replaced this one",
     }
-    .Some(fibril.Results { status })
+    .Some(fibril.Results { status, help: WORDS })
 }

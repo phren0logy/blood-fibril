@@ -1,15 +1,29 @@
 namespace picker
 
-priv fn seed(lines: str) needs { std.sys.Fs } fails { std.sys.IoError, std.os.Errno, fibril.StoreFailure } {
-    let calls: Vec<(str, str)> = [("--init", ""), ("--store", "$lines\nquit\n")]
-    for call in calls {
-        provide { std.sys.Env.Test, std.sys.Random.Fixed, std.sys.Stdio.Capture } {
-            std.sys.Env.Test.push_arg(call.0)
-            std.sys.Env.Test.push_arg("/db")
-            std.sys.Stdio.Capture.feed_text(call.1)
-            assert fibril.run_cli()? == 0
-        }
+priv fn cli(mode: str, input: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.os.Errno, fibril.StoreFailure, std.Malformed } {
+    provide { std.sys.Env.Test, std.sys.Random.Fixed, std.sys.Stdio.Capture } {
+        std.sys.Env.Test.push_arg(mode)
+        std.sys.Env.Test.push_arg("/db")
+        std.sys.Stdio.Capture.feed_text(input)
+        assert fibril.run_cli()? == 0
+        std.sys.Stdio.Capture.stdout_text()?
     }
+}
+
+priv fn seed(lines: str) needs { std.sys.Fs } fails { std.sys.IoError, std.os.Errno, fibril.StoreFailure, std.Malformed } {
+    let _ = cli("--init", "")?
+    seed_more(lines)?
+}
+
+priv fn seed_more(lines: str) needs { std.sys.Fs } fails { std.sys.IoError, std.os.Errno, fibril.StoreFailure, std.Malformed } {
+    let _ = cli("--store", "$lines\nquit\n")?
+}
+
+// A new store holding one registered draft.
+priv fn draft() -> str needs { std.sys.Fs } fails { std.sys.IoError, std.os.Errno, fibril.StoreFailure, std.Malformed, std.json.Bad } {
+    let _ = cli("--init", "")?
+    let reply = cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
+    std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?
 }
 
 priv fn row(p: State) -> str {
@@ -93,6 +107,6 @@ test "a changed catalogue refuses a tag link" {
         let _ = act(mut p, .Follow(0))
         assert settle(mut p, mut b)
         let .Some(r) = p.results else { assert false; return }
-        assert r.rows.is_empty() && r.status == "Source or catalogue changed · reopen to review"
+        assert r.rows.is_empty() && r.status == "Tags or notes changed"
     }
 }

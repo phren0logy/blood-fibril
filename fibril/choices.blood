@@ -10,6 +10,8 @@ pub struct Choice {
 pub struct Selection {
     pub handle: u64
     pub choices: Vec<Choice> = []
+    // With no choices left, whether that is because the draft has every tag.
+    pub tagged: bool
     dir: str
     object: str
     revision: u32
@@ -20,7 +22,7 @@ pub fn selection(dir: str, id: str) -> Option<Selection> needs { std.sys.Fs } {
     let .Some(c) = open_store(std.path.join(dir, "catalogue.fibril")) else { return .None }
     let .Some(i) = by_id(c, id) else { return .None }
     if c.objects[i].kind != "draft" { return .None }
-    let result = Selection { handle: i, dir: dir.clone(), object: id.clone(), revision: c.revision }
+    let result = Selection { handle: i, dir: dir.clone(), object: id.clone(), revision: c.revision, tagged: !c.objects[i].tags.is_empty() }
     for t in 0..c.tags.len() {
         if c.objects[i].tags.contains(t) { continue }
         let tag = c.tags[t]

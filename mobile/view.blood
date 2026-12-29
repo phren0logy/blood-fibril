@@ -88,14 +88,14 @@ priv fn draw_choices(m: Model, source: fibril.Selection, s: Pens, mut v: ui.View
     let armed = p.selection == .Selected
     let status = if m.refused is .Some(code) { refusal(code) }
         else if p.selection == .Composing { "Finish composing before selecting a tag" }
-        else if source.choices.is_empty() { "No unassigned tags available" }
-        else if count == 0 { "No matching tags · shorten the name" }
+        else if picker.notice(p) is .Some((title, _)) { title }
         else if armed { "Attach ${picker.tag_label(source.choices[p.matches[p.cursor]].name)}?" }
         else if count > ROWS { "Tap a tag · showing ${std.num.min(ROWS, count - start)} of $count, type to narrow" }
         else { "Tap a tag to select it" }
     v.text("status", status, s.mark)
     v.scroll("rows", ui.Box { h: .Fill, gap: 2.0 }) { mut v =>
         if m.refused.is_none() {
+            if picker.notice(p) is .Some((_, help)) { v.text("help", help, s.ink) }
             for j in start..start+ROWS {
                 if j >= count { break }
                 draw_row(p, j, armed, "", picker.choice_label(p, source, j), s, mut v)
@@ -123,6 +123,7 @@ priv fn draw_results(m: Model, s: Pens, mut v: ui.View<Tap>) {
         v.scroll("passage", ui.Box { h: .Fill }) { mut v => v.text("text", text, s.passage) }
     } else {
         v.scroll("rows", ui.Box { h: .Fill, gap: 2.0 }) { mut v =>
+            if !composing && picker.notice(p) is .Some((_, help)) { v.text("help", help, s.ink) }
             if p.results is .Some(r) {
                 let start = p.cursor / ROWS * ROWS
                 for i in start..start+ROWS {
@@ -157,7 +158,7 @@ priv fn draw_actions(m: Model, s: Pens, mut v: ui.View<Tap>) {
         if p.selection == .Composing { return }
         let root = p.preview.is_none() && p.trail.is_empty() && (p.results.is_none() || p.query.is_empty())
         button(mut v, "back", if root { "Close" } else { "Back" }, .Fixed(80.0), s.side, s.side_ink, .Act(.Dismiss))
-        if m.notes { button(mut v, "revoke", "Hide notes", .Fixed(104.0), s.side, s.side_ink, .Act(.Revoke)) }
+        if p.notes { button(mut v, "revoke", "Close notes", .Fixed(104.0), s.side, s.side_ink, .Act(.Revoke)) }
         if p.preview.is_some() { return }
         let action = if p.results is .Some(r) {
             if r.rows.is_empty() { "Search" } else if p.query.trim().is_empty() || p.cursor < r.passages { "Open" } else { "" }

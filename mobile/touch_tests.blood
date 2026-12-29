@@ -141,6 +141,12 @@ test "browsing by touch opens, follows, returns, reads and hides notes" {
         assert cli("--init", "")? == ""
         assert cli("--store", "create 0 file local - one\ncreate-tag 1 0 home\ncreate-tag 2 0 urgent\nquit\n")?.ends_with("rev 3\n")
         let store = std.sys.Fs.read("/db/catalogue.fibril")?
+        let closing = open(["/db", "--notes", "/notes", "0", "a.md"])?
+        tap(mut closing, ["actions", "revoke"])
+        assert spot(closing, ["actions", "revoke"]).is_none()
+        type_line(mut closing, "sink")
+        tap(mut closing, ["actions", "main"])
+        assert closing.model.p.results is .Some(none) && none.rows.is_empty() && none.status == "No notes open to search"
         let t = open(["/db", "--notes", "/notes", "0", "a.md"])?
         tap(mut t, ["rows", "row0"])
         assert t.model.p.query.is_empty()
@@ -162,8 +168,10 @@ test "browsing by touch opens, follows, returns, reads and hides notes" {
         std.sys.write_text("/notes/a.md", "# Sink\nchanged")?
         t.event(ui.engine.HostEvent { kind: ui.engine.EV_TICK, mods: 0, a: 0, b: 0, t_ns: 400000000 }, [])
         assert t.model.p.preview.is_none()
+        // It was the only note, so there is none left to close.
+        t.frame(0)
+        assert spot(t, ["actions", "revoke"]).is_none()
         std.sys.write_text("/notes/a.md", "# Sink\nsink in the kitchen")?
-        tap(mut t, ["actions", "revoke"])
         type_line(mut t, "sink")
         tap(mut t, ["actions", "main"])
         assert t.model.p.results is .Some(r) && r.passages == 0

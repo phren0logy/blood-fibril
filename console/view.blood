@@ -66,12 +66,19 @@ priv fn draw_row(p: picker.State, j: u64, marker: str, id: str, label: str, c: P
     }
 }
 
+// Nothing is listed. Say why, and what to do next.
+priv fn draw_notice(title: str, help: str, keys: str, c: Pens, mut v: tui.View<picker.Act>) {
+    v.text(title, tui.TextOptions { foreground: c.mark, bold: true, wrap: true, width: .Fill })
+    if !help.is_empty() { v.text(help, tui.TextOptions { foreground: c.ink, wrap: true, width: .Fill }) }
+    v.spacer(.Fill, tui.Sizing.fixed(1))
+    v.text(keys, tui.TextOptions { foreground: c.quiet, wrap: true, width: .Fill })
+}
+
 priv fn draw_choices(p: picker.State, source: fibril.Selection, c: Pens, mut v: tui.View<picker.Act>) {
     let count = p.matches.len()
     let armed = p.selection == .Selected
-    let status = if source.choices.is_empty() { "No unassigned tags available" }
-        else if count == 0 { "No matching tags · shorten the query" }
-        else if !armed { "${p.cursor + 1} of $count · check name, then ↓ to select" }
+    if picker.notice(p) is .Some((title, help)) { draw_notice(title, help, "Esc Cancel", c, mut v); return }
+    let status = if !armed { "${p.cursor + 1} of $count · check name, then ↓ to select" }
         else { "Ctrl+S  Attach ${picker.tag_label(source.choices[p.matches[p.cursor]].name)}" }
     // The status shows the whole name even when its row is shortened.
     v.text_untrusted(status, tui.TextOptions { foreground: c.mark, bold: true, wrap: true, width: .Fill })
@@ -81,7 +88,7 @@ priv fn draw_choices(p: picker.State, source: fibril.Selection, c: Pens, mut v: 
         if j < count { draw_row(p, j, if armed { "●" } else { "○" }, "", picker.choice_label(p, source, j), c, mut v) }
     }
     v.spacer(.Fill, tui.Sizing.fixed(1))
-    v.text(if armed { "↑ ↓ Move  ·  PgUp/PgDn Jump  ·  Esc Cancel" } else { "↓ Select  ·  PgUp/PgDn Jump  ·  Esc Cancel" }, tui.TextOptions { foreground: c.quiet })
+    v.text(if armed { "↑ ↓ Move  ·  PgUp/PgDn Jump  ·  Esc Cancel" } else { "↓ Select  ·  PgUp/PgDn Jump  ·  Esc Cancel" }, tui.TextOptions { foreground: c.quiet, wrap: true, width: .Fill })
 }
 
 priv fn draw_search(p: picker.State, mut s: Screen, c: Pens, room: u16, mut v: tui.View<picker.Act>) {
@@ -98,7 +105,11 @@ priv fn draw_search(p: picker.State, mut s: Screen, c: Pens, room: u16, mut v: t
         }
     }
     let .Some(r) = p.results else {
-        v.text("Enter Search  ·  Ctrl+R Revoke note access  ·  Esc Close", quiet)
+        v.text("Enter Search  ·  ${if p.notes { "Ctrl+R Close notes  ·  " } else { "" }}Esc ${picker.escape(p)}", quiet)
+        return
+    }
+    if picker.notice(p) is .Some((title, help)) {
+        draw_notice(title, help, "Enter Search  ·  Esc ${picker.escape(p)}", c, mut v)
         return
     }
     let side = mapped(p, s)
@@ -130,7 +141,7 @@ priv fn draw_search(p: picker.State, mut s: Screen, c: Pens, room: u16, mut v: t
     }
     v.spacer(.Fill, tui.Sizing.fixed(1))
     let count = r.rows.len()
-    v.text(if count == 0 { "Edit your search  ·  Esc Back" } else { "${p.cursor + 1} / $count  ·  ↑ ↓ Move  ·  PgUp/PgDn Jump  ·  Esc Back" }, quiet)
+    v.text("${p.cursor + 1} / $count  ·  ↑ ↓ Move  ·  PgUp/PgDn Jump  ·  Esc ${picker.escape(p)}", quiet)
 }
 
 priv fn lines(text: str, width: u64) -> u32 {

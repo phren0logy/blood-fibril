@@ -29,6 +29,8 @@ struct State {
     serial: u64 = 0
     pending: bool = false
     revoke: bool = false
+    // Whether any note can still be searched.
+    notes: bool = false
     query: str = ""
     matches: Vec<u64> = []
     cursor: u64 = 0
@@ -57,13 +59,16 @@ fn filter_rows(mut p: State) {
     p.cursor = 0
     p.navigated = false
     let exact: Option<u64> = .None
+    let any = std.text.lower(p.query)
+    let prefix = source.choices.any { tag => tag.name.starts_with(p.query) || tag.aliases.any { alias => alias.starts_with(p.query) } }
     for i in 0..source.choices.len() {
         let tag = source.choices[i]
-        let found = tag.name.starts_with(p.query)
+        // With no name that starts this way, offer names that contain it.
+        let found = if prefix { tag.name.starts_with(p.query) } else { std.text.lower(tag.name).contains(any) }
         if tag.name == p.query { exact = .Some(p.matches.len()) }
         for alias in tag.aliases {
             if alias == p.query { exact = .Some(p.matches.len()) }
-            if alias.starts_with(p.query) { found = true }
+            if (if prefix { alias.starts_with(p.query) } else { std.text.lower(alias).contains(any) }) { found = true }
         }
         if found {
             if i == selected && !p.query.is_empty() {
@@ -130,6 +135,24 @@ fn task(p: State) -> Task {
     if p.source.is_some() { .Choose } else if p.preview.is_some() { .Read } else { .Browse }
 }
 
+// What Escape does now.
+fn escape(p: State) -> str {
+    if p.source.is_some() { "Cancel" } else if p.running { "Stop" }
+    else if p.preview.is_some() || !p.trail.is_empty() || (p.results.is_some() && !p.query.is_empty()) { "Back" } else { "Close" }
+}
+
+// Why nothing is listed and what to do about it, in every picker.
+fn notice(p: State) -> Option<(str, str)> {
+    if p.source is .Some(source) {
+        if !p.matches.is_empty() { return .None }
+        return .Some(if !source.choices.is_empty() { ("No matching tags", "Check the spelling, or cancel. The draft stays saved.") }
+            else if source.tagged { ("The draft has every tag", "Cancel to leave it as it is.") }
+            else { ("No tags yet", "Create one with the fibril command. The draft stays saved.") })
+    }
+    let .Some(r) = p.results else { return .None }
+    if r.rows.is_empty() { .Some((r.status.clone(), r.help.clone())) } else { .None }
+}
+
 fn layout(p: State) -> Layout { p.look.layouts.for_task(task(p)) }
 
 // Tag links for the highlighted row, without the tag already being browsed.
@@ -149,7 +172,10 @@ fn configure(mut p: State, args: [str]) -> Option<u64> {
     if args.len() == 1 { return .Some(1) }
     let i: u64 = 1
     while i < args.len() {
-        if args[i] == "--notes" { return if args.len() >= i + 4 { .Some(i + 1) } else { .None } }
+        if args[i] == "--notes" {
+            p.notes = args.len() >= i + 4
+            return if p.notes { .Some(i + 1) } else { .None }
+        }
         if i + 1 >= args.len() || !args[i+1].starts_with("/") { return .None }
         if args[i] == "--worker" && p.worker.is_empty() {
             p.worker = args[i+1].clone()
@@ -282,18 +308,21 @@ fn search_now(mut p: State, mut b: fibril.Browser) needs { std.sys.Fs } {
     if p.revoke {
         fibril.revoke_notes(mut b)
         p.revoke = false
-        p.results = .Some(fibril.Results { status: "Note access revoked · edit to search again" })
+        p.notes = false
+        p.results = .Some(fibril.Results { status: "Notes are closed", help: "You can still browse tags. Reopen to search notes." })
         return
     }
     if p.results.is_some() {
         p.preview = fibril.read_passage(mut b, p.cursor + 1)
         if p.preview.is_none() {
             clear_results(mut p)
-            p.results = .Some(fibril.Results { status: "Source or catalogue changed · reopen to review" })
+            p.notes = fibril.has_notes(b)
+            p.results = .Some(fibril.changed())
         }
         return
     }
     let found = fibril.lookup(mut b, p.query)
+    p.notes = fibril.has_notes(b)
     let back = std.mem.take(mut p.restore)
     if back is .Some(step) {
         let at: Option<u64> = .None

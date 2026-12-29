@@ -38,6 +38,15 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
     defer sh.close()
     let scene = ui.Scene.new<picker.Act>(540.0, 520.0)
     present_picker(p, mut sh, mut scene)
+    if case is .Fail {
+        // Start from an open passage. The failed search must not leave it.
+        let enter = key_event(ui.engine.EV_KEY, 13)
+        route_batch(mut p, mut sh, mut scene, [enter], mut browser)
+        route_batch(mut p, mut sh, mut scene, [enter], mut browser)
+        assert (p.preview ?? "").ends_with("move sink")
+        scene.invalidate()
+        present_picker(p, mut sh, mut scene)
+    }
     route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 13, 1)], mut browser)
     assert p.running && p.serial == 1
     let turns: u64 = 0
@@ -81,7 +90,7 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
         .Edit => {
             // The same-size edit landed between polls of a live worker.
             assert edited && turns > acted
-            assert page.status == "Source or catalogue changed · reopen to review" && page.passages == 0
+            assert page.status == "Tags or notes changed" && page.passages == 0
         },
         .Escape => {
             // Nothing polls again after the key that cancelled the job.
@@ -96,8 +105,9 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
             assert !displays(p, "late") && !p.running
         },
         .Fail | .Expire => {
-            let status = if case is .Expire { "Model timed out · Enter for lexical" } else { "Model worker failed · Enter for lexical" }
-            assert page.status == status && page.passages == 0
+            let status = if case is .Expire { "The local model timed out" } else { "The local model failed" }
+            assert page.status == status && page.passages == 0 && page.rows.is_empty()
+            assert displays(p, status) && displays(p, "Press Enter to search by words.")
             route_batch(mut p, mut sh, mut scene, [enter], mut browser)
             let found = p.results ?? fibril.Results { status: "none" }
             assert found.passages == 1 && !found.status.contains("MaxSim")

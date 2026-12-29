@@ -112,9 +112,8 @@ priv fn draw_foot(p: picker.State, c: Paint, mut v: ui.View<picker.Act>) {
     v.row("foot", ui.Box { h: .Fixed(35.0), gap: 18.0, align: .Center }.with_pad_xy(14.0, 0.0)) { mut v =>
         let state = if p.look.unsaved { "■ LAYOUT NOT SAVED" } else if p.source.is_some() { "■ NOTHING ATTACHED YET" } else { "■ READ ONLY" }
         v.row("state", ui.Box {}) { mut v => v.text("label", state, pen(mut v, c.accent, STRONG, 10.0)) }
-        if p.active && p.source.is_none() && p.selection != .Composing { link(mut v, "revoke", "${modifier()}+R  Revoke notes", c, .Revoke) }
-        let back = if p.source.is_some() { "Esc  Cancel" } else if p.running { "Esc  Stop" } else if p.preview.is_some() || !p.trail.is_empty() || (p.results.is_some() && !p.query.is_empty()) { "Esc  Back" } else { "Esc  Close" }
-        link(mut v, "leave", back, c, .Dismiss)
+        if p.active && p.notes && p.selection != .Composing { link(mut v, "revoke", "${modifier()}+R  Close notes", c, .Revoke) }
+        link(mut v, "leave", "Esc  ${picker.escape(p)}", c, .Dismiss)
         link(mut v, "look", "${modifier()}+L  ${picker.layout_name(c.mode)}", c, .Layout)
         if v.width() >= 700.0 { link(mut v, "all", "+Shift  Use for all", c, .LayoutAll) }
     }
@@ -216,15 +215,16 @@ priv fn draw_choices(p: picker.State, source: fibril.Selection, c: Paint, mut v:
     v.col("entry", ui.Box {}.with_pad_xy(7.0, 6.0)) { mut v =>
         entry(p, c, mut v, "Tag name or alias", 40.0, if c.mode == .Relay { 16.0 } else { 17.0 })
     }
+    if p.selection != .Composing && picker.notice(p) is .Some((title, help)) {
+        v.col("notice", ui.Box { h: .Fill, gap: 10.0 }.with_pad_xy(15.0, 14.0)) { mut v => draw_notice(title, help, c, mut v) }
+        return
+    }
     v.col("rows", ui.Box { h: .Fill, style: v.style(ui.Style { clip_children: true }) }) { mut v =>
         for j in start..end {
             draw_row(p, j, chosen, picker.choice_label(p, source, j), "", false, c, mut v)
         }
     }
-    let status = if p.selection == .Composing { "Finish composing before selecting a tag" }
-        else if source.choices.is_empty() { "No unassigned tags available" }
-        else if count == 0 { "No matching tags · shorten the name" }
-        else { "" }
+    let status = if p.selection == .Composing { "Finish composing before selecting a tag" } else { "" }
     // The highlighted row already shows a very long name in full.
     let name = if !status.is_empty() { status } else if named > LONG { "The highlighted tag above" } else { "#${picker.tag_label(source.choices[p.matches[p.cursor]].name)}" }
     let place = if status.is_empty() { "TAG  /  ${p.cursor + 1} OF $count" } else { "TAG" }
@@ -246,7 +246,7 @@ priv fn draw_choices(p: picker.State, source: fibril.Selection, c: Paint, mut v:
         }
         line(mut v, "rule", c)
         v.row("keys", ui.Box { align: .Center }) { mut v =>
-            let help = if p.selection == .Composing { "" } else if chosen { "✓ SELECTED" } else if count > 0 { "↓ OR CLICK TO SELECT" } else { "" }
+            let help = if p.selection == .Composing { "" } else if chosen { "✓ SELECTED" } else { "↓ OR CLICK TO SELECT" }
             v.row("help", ui.Box {}) { mut v => v.text("label", help, pen(mut v, c.dim, MONO, 10.0)) }
             button(mut v, "attach", "ATTACH  ${modifier()}+Enter", c, chosen, .Apply)
         }
@@ -254,6 +254,12 @@ priv fn draw_choices(p: picker.State, source: fibril.Selection, c: Paint, mut v:
     if p.selection == .Composing { return }
     navigation(mut v)
     v.key(.Enter, ui.Mods { cmd: true }, .Apply)
+}
+
+// Nothing is listed. Say why, and what to do next.
+priv fn draw_notice(title: str, help: str, c: Paint, mut v: ui.View<picker.Act>) {
+    v.text("title", title, title_pen(mut v, c, LONG))
+    if !help.is_empty() { v.text("help", help, body_pen(mut v, c)) }
 }
 
 priv fn navigation(mut v: ui.View<picker.Act>) {
@@ -377,6 +383,11 @@ priv fn draw_article(p: picker.State, c: Paint, list: bool, mut v: ui.View<picke
     let .Some(r) = p.results else {
         v.text("title", "Find a tag or passage", title_pen(mut v, c, 0))
         v.text("copy", "Type a #tag, words, or both. Leave it empty to list every tag.", body_pen(mut v, c))
+        enter_button(p, c, mut v)
+        return
+    }
+    if picker.notice(p) is .Some((title, help)) {
+        draw_notice(title, help, c, mut v)
         enter_button(p, c, mut v)
         return
     }
@@ -546,10 +557,12 @@ priv fn draw_narrow(p: picker.State, c: Paint, mut v: ui.View<picker.Act>) {
             v.scroll("excerpt", ui.Box { h: .Fill }.with_pad_xy(15.0, 0.0)) { mut v => v.text("passage", text, body_pen(mut v, c)) }
             return
         }
-        let .Some(r) = p.results else { v.text("copy", "Type a #tag, words, or both.", body_pen(mut v, c)); return }
+        let shown = p.results is .Some(some) && !some.rows.is_empty()
+        if !shown { v.col("empty", ui.Box { h: .Fill, gap: 14.0 }.with_pad_xy(15.0, 8.0)) { mut v => draw_article(p, c, false, mut v) }; return }
+        let .Some(r) = p.results else { return }
         v.row("about", ui.Box { gap: 12.0, align: .Center }.with_pad_xy(14.0, 0.0)) { mut v =>
             v.col("line", ui.Box {}) { mut v => v.text("status", r.status, pen(mut v, c.dim, MONO, 10.0)) }
-            if !r.rows.is_empty() { v.text("place", "${p.cursor + 1} / ${r.rows.len()}", pen(mut v, c.accent, STRONG, 10.0)) }
+            v.text("place", "${p.cursor + 1} / ${r.rows.len()}", pen(mut v, c.accent, STRONG, 10.0))
         }
         draw_results(p, r, v.width(), body_height(p, v.height()) - 28.0 - lines(r.status.len(), 10.0, v.width() - 120.0) * 16.0, false, c, mut v)
     }

@@ -33,7 +33,7 @@ test "startup case collision opens without note access and later valid grants re
         let _ = update(mut p, .Changed("sink"), ui.Cmds.new())
         picker.search_now(mut p, mut b)
         let .Some(denied) = p.results else { assert false; return }
-        assert denied.passages == 0 && denied.rows.is_empty() && denied.status.ends_with("No files allowed")
+        assert denied.passages == 0 && denied.rows.is_empty() && denied.status.ends_with("No notes open to search")
         assert fibril.read_passage(mut b, 1).is_none()
         let _ = update(mut p, .Changed("#home"), ui.Cmds.new())
         picker.search_now(mut p, mut b)
@@ -240,7 +240,7 @@ test "search revoke during preedit survives cancellation and queued Enter" {
             let .Some(now) = move browser else { assert false; return }
             if move job is .Some(request) { assert (try fibril.finish_job(mut now, move request, .Local, ["p1 1\n"])) is .Err(.Superseded) }
             assert !p.running && !p.pending && p.preview.is_none()
-            assert fibril.lookup(mut now, p.query).status.contains("No files allowed")
+            assert fibril.lookup(mut now, p.query).status.contains("No notes open to search")
         }
         assert std.sys.Fs.read("/db/catalogue.fibril")? == before
     }
@@ -267,7 +267,7 @@ test "open preview expires on an idle poll after an equal size source edit" {
         std.sys.write_text("/db/a.md", "amber\n\nlater")?
         route_batch(mut p, mut sh, mut scene, [], mut browser)
         assert p.preview.is_none() && !displays(p, old)
-        assert displays(p, "Source or catalogue changed · reopen to review")
+        assert displays(p, "Tags or notes changed")
     }
 }
 
@@ -327,7 +327,7 @@ test "typed multilingual words open the chosen passage and lose it after an edit
             }
             route_batch(mut p, mut sh, mut scene, [], mut browser)
             assert p.preview.is_none() && !displays(p, TIED)
-            assert displays(p, if loss == .Revoke { "Note access revoked · edit to search again" } else { "Source or catalogue changed · reopen to review" })
+            assert displays(p, if loss == .Revoke { "Notes are closed" } else { "Tags or notes changed" })
             // Asking again cannot bring the passage back.
             route_batch(mut p, mut sh, mut scene, [enter, enter], mut browser)
             assert p.preview.is_none()

@@ -6,11 +6,11 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Stdio, std.sys.Env, std.sys
     let browser: Option<fibril.Browser> = .None
     if args.len() == 2 {
         p.source = fibril.selection(args[0], args[1])
-        if p.source.is_none() { return 3 }
+        if p.source.is_none() { std.sys.Stdio.eprintln("fibril-picker could not open this catalogue or draft. The draft is unchanged."); return 3 }
         picker.filter_rows(mut p)
     } else if picker.configure(mut p, args.view_of()) is .Some(start) {
         browser = fibril.browser(args[0], args.items.slice(start, args.len()))
-        if browser.is_none() { return 3 }
+        if browser.is_none() { std.sys.Stdio.eprintln("fibril-picker could not open this catalogue or one of its notes"); return 3 }
     } else {
         std.sys.Stdio.eprintln("usage: fibril-picker DIR [DRAFT_ID | [--worker ABSOLUTE] [--online ABSOLUTE FORMAT URL MODEL] --notes ROOT FILE_HANDLE RELATIVE.md ...]")
         return 2
@@ -22,7 +22,7 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Stdio, std.sys.Env, std.sys
         let height: f32 = if browsing { 520.0 } else { 420.0 }
         let sh = ui.Window.open(width, height, "FibrilPicker", .Dark, .Standard {})
         defer sh.close()
-        if !sh.is_open() { return 3 }
+        if !sh.is_open() { std.sys.Stdio.eprintln("fibril-picker could not open a window"); return 3 }
         load_fonts(mut sh)
         let scene = ui.Scene.new<picker.Act>(width, height)
         // Observe preedit before shortcut dispatch. Consuming it in the field

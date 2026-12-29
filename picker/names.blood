@@ -43,6 +43,11 @@ fn choice_label(p: State, source: fibril.Selection, row: u64) -> str {
     for alias in tag.aliases {
         if alias.starts_with(p.query) { return "$label  ·  alias ${tag_label(alias)}" }
     }
+    let part = std.text.lower(p.query)
+    if std.text.lower(tag.name).contains(part) { return label }
+    for alias in tag.aliases {
+        if std.text.lower(alias).contains(part) { return "$label  ·  alias ${tag_label(alias)}" }
+    }
     label
 }
 

@@ -189,13 +189,13 @@ test "picker search sends text to the named server only when every earlier step 
             assert stopped == (case == .Escaped || case == .Revoked)
             assert page.status == match case {
                 .Escaped => "none",
-                .Revoked => "Note access revoked · edit to search again",
+                .Revoked => "Notes are closed",
                 .Alone => "Online ranking · check the source",
                 .Both => "Local + online · check the source",
-                .LocalFails => "Model worker failed · Enter for lexical",
-                .Edited => "Source or catalogue changed · reopen to review",
-                .Refused => "Online search failed · Enter for lexical",
-                .Silent => "Online search timed out · Enter for lexical",
+                .LocalFails => "The local model failed",
+                .Edited => "Tags or notes changed",
+                .Refused => "Online search failed",
+                .Silent => "Online search timed out",
             }
             assert edited == (case == .Edited)
             assert page.passages == (if case == .Alone || case == .Both { 1 } else { 0 })

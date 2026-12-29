@@ -15,14 +15,14 @@ test "desktop lookup separates tags from grants and rechecks each preview" {
         let .Some(plain) = browser("/db", []) else { assert false; return }
         assert lookup(mut plain, "").rows == ["#home", "#homework"]
         assert lookup(mut plain, "#house").rows == ["#1 file [home]", "#2 draft [home]"]
-        assert lookup(mut plain, "#home sink").status.ends_with("No files allowed")
+        assert lookup(mut plain, "#home sink").status.ends_with("No notes open to search")
         assert lookup(mut plain, "#absent").rows.is_empty()
         assert browser("/db", ["/notes", "2", "a.md"]).is_none()
         assert browser("/db", ["/notes", "0", "a.md", "1", "a.md"]).is_none()
         let grants = ["/notes", "0", "a.md", "1", "b.md"]
         let .Some(b) = browser("/db", grants) else { assert false; return }
         assert lookup(mut b, "sink").passages == 2
-        assert lookup(mut b, "#missing sink").status.ends_with("No searchable notes in scope")
+        assert lookup(mut b, "#missing sink").status == "Nothing has that tag"
         assert lookup(mut b, "#home absent").status.ends_with("No matching passages")
         let page = lookup(mut b, "#house sink")
         assert page.passages == 1 && page.rows == ["Tagged · #1 file · Inside · passage 1 · lexical 1", "#2 draft [home]"]

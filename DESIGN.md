@@ -78,7 +78,9 @@ needs no grants. An optional explicit list of local file handles and relative
 Markdown paths lasts for one window. The CLI and desktop share grant checks,
 scope selection, Avidity ranking and page validation. Each owns its display.
 Submission, model completion and preview recheck the selected sources. Losing focus
-clears displayed results. A changed catalogue requires reopening the window.
+clears displayed results. A changed catalogue
+closes every note and refuses the current request. The next one uses the new
+tags. Only reopening the window opens notes again.
 
 In attachment mode the same picker takes one local draft
 ID. It filters a sorted snapshot without file I/O while typing and submits

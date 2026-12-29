@@ -77,7 +77,7 @@ test "model scope change is visible and distinct from unsupported input and work
         let result = try fibril.finish_job(mut b, move job, .Local, ["p1 2\n"])
         let .Err(reason) = result else { assert false; return }
         picker.complete_model(mut p, 0, picker.model_failure(reason))
-        assert displays(p, "Source or catalogue changed · reopen to review")
+        assert displays(p, "Tags or notes changed")
         assert fibril.read_passage(mut b, 1).is_none()
         let .Some(fresh) = fibril.browser("/db", ["/db", "0", "a.md"]) else { assert false; return }
         std.sys.write_text("/db/a.md", "newer")?
@@ -85,9 +85,9 @@ test "model scope change is visible and distinct from unsupported input and work
         let .Err(unsupported) = try fibril.prepare(mut b, "missing tag") else { assert false; return }
         p.running = true
         picker.complete_model(mut p, 0, picker.model_failure(unsupported))
-        assert displays(p, "Check #tag words, grants or model limits · Enter for lexical")
+        assert displays(p, "This search needs #tag words and open notes")
         p.running = true
         picker.complete_model(mut p, 0, .None)
-        assert displays(p, "Model worker failed · Enter for lexical")
+        assert displays(p, "The search failed")
     }
 }

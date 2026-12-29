@@ -18,7 +18,7 @@ for what has and has not been checked on Apple systems. Android is untested.
 | **Attach** | Attaches the selected tag. It appears only after you select one. |
 | **Open** or **Search** | Opens the selected tag or passage, or runs the word search |
 | **Back**, **Close** or **Cancel** | Goes back one step, or leaves without attaching |
-| **Hide notes** | Ends note access for this screen |
+| **Close notes** | Ends note access for this screen |
 | The layout name, such as **Relay** | Moves this task to its next [layout](picker.md#layouts) |
 | **Use for all** | Uses this layout for choosing, browsing and reading |
 

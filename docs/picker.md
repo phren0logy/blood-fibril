@@ -57,7 +57,7 @@ beside the picker, run `patchelf --set-rpath '$ORIGIN/lib' build/fibril-picker`.
 | Start or resume in the picker | Ctrl+K | Command+K |
 | Attach a selected tag in a draft window | Ctrl+Enter | Command+Return |
 | Search by words or preview a passage in a browse window | Enter | Return |
-| Revoke all note access in a browse window | Ctrl+R | Command+R |
+| Close all notes in a browse window | Ctrl+R | Command+R |
 | Run the chosen model or online search in a configured browse window | Ctrl+Enter | Command+Return |
 | Change between local, online and both, when both are set up | Ctrl+T | Command+T |
 | Move this task to its next [layout](#layouts) | Ctrl+L | Command+L |
@@ -110,7 +110,8 @@ the colon. A Marrow draft number or a CLI file handle will not work.
 
 1. Activate the picker with Ctrl+K or Command+K. Wait for the field. If the
    start prompt remains, repeat the shortcut. Never type ahead.
-2. Type a case-sensitive prefix of an unassigned tag or alias. Check the
+2. Type the start of an unassigned tag or alias. Capitals count. If nothing
+   starts that way, names that contain the text appear, in any case. Check the
    canonical name beside ○. Press Down or click a row to select it (›). Further arrows
    move the selection. Page Up and Page Down move six rows. Add Ctrl or
    Command to jump to the first or last match. Home and End edit the query.
@@ -156,9 +157,16 @@ Use arrows to navigate and Enter to browse a tag, search or preview a
 passage. Escape goes back one step, so a tag opened from the list returns to
 the list, then closes the window. Open excerpts are checked
 on idle polls too. A changed source or catalogue clears the preview.
+After a changed note, search again to use the others. After a changed catalogue,
+search again to browse the new tags. All notes stay closed until you reopen.
 Revoke all note access with Ctrl+R or Command+R, even during composition.
 Reopen and choose files again to renew access. Browse mode writes nothing
 to the catalogue or standard output.
+
+When nothing is listed, every picker says why and what to do next: no tags yet,
+no match, a tag nothing has, no notes open, changed tags or notes, or a failed
+search. The draft picker also says that the draft stays saved. If a picker cannot
+open the catalogue, draft or a note, it exits with code 3 and says so on standard error.
 
 ## In a terminal
 
@@ -176,7 +184,7 @@ blood build console.main --opt 1 -o build/fibril-tui
 | Search by words, open a tag or preview a passage | Enter |
 | Run the chosen model or online search | Ctrl+G |
 | Change between local, online and both | Ctrl+T |
-| Revoke all note access | Ctrl+R |
+| Close all notes | Ctrl+R |
 | Next layout, or use this one for every task | Ctrl+L, F2 |
 | Open a numbered tag link in Sonar | Alt+1 to Alt+6 |
 | Back, or cancel at once | Escape, Ctrl+C |
@@ -300,7 +308,7 @@ No embedding is reused across requests.
 The picker passes only `HOME` and `BLOOD_THREADS=4` to the
 worker. The ONNX worker always uses four threads. Original Markdown spelling and byte
 ranges are preserved. Oversize requests and
-truncated encodings fail as a whole. Use Enter for lexical search, including
+truncated encodings fail as a whole. Use Enter to search by words, including
 while the worker is busy or after a failed model request. The picker stops
 the worker after 180 seconds and discards partial results. A valid request
 can exceed that deadline. Escape stops the worker. Editing, composing,
