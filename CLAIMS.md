@@ -1914,6 +1914,10 @@ were backed up. SHA-256 prefixes:
 | Mac | `c3ff032cb1b8` | `fc3ca03f50e4`, `a998e5840380` |
 
 beefmarchy first received the workflow's own CLI build, `dc9a3547e6ec`, made without
-`--opt 1`. The Strix build exposed the difference and it was replaced. Marrow reports
-that its paired check with `1064b84` passed on Linux with that first CLI and this
-picker. It covered cancelling, a stale refusal, a retry and opening the note afterwards.
+`--opt 1`. The Strix build exposed the difference and it was replaced.
+
+Marrow reports that its paired check with `1064b84` passed on beefmarchy and Strix with
+the files above. The check covers cancelling, a stale refusal, a retry and opening the
+note afterwards. Strix also passed cancelling input method text. On the Mac, registering,
+tagging and finding a note through the command passed and left the note unchanged. The
+two Mac pickers were only matched by hash, not opened.
