@@ -108,7 +108,8 @@ Treat missing replies after launch as uncertain.
 Marrow shows “Saved locally” before launch and keeps the invoking control,
 profile and saved ID. The chooser waits for Ctrl+K in its own window
 before focusing the query. Never synthesize activation in the launcher.
-When the host reports keyboard focus loss, the chooser keeps the query
+On macOS use Command for the Ctrl shortcuts here. When the window or
+query field loses focus, the chooser keeps the query
 and disarms attachment. Ctrl+K resumes. Require fresh navigation before
 Ctrl+Enter can attach, even when the query already identifies one tag.
 Down selects the suggested canonical tag. Further arrows move the selection.

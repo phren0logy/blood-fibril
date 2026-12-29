@@ -137,7 +137,8 @@ catalogue ID returned by registration. Press Ctrl+K and wait for the search
 field. If the start prompt stays visible, press Ctrl+K again. A keyboard
 that first connects after the window opens can lose its first keystroke.
 The picker ignores typing and navigation until it receives Ctrl+K.
-If the attachment window loses focus, Ctrl+K resumes the existing query.
+If the attachment window or query field loses focus, including a click
+outside the field, Ctrl+K resumes the existing query.
 Review the displayed name, press Down to select it again, then Ctrl+Enter.
 Escape cancels at the resume prompt. A valid shorter name can be a
 different tag, so check the canonical name before attaching.
@@ -155,6 +156,8 @@ canonical name beside Ctrl+Enter, then press Ctrl+Enter to attach it.
 Plain Enter never attaches a tag. Escape cancels. Home and End edit the query.
 Only unassigned tags appear. A changed catalogue requires a new selection.
 The CLI continues to work without a window or native graphics runtime.
+On macOS use Command in place of Ctrl for these shortcuts. Plain Up and
+Down navigate the list. Modified arrows remain available to the editor.
 
 After the normal verification workflow builds the CLI, run
 `blood run workflow.main -- desktop "$PWD/fibril-picker"` on Linux with

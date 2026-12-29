@@ -1,8 +1,6 @@
 namespace desktop
 
 priv fn navigation(mut v: ui.View<Message>) {
-    v.key(.Down, ui.Mods {}, .Down)
-    v.key(.Up, ui.Mods {}, .Up)
     v.key(.PageUp, ui.Mods {}, .Previous)
     v.key(.PageDown, ui.Mods {}, .Next)
     v.key(.PageUp, ui.Mods { cmd: true }, .First)
@@ -10,16 +8,17 @@ priv fn navigation(mut v: ui.View<Message>) {
 }
 
 priv fn draw_search(p: Picker, mut v: ui.View<Message>) {
+    let modifier = if std.os.macos() { "Cmd" } else { "Ctrl" }
     v.field("query", "#tag, words, or #tag words", p.query, ui.FieldSpec {}) { move text => .Changed(move text) }
     if p.selection == .Composing { return }
     navigation(mut v)
     v.key(.Enter, ui.Mods {}, .Accept)
     v.key(.Char { ch: 'r' }, ui.Mods { cmd: true }, .Revoke)
-    v.text("access", "Ctrl+R  Revoke note access", ui.StyleId.none())
+    v.text("access", "$modifier+R  Revoke note access", ui.StyleId.none())
     if p.running { v.text("running", "Local search…   Esc  Cancel", ui.StyleId.none()); return }
     if !p.worker.is_empty() {
         v.key(.Enter, ui.Mods { cmd: true }, .Semantic)
-        v.text("model", "Ctrl+Enter  Local model · #tag words · up to 8 passages", ui.StyleId.none())
+        v.text("model", "$modifier+Enter  Local model · #tag words · up to 8 passages", ui.StyleId.none())
     }
     if p.preview is .Some(text) {
         v.text("back", "Esc  Back to results", ui.StyleId.none())

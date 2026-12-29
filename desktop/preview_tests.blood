@@ -42,6 +42,7 @@ priv fn displays(p: Picker, label: str) -> bool {
 }
 
 test "truncated text shows the actual suffix choice and cannot reuse the previous selection" {
+    let modifier = if std.os.macos() { "Cmd" } else { "Ctrl" }
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all("/db")?
         assert picker_cli("--init", "")? == ""
@@ -53,14 +54,14 @@ test "truncated text shows the actual suffix choice and cannot reuse the previou
         let _ = update(mut p, .Focus, ui.Cmds.new())
         let _ = update(mut p, .Changed("espresso"), ui.Cmds.new())
         let _ = update(mut p, .Down, ui.Cmds.new())
-        assert displays(p, "Ctrl+Enter  Attach café/Δ")
-        assert !displays(p, "Ctrl+Enter  Attach espresso")
+        assert displays(p, "$modifier+Enter  Attach café/Δ")
+        assert !displays(p, "$modifier+Enter  Attach espresso")
         let _ = update(mut p, .Changed("café/Δ"), ui.Cmds.new())
         let _ = update(mut p, .Down, ui.Cmds.new())
         assert displays(p, "▶  café/Δ")
-        assert displays(p, "Ctrl+Enter  Attach café/Δ")
+        assert displays(p, "$modifier+Enter  Attach café/Δ")
         blur(mut p)
-        assert displays(p, "Focus changed · Ctrl+K  Resume and review")
+        assert displays(p, "Focus changed · $modifier+K  Resume and review")
         let _ = update(mut p, .Changed("afé/Δ"), ui.Cmds.new())
         let _ = update(mut p, .Down, ui.Cmds.new())
         let _ = update(mut p, .Apply, ui.Cmds.new())
@@ -76,7 +77,7 @@ test "truncated text shows the actual suffix choice and cannot reuse the previou
         assert p.chosen.is_none() && !p.closed
         let _ = update(mut p, .Down, ui.Cmds.new())
         assert displays(p, "▶  afé/Δ")
-        assert displays(p, "Ctrl+Enter  Attach afé/Δ")
+        assert displays(p, "$modifier+Enter  Attach afé/Δ")
         let _ = update(mut p, .Accept, ui.Cmds.new())
         assert p.chosen.is_none() && !p.closed
         let _ = update(mut p, .Apply, ui.Cmds.new())

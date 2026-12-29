@@ -494,3 +494,21 @@ the change. Check leading whitespace with LF and CRLF, both fence markers,
 a heading before the fence, and copied reader labels. Ordinary leading
 blank lines preserve byte offsets and an ordinary wikilink stays eligible.
 These are synthetic reader checks. No editor or live vault was used.
+
+## Field focus, composition and arrows on 947e240 plus this change
+
+Run `blood test desktop` with Blood 0.0.26. The independent headless
+controls failed before the fix on Linux. Clicking the margin at (1,1)
+allowed an empty query to attach afé/Δ after typing café/Δ, or reuse the
+selection made before the click. Both must leave draft 0 untagged at
+revision 4. Window and field resume must attach only café/Δ at revision 5.
+After a preedit frame, cancellation or a commit event followed immediately
+by Down and Ctrl+Enter previously missed confirmation. Both now require
+fresh selection and read back the first tag at revision 5. These events
+test shortcut routing, not an operating system input method.
+
+The Mac report on 947e240 retained the query but the editor consumed Down.
+A separate native test dispatches Down, Down, Up, Down in individual polls
+and checks the displayed target, draft ID and stored tag ID at revision 5.
+Keep the 20 activation splits independent of that navigation check.
+Require Mac verification and a separate integrated desktop run before release.

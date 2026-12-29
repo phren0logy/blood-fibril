@@ -70,12 +70,13 @@ priv fn navigate(mut p: Picker, msg: Message) {
 }
 
 priv fn draw(p: Picker, mut v: ui.View<Message>) {
+    let modifier = if std.os.macos() { "Cmd" } else { "Ctrl" }
     v.col("picker", ui.Box { gap: 12.0 }.with_pad_all(20.0)) { mut v =>
         let heading = if p.source is .Some(s) { "Add a tag to saved draft #${s.handle}" } else { "Find tagged items and passages" }
         v.text("heading", heading, ui.StyleId.none())
         v.key(.Escape, ui.Mods {}, .Dismiss)
         if !p.active {
-            let start = if p.selection == .Suspended { "Focus changed · Ctrl+K  Resume and review" } else { "Ctrl+K  Start" }
+            let start = if p.selection == .Suspended { "Focus changed · $modifier+K  Resume and review" } else { "$modifier+K  Start" }
             v.text("start", start, ui.StyleId.none())
             v.text("help", "Wait for the search field before typing.     Esc  Cancel", ui.StyleId.none())
             v.key(.Char { ch: 'k' }, ui.Mods { cmd: true }, .Focus)
@@ -89,7 +90,7 @@ priv fn draw(p: Picker, mut v: ui.View<Message>) {
             else if source.choices.is_empty() { "No unassigned tags available" }
             else if count == 0 { "No matching tags · shorten the query" }
             else if p.selection == .Suggested { "${p.cursor + 1} of $count · check name, then ↓ to select" }
-            else { "Ctrl+Enter  Attach ${source.choices[p.matches[p.cursor]].name}" }
+            else { "$modifier+Enter  Attach ${source.choices[p.matches[p.cursor]].name}" }
         v.text("count", status, ui.StyleId.none())
         for j in start..start+PAGE {
             if j >= count { break }

@@ -1,0 +1,99 @@
+namespace desktop
+
+@derive(Copy, Eq)
+priv enum FocusCase { Stale, Full, Resume, ClickResume, Cancel, Commit, Arrows }
+
+priv fn check_focus(mode: FocusCase) needs { ui.WindowHost } fails { std.sys.IoError, std.os.Errno, fibril.StoreFailure, std.Malformed, std.json.Bad } {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        assert picker_cli("--init", "")? == ""
+        let reply = picker_cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
+        let id = std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?
+        assert picker_cli("--store", "create 1 file local - seed\ncreate-tag 2 1 afé/Δ\ncreate-tag 3 1 café/Δ\nquit\n")?.ends_with("rev 4\n")
+        let p = Picker { source: fibril.selection("/db", id) }
+        filter_rows(mut p)
+        let sh = ui.Window.headless(.Dark)
+        defer sh.close()
+        let scene = ui.Scene.new<Message>(540.0, 380.0)
+        let browser: Option<fibril.Browser> = .None
+        present_picker(p, mut sh, mut scene)
+        let k = key_event(ui.engine.EV_KEY, 107, 1)
+        let down = key_event(ui.engine.EV_KEY, 63233)
+        let apply = key_event(ui.engine.EV_KEY, 13, 1)
+        let blur = key_event(ui.engine.EV_BLUR, 0)
+        let focus = key_event(ui.engine.EV_FOCUS, 0)
+        let ime = mode == .Commit || mode == .Cancel
+        let first: Vec<ui.engine.HostEvent> = if mode == .Stale || ime { [k, down] } else { [k] }
+        route_batch(mut p, mut sh, mut scene, first, mut browser)
+        present_picker(p, mut sh, mut scene)
+        assert scene.focused() == ui.key("picker").child("query")
+        let full: Vec<ui.engine.HostEvent> = [
+            key_event(ui.engine.EV_TEXT, 99), key_event(ui.engine.EV_TEXT, 97),
+            key_event(ui.engine.EV_TEXT, 102), key_event(ui.engine.EV_TEXT, 233),
+            key_event(ui.engine.EV_TEXT, 47), key_event(ui.engine.EV_TEXT, 916), down, apply
+        ]
+        if mode == .Arrows {
+            let up = key_event(ui.engine.EV_KEY, 63232)
+            let modifier = if std.os.macos() { "Cmd" } else { "Ctrl" }
+            for arrow in [down, down, up, down] {
+                route_batch(mut p, mut sh, mut scene, [arrow], mut browser)
+                present_picker(p, mut sh, mut scene)
+                assert p.selection == .Selected && scene.focused() == ui.key("picker").child("query")
+                if arrow.a == 63232 { assert displays(p, "$modifier+Enter  Attach afé/Δ") }
+            }
+            assert displays(p, "$modifier+Enter  Attach café/Δ")
+            route_batch(mut p, mut sh, mut scene, [apply], mut browser)
+            let .Some(i) = p.chosen else { assert false; return }
+            let .Some(src) = p.source else { assert false; return }
+            assert fibril.attach(src, i) == "ok"
+            let get = r#"{"version":1,"op":"get","id":"ID"}"#.replace("ID", id)
+            let read = picker_cli("--api", get)?
+            let obj = std.json.Cursor.new(read).field("objects")?.index(0)?
+            assert obj.field("id")?.as_str()? == id
+            let tag = obj.field("tags")?.index(0)?
+            assert tag.field("name")?.as_str()? == "café/Δ"
+            assert tag.field("id")?.as_str()? == id.replace(":1", ":4")
+            assert picker_cli("--store", "get 0\nquit\n")?.ends_with("[café/Δ]\nrev 5\n")
+            return
+        } else if ime {
+            let begin: Vec<ui.engine.HostEvent> = [key_event(ui.engine.EV_PREEDIT, 0, 1), apply]
+            route_batch(mut p, mut sh, mut scene, begin, mut browser)
+            assert p.selection == .Composing && p.chosen.is_none()
+            present_picker(p, mut sh, mut scene)
+            let exit = if mode == .Commit { ui.engine.EV_COMMIT } else { ui.engine.EV_PREEDIT }
+            let end: Vec<ui.engine.HostEvent> = [key_event(exit, 0), down, apply]
+            route_batch(mut p, mut sh, mut scene, end, mut browser)
+        } else if mode == .Resume {
+            let cycle: Vec<ui.engine.HostEvent> = [blur, focus, down, apply, k]
+            route_batch(mut p, mut sh, mut scene, cycle, mut browser)
+            assert p.active && p.query.is_empty() && !p.closed && p.chosen.is_none()
+        } else {
+            let click: Vec<ui.engine.HostEvent> = [
+                ui.engine.HostEvent { kind: ui.engine.EV_DOWN, mods: 0, a: 16, b: 16, t_ns: 1 },
+                ui.engine.HostEvent { kind: ui.engine.EV_UP, mods: 0, a: 16, b: 16, t_ns: 1 }
+            ]
+            route_batch(mut p, mut sh, mut scene, click, mut browser)
+            assert !p.active && p.selection == .Suspended && p.chosen.is_none()
+            present_picker(p, mut sh, mut scene)
+            if mode == .ClickResume {
+                route_batch(mut p, mut sh, mut scene, [k], mut browser)
+            }
+        }
+        let stale: Vec<ui.engine.HostEvent> = [key_event(ui.engine.EV_TEXT, 99), apply]
+        if mode == .Stale { route_batch(mut p, mut sh, mut scene, stale, mut browser) }
+        else if !ime { route_batch(mut p, mut sh, mut scene, full, mut browser) }
+        if p.chosen is .Some(i) && p.source is .Some(src) { assert fibril.attach(src, i) == "ok" }
+        let readback = picker_cli("--store", "get 0\nquit\n")?
+        if ime { assert readback.ends_with("[afé/Δ]\nrev 5\n") }
+        else if mode == .Resume || mode == .ClickResume { assert readback.ends_with("[café/Δ]\nrev 5\n") }
+        else { assert readback.ends_with("[]\nrev 4\n") }
+    }
+}
+
+test "picker stale selection after margin click" { provide { ui.WindowHost } { check_focus(.Stale)? } }
+test "picker full input after margin click" { provide { ui.WindowHost } { check_focus(.Full)? } }
+test "picker IME cancellation then fresh navigation" { provide { ui.WindowHost } { check_focus(.Cancel)? } }
+test "picker active empty resume" { provide { ui.WindowHost } { check_focus(.Resume)? } }
+test "picker resumes after margin click with a fresh selection" { provide { ui.WindowHost } { check_focus(.ClickResume)? } }
+test "picker IME commit then fresh navigation" { provide { ui.WindowHost } { check_focus(.Commit)? } }
+test "picker arrows select the displayed tag ID across separate polls" { provide { ui.WindowHost } { check_focus(.Arrows)? } }
