@@ -610,3 +610,23 @@ The probe rejected a missing thread setting, 24 and an extra environment
 entry with exit 5. The real picker passed cancellation with lexical fallback,
 revocation and completion. The 180-second whole-process timeout still applies.
 This check does not change the installed desktop or release pin.
+
+## Offline receiver replay on 49d18bb plus this change
+
+With Blood 0.0.26 build `blood build cli.main -o blood-fibril`. After
+Circulation releases the exact reviewed 296-byte pair, run
+`blood run workflow.main -- received /absolute/path/to/released.json`.
+Circulation owns acceptance of the sender, receiver, run and digest.
+The consumer only checks the released bytes and local access behavior.
+
+The verify workflow uses a synthetic pair. Three CLI processes share one
+disposable catalogue. The first grants only pond, excludes willow and the
+decoy, then revokes pond. The second reopens without a preview or grants
+and adds the local tag reviewed. The third sees the same local bindings
+and revision 4 after the same export is staged again in a fresh directory.
+It must select a collection before granting anything. Selecting it alone
+must reveal no passage. The catalogue must remain byte-identical across
+replay. In a disposable control, inserting an extra pond grant immediately
+after selecting the replay directory changed a successful run to exit 1.
+This tests local replay. It cannot establish transport acceptance or
+authenticate an arbitrary file supplied on the command line.
