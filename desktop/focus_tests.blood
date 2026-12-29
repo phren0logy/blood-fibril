@@ -14,7 +14,7 @@ priv fn check_focus(mode: FocusCase) needs { ui.WindowHost } fails { std.sys.IoE
         picker.filter_rows(mut p)
         let sh = ui.Window.headless(.Dark)
         defer sh.close()
-        let scene = ui.Scene.new<picker.Act>(540.0, 380.0)
+        let scene = ui.Scene.new<picker.Act>(540.0, 420.0)
         let browser: Option<fibril.Browser> = .None
         present_picker(p, mut sh, mut scene)
         let k = key_event(ui.engine.EV_KEY, 107, 1)
@@ -26,7 +26,7 @@ priv fn check_focus(mode: FocusCase) needs { ui.WindowHost } fails { std.sys.IoE
         let first: Vec<ui.engine.HostEvent> = if mode == .Stale || ime { [k, down] } else { [k] }
         route_batch(mut p, mut sh, mut scene, first, mut browser)
         present_picker(p, mut sh, mut scene)
-        assert scene.focused() == ui.key("picker").child("query")
+        assert scene.focused() == field_id(p)
         let full: Vec<ui.engine.HostEvent> = [
             key_event(ui.engine.EV_TEXT, 99), key_event(ui.engine.EV_TEXT, 97),
             key_event(ui.engine.EV_TEXT, 102), key_event(ui.engine.EV_TEXT, 233),
@@ -55,14 +55,13 @@ priv fn check_focus(mode: FocusCase) needs { ui.WindowHost } fails { std.sys.IoE
             let mods = if mode == .Held { ui.engine.MOD_REPEAT } else { 0 }
             let up = key_event(ui.engine.EV_KEY, 63232, mods)
             let next = key_event(ui.engine.EV_KEY, 63233, mods)
-            let modifier = if std.os.macos() { "Cmd" } else { "Ctrl" }
             for arrow in [down, next, up, next] {
                 route_batch(mut p, mut sh, mut scene, [arrow], mut browser)
                 present_picker(p, mut sh, mut scene)
-                assert p.selection == .Selected && scene.focused() == ui.key("picker").child("query")
-                if arrow.a == 63232 { assert displays(p, "$modifier+Enter  Attach afé/Δ") }
+                assert p.selection == .Selected && scene.focused() == field_id(p)
+                if arrow.a == 63232 { assert offers(p, "afé/Δ") }
             }
-            assert displays(p, "$modifier+Enter  Attach café/Δ")
+            assert offers(p, "café/Δ")
             route_batch(mut p, mut sh, mut scene, [apply], mut browser)
             let .Some(i) = p.chosen else { assert false; return }
             let .Some(src) = p.source else { assert false; return }
@@ -172,7 +171,7 @@ test "search moves on the first Down after preedit cancellation" {
         let cancel = key_event(ui.engine.EV_PREEDIT, 0)
         let down = key_event(ui.engine.EV_KEY, 63233)
         route_batch(mut p, mut sh, mut scene, [start, cancel, down], mut browser)
-        assert p.cursor == 1 && marks(p, "●", "b")
+        assert p.cursor == 1 && marks(p, "›", "b")
     }
 }
 
@@ -187,7 +186,7 @@ test "resume forgets pre-blur navigation when cafe becomes an exact match" {
         picker.filter_rows(mut p)
         let sh = ui.Window.headless(.Dark)
         defer sh.close()
-        let scene = ui.Scene.new<picker.Act>(540.0, 380.0)
+        let scene = ui.Scene.new<picker.Act>(540.0, 420.0)
         let browser: Option<fibril.Browser> = .None
         present_picker(p, mut sh, mut scene)
         let k = key_event(ui.engine.EV_KEY, 107, 1)

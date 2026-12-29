@@ -65,7 +65,7 @@ priv fn picker_cli(mode: str, input: str, dir: str = "/db") -> str needs { std.s
 }
 
 priv fn texts(p: picker.State) -> Vec<str> {
-    let v = ui.View.new<picker.Act>(64, 540.0, 380.0)
+    let v = ui.View.new<picker.Act>(64, 540.0, 420.0)
     draw(p, mut v)
     let bytes = std.bytes.Bytes.from_vec(v.decl.bytes.clone())
     let all: Vec<str> = []
@@ -78,6 +78,24 @@ priv fn texts(p: picker.State) -> Vec<str> {
 }
 
 priv fn displays(p: picker.State, label: str) -> bool { texts(p).contains(label) }
+
+// The target line names the tag and the button is armed for it.
+priv fn offers(p: picker.State, name: str) -> bool {
+    let modifier = if std.os.macos() { "Cmd" } else { "Ctrl" }
+    p.selection == .Selected && displays(p, "#$name") && displays(p, "ATTACH  $modifier+Enter")
+}
+
+priv fn rows_id(p: picker.State, width: f32) -> ui.Id {
+    let root = ui.key("picker")
+    if p.source.is_some() { return root.child("rows") }
+    let page = root.child("reading")
+    let at = if width < 800.0 { page.child("main") } else { match picker.layout(p) {
+        .Relay => page.child("aside"),
+        .Sonar => page.child("map").child("center").child("card").child("page").child("frame").child("edge"),
+        .Press => page.child("main"),
+    } }
+    at.child("rows")
+}
 
 // The marker sits beside its label on the same row.
 priv fn marks(p: picker.State, marker: str, label: str) -> bool {
@@ -99,14 +117,14 @@ test "truncated text shows the actual suffix choice and cannot reuse the previou
         let _ = update(mut p, .Focus, ui.Cmds.new())
         let _ = update(mut p, .Changed("espresso"), ui.Cmds.new())
         let _ = update(mut p, .Down, ui.Cmds.new())
-        assert displays(p, "$modifier+Enter  Attach café/Δ")
-        assert !displays(p, "$modifier+Enter  Attach espresso")
+        assert offers(p, "café/Δ")
+        assert !offers(p, "espresso")
         let _ = update(mut p, .Changed("café/Δ"), ui.Cmds.new())
         let _ = update(mut p, .Down, ui.Cmds.new())
-        assert marks(p, "●", "café/Δ")
-        assert displays(p, "$modifier+Enter  Attach café/Δ")
+        assert marks(p, "›", "café/Δ")
+        assert offers(p, "café/Δ")
         picker.blur(mut p)
-        assert displays(p, "Focus changed · $modifier+K  Resume and review")
+        assert displays(p, "Focus changed") && displays(p, "RESUME  $modifier+K")
         let _ = update(mut p, .Changed("afé/Δ"), ui.Cmds.new())
         let _ = update(mut p, .Down, ui.Cmds.new())
         let _ = update(mut p, .Apply, ui.Cmds.new())
@@ -115,14 +133,14 @@ test "truncated text shows the actual suffix choice and cannot reuse the previou
         let _ = update(mut p, .Apply, ui.Cmds.new())
         assert !p.closed && marks(p, "○", "café/Δ")
         let _ = update(mut p, .Down, ui.Cmds.new())
-        assert marks(p, "●", "café/Δ")
+        assert marks(p, "›", "café/Δ")
         let _ = update(mut p, .Changed("afé/Δ"), ui.Cmds.new())
         assert marks(p, "○", "afé/Δ")
         let _ = update(mut p, .Apply, ui.Cmds.new())
         assert p.chosen.is_none() && !p.closed
         let _ = update(mut p, .Down, ui.Cmds.new())
-        assert marks(p, "●", "afé/Δ")
-        assert displays(p, "$modifier+Enter  Attach afé/Δ")
+        assert marks(p, "›", "afé/Δ")
+        assert offers(p, "afé/Δ")
         let _ = update(mut p, .Accept, ui.Cmds.new())
         assert p.chosen.is_none() && !p.closed
         let _ = update(mut p, .Apply, ui.Cmds.new())
@@ -151,7 +169,7 @@ test "activation and first character in one poll preserve the full tag" {
             picker.filter_rows(mut p)
             let sh = ui.Window.headless(.Dark)
             defer sh.close()
-            let scene = ui.Scene.new<picker.Act>(540.0, 380.0)
+            let scene = ui.Scene.new<picker.Act>(540.0, 420.0)
             let browser: Option<fibril.Browser> = .None
             present_picker(p, mut sh, mut scene)
             if schedule >= 10 {

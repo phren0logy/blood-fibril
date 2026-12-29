@@ -3,7 +3,6 @@ namespace desktop
 test "lookalike picker rows confirm and attach each original tag ID" {
     let names = [r#"p\u{200b}q"#, "pq", "p\u{200b}q", "p\u{202f}q", "p\u{2062}q"]
     let labels = [r#"p\\u{200b}q"#, "pq", r#"p\u{200b}q"#, r#"p\u{202f}q"#, r#"p\u{2062}q"#]
-    let modifier = if std.os.macos() { "Cmd" } else { "Ctrl" }
     for target in 0..names.len() {
         provide { std.sys.MemFs, ui.WindowHost } {
             std.sys.Fs.make_dir_all("/db")?
@@ -18,7 +17,7 @@ test "lookalike picker rows confirm and attach each original tag ID" {
             picker.filter_rows(mut p)
             let sh = ui.Window.headless(.Dark)
             defer sh.close()
-            let scene = ui.Scene.new<picker.Act>(540.0, 380.0)
+            let scene = ui.Scene.new<picker.Act>(540.0, 420.0)
             let browser: Option<fibril.Browser> = .None
             present_picker(p, mut sh, mut scene)
             let k = key_event(ui.engine.EV_KEY, 107, 1)
@@ -29,8 +28,8 @@ test "lookalike picker rows confirm and attach each original tag ID" {
             let _ = update(mut p, .Changed(""), ui.Cmds.new())
             for row in 0..target+1 {
                 route_batch(mut p, mut sh, mut scene, [down], mut browser)
-                assert marks(p, "●", "${labels[row]}")
-                assert displays(p, "$modifier+Enter  Attach ${labels[row]}")
+                assert marks(p, "›", "${labels[row]}")
+                assert offers(p, "${labels[row]}")
             }
             assert picker_cli("--api", get)? == before
             route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 13, 1)], mut browser)
@@ -77,10 +76,9 @@ priv fn row_visible(p: picker.State, row: u64, height: f32) -> bool needs { ui.W
     defer sh.close()
     let scene = ui.Scene.new<picker.Act>(540.0, height)
     present_picker(p, mut sh, mut scene)
-    let root = ui.key("picker")
-    let list = if p.source.is_some() { root } else { root.child("reading") }
-    let .Some(r) = scene.rect_of(list.child("rows").child("row$row")) else { return false }
-    r.y >= 0.0 && r.y + r.h <= height
+    let list = rows_id(p, 540.0)
+    let (.Some(box), .Some(r)) = (scene.rect_of(list), scene.rect_of(list.child("row$row"))) else { return false }
+    r.y >= box.y && r.y + r.h <= box.y + box.h && box.y + box.h <= height
 }
 
 test "a selected long name stays inside the picker window" {
@@ -100,8 +98,11 @@ test "a selected long name stays inside the picker window" {
             for i in 0u64..8 {
                 picker.navigate(mut p, .Down)
                 assert p.cursor == i
-                assert row_visible(p, i, 380.0)
-                assert marks(p, "●", "${stem}x$i")
+                for look in [picker.Layout.Relay, .Sonar, .Press] {
+                    p.look.layouts.choose = look
+                    assert row_visible(p, i, 420.0)
+                }
+                assert marks(p, "›", "${stem}x$i")
             }
         }
         let rows: Vec<str> = []

@@ -59,9 +59,15 @@ and touch targets have little in common.
 
 Relay, Sonar and Press are presentation only. A layout change has no path to
 the query, the selection, a running search or the catalogue, and a key keeps
-its meaning in each. The tag links are the one addition. They appear only
-beside Sonar in a wide window or terminal, follow tags already in the
-catalogue and never open a note. Layout choices are device settings in one small
+its meaning in each. The tag links are the one addition. A wide window shows
+them in every layout and a terminal only in Sonar. They follow tags already in
+the catalogue and never open a note.
+
+The window follows the design approved for Marrow: the same frame, type sizes
+and spacing, with every shade mixed from the theme's four colors. It shows
+only controls and facts Fibril has. A click acts when the button is released
+and returns the keyboard to the search field. Any key in between suspends the
+selection, because lost text could name a different tag. Layout choices are device settings in one small
 file beside the catalogue, merged under a lock, so two windows cannot undo each
 other. They are never part of the catalogue, its history or its replication.
 A phone host keeps them itself.

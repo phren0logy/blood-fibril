@@ -46,16 +46,6 @@ fn choice_label(p: State, source: fibril.Selection, row: u64) -> str {
     label
 }
 
-// A row over `wide` bytes may wrap and push the page below the screen. Then
-// start at the highlighted row so it stays visible.
-fn first_row(cursor: u64, count: u64, wide: u64, bytes: |u64| -> u64) -> u64 {
-    let start = cursor / PAGE * PAGE
-    for i in start..start+PAGE {
-        if i < count && bytes(i) > wide { return cursor }
-    }
-    start
-}
-
 // Split "Tagged · #3 file …" into its item number and the rest, so a layout
 // can align the numbers.
 fn split_row(r: fibril.Results, i: u64) -> (str, str) {

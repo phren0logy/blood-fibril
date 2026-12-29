@@ -47,10 +47,13 @@ blood build desktop.main --opt 1 -o fibril-picker
 | Change between local, online and both, when both are set up | Ctrl+T | Command+T |
 | Move this task to its next [layout](#layouts) | Ctrl+L | Command+L |
 | Use this layout for every task | Ctrl+Shift+L | Command+Shift+L |
-| Open a numbered tag link in Sonar | Ctrl+1 to Ctrl+6 | Command+1 to Command+6 |
+| Open a numbered tag link | Ctrl+1 to Ctrl+6 | Command+1 to Command+6 |
 
 The [terminal picker](#in-a-terminal) has the same functions with keys every
 terminal can send. The [phone screens](mobile.md) are a separate trial.
+
+You can also click a row, button, tag link or footer item. The search field
+keeps the keyboard. Clicking an empty part of a draft window suspends it.
 
 ## Layouts
 
@@ -58,20 +61,22 @@ There are three ways to show the same thing. Each task remembers its own.
 
 | Layout | Starts as the choice for | What it changes |
 | --- | --- | --- |
-| Relay | Choosing a tag | Compact rows with item numbers in a column. In a wide window the results stay beside an open passage. |
-| Sonar | Browsing results | Shows how far each row is from the selection. A wide window also shows the tags the selected row leads to. |
-| Press | Reading a passage | Larger text, and the selected row in reverse |
+| Relay | Choosing a tag | A console: fixed-width text, the list on the left and the selected item in a frame |
+| Sonar | Browsing results | A map: the selected item in the middle, with the tags it leads to around it. Rows show how far they are from the selection. |
+| Press | Reading a passage | A printed page: large titles, a count down the side and the selected row in reverse |
 
 A layout changes only how things look. The query, selection and any running
 search stay as they were, and every key except the numbered links means the
-same in each. The links work while Sonar shows them. Following one opens that
+same in each. The links work wherever they are shown: in every layout of a wide
+window, and only in Sonar in a terminal. Windows under 800 by 420 points show
+one column without links. Following one opens that
 tag, and Escape returns to the row you left, or says that it is no longer
 listed. Layouts cannot change while an input method is composing.
 
 The choice is saved in `layouts.json` beside the catalogue, with an empty
 `.layouts.json.lock`. These are the only files browse mode writes. They hold
 three layout names and never replicate. If the file cannot be read or saved,
-the new layout still shows, the picker says **Layout not saved**, and the file
+the new layout still shows, the window says **LAYOUT NOT SAVED**, and the file
 is left alone. Press Ctrl+L to try again.
 
 On Omarchy the colors follow the desktop theme within half a second. A theme
@@ -91,10 +96,11 @@ the colon. A Marrow draft number or a CLI file handle will not work.
 1. Activate the picker with Ctrl+K or Command+K. Wait for the field. If the
    start prompt remains, repeat the shortcut. Never type ahead.
 2. Type a case-sensitive prefix of an unassigned tag or alias. Check the
-   canonical name beside ○. Press Down to select it (●). Further arrows
+   canonical name beside ○. Press Down or click a row to select it (›). Further arrows
    move the selection. Page Up and Page Down move six rows. Add Ctrl or
    Command to jump to the first or last match. Home and End edit the query.
-3. **Wait for the selected name to appear beside the attachment shortcut.**
+3. **Wait for the selected name to appear above the ATTACH button.** A name
+   over 90 bytes appears only in its highlighted row.
    Keystrokes can arrive before the next repaint. A shorter name can be a
    different tag. If unsure, press Escape to cancel. Plain Enter never
    attaches. Confirm the displayed name with Ctrl+Enter or Command+Return

@@ -1506,3 +1506,30 @@ Terminal checks used tmux and synthetic bytes, with no physical keyboard and no
 other terminal. The Mac window was not run. Whether a terminal
 reports focus and pasted text depends on the terminal. Screen readers were not
 tested on any of the three. The desktop release hold stays.
+
+## Redesigned window on effcc8f plus this change
+
+Blood 0.0.26, Linux. The desktop view was rewritten to follow the approved
+Marrow design in Relay, Sonar and Press. Keys, note grants and the attach path
+did not change.
+
+**Shown by tests**, 47 in the desktop package. At two widths, with and without
+a model, the [selected row stays whole](desktop/layout_tests.blood) in each
+layout with a neighbour in view, and [names up to 300 bytes](desktop/name_tests.blood)
+stay whole in the draft window. Synthetic clicks start, select, change layout
+and attach the clicked tag. A letter typed while the button is held suspends
+the selection and attaches nothing. Four deliberate breaks each failed their
+test: suspending on press, not returning the keyboard, ignoring the letter, and
+listing the whole page whatever its height.
+
+**Observed.** Captures from a private compositor were compared by eye with the
+approved pages in a dark and a light theme. They showed two symbols missing
+from the installed font, now drawn or spelled out, and links meant to be
+dashed that drew solid.
+The private window trials passed with real key events: seven navigation cases,
+model cancel, revoke and finish, the online request counts, and ten of ten
+hotplugged keyboards.
+
+**Gaps.** Press stacks its count because Blood turns text only on Android. Row
+heights are estimated from bytes, so names in some scripts may show fewer rows
+than fit. No physical mouse, Mac window or screen reader was tried.

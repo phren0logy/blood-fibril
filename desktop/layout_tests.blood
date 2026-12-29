@@ -22,10 +22,11 @@ test "changing the layout keeps the query, selection and running search" {
                 assert p.query == "#home sink" && p.cursor == 8 && p.selection == .Selected && p.running && p.serial == 3
                 p.running = false
                 present_picker(p, mut sh, mut scene)
-                let list = ui.key("picker").child("reading").child("rows")
+                let list = rows_id(p, size.0)
                 let .Some(r) = scene.rect_of(list.child("row8")) else { assert false; return }
-                assert r.y >= 0.0 && r.y + r.h <= size.1 && r.x + r.w <= size.0
-                assert marks(p, "●", "row 8")
+                let .Some(box) = scene.rect_of(list) else { assert false; return }
+                assert r.y >= box.y && r.y + r.h <= box.y + box.h && r.x + r.w <= size.0
+                assert marks(p, "›", "row 8")
                 p.running = true
             }
         }
@@ -72,12 +73,12 @@ test "every layout attaches the same tag and ignores the shortcut while composin
             picker.filter_rows(mut p)
             let sh = ui.Window.headless(.Dark)
             defer sh.close()
-            let scene = ui.Scene.new<picker.Act>(540.0, 380.0)
+            let scene = ui.Scene.new<picker.Act>(540.0, 420.0)
             present_picker(p, mut sh, mut scene)
             route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 107, 1), down, down], mut browser)
             for _ in 0..changes { route_batch(mut p, mut sh, mut scene, [next], mut browser); present_picker(p, mut sh, mut scene) }
             let shown = picker.layout(p)
-            assert p.cursor == 1 && p.selection == .Selected && marks(p, "●", "beta")
+            assert p.cursor == 1 && p.selection == .Selected && marks(p, "›", "beta")
             assert std.sys.Fs.read("/db/catalogue.fibril")? == store
             route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_PREEDIT, 0, 1), next], mut browser)
             assert p.selection == .Composing && picker.layout(p) == shown
@@ -92,21 +93,84 @@ test "every layout attaches the same tag and ignores the shortcut while composin
 test "a layout that was not saved says so" {
     let p = picker.State { active: true }
     p.look.unsaved = true
-    let modifier = if std.os.macos() { "Cmd" } else { "Ctrl" }
-    assert displays(p, "Layout not saved     $modifier+L  Layout")
+    assert displays(p, "■ LAYOUT NOT SAVED")
 }
 
-test "a wide window lists the rows above the highlighted one" {
-    let rows = ["Tagged · #$i file · Kitchen sink options · passage $i · lexical 4" for i in 0..4]
-    let p = picker.State { active: true, cursor: 1, selection: .Selected, results: .Some(fibril.Results { status: "", rows: move rows }) }
+test "every layout keeps the selected row whole and shows its neighbours" {
+    let rows = ["Tagged · #$i file · Kitchen sink options · passage $i · lexical 4" for i in 0..6]
     provide { ui.WindowHost } {
-        for case in [(540.0f32, false), (920.0, true)] {
+        for width in [540.0f32, 920.0] { for worker in ["", "/w"] { for look in [picker.Layout.Relay, .Sonar, .Press] { for cursor in 0u64..6 {
+            let p = picker.State { active: true, worker: worker.clone(), cursor, selection: .Selected, results: .Some(fibril.Results { status: "Tagged 6 · Passages 6 · Enter previews a passage", rows: rows.clone() }) }
+            p.look.layouts.read = look
             let sh = ui.Window.headless(.Dark)
             defer sh.close()
-            let scene = ui.Scene.new<picker.Act>(case.0, 520.0)
+            let scene = ui.Scene.new<picker.Act>(width, 520.0)
             present_picker(p, mut sh, mut scene)
-            let list = ui.key("picker").child("reading").child("rows")
-            assert scene.rect_of(list.child("row0")).is_some() == case.1 && scene.rect_of(list.child("row1")).is_some()
+            let list = rows_id(p, width)
+            let (.Some(box), .Some(r)) = (scene.rect_of(list), scene.rect_of(list.child("row$cursor"))) else { assert false; return }
+            assert r.y >= box.y && r.y + r.h <= box.y + box.h
+            assert scene.rect_of(list.child("row${if cursor > 0 { cursor - 1 } else { 1 }}")).is_some()
+        } } } }
+    }
+}
+
+// Press and release at the middle of a control.
+priv fn click(id: ui.Id, mut p: picker.State, mut sh: ui.Window, mut scene: ui.Scene<picker.Act>, between: Vec<ui.engine.HostEvent>) -> bool needs { ui.WindowHost, std.sys.Fs } {
+    let browser: Option<fibril.Browser> = .None
+    present_picker(p, mut sh, mut scene)
+    let .Some(r) = scene.rect_of(id) else { return false }
+    let (a, b) = (((r.x + r.w / 2.0) * 16.0).to_i32(), ((r.y + r.h / 2.0) * 16.0).to_i32())
+    let events: Vec<ui.engine.HostEvent> = [ui.engine.HostEvent { kind: ui.engine.EV_DOWN, mods: 0, a, b, t_ns: 1 }]
+    for event in between { events.push(event) }
+    events.push(ui.engine.HostEvent { kind: ui.engine.EV_UP, mods: 0, a, b, t_ns: 2 })
+    route_batch(mut p, mut sh, mut scene, events, mut browser)
+    true
+}
+
+test "clicks select, change layout and attach without losing the search field" {
+    provide { std.sys.MemFs, ui.WindowHost } {
+        std.sys.Fs.make_dir_all("/db")?
+        assert picker_cli("--init", "")? == ""
+        let reply = picker_cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
+        let id = std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?
+        let _ = picker_cli("--store", "create 1 file local - seed\ncreate-tag 2 1 alpha\ncreate-tag 3 1 beta\nquit\n")?
+        let p = picker.State { source: fibril.selection("/db", id) }
+        picker.filter_rows(mut p)
+        let sh = ui.Window.headless(.Dark)
+        defer sh.close()
+        let scene = ui.Scene.new<picker.Act>(540.0, 420.0)
+        let root = ui.key("picker")
+        assert click(root.child("start").child("go"), mut p, mut sh, mut scene, []) && p.active
+        let attach = root.child("end").child("keys").child("attach")
+        // Nothing is selected yet, so the button does nothing.
+        let _ = click(attach, mut p, mut sh, mut scene, [])
+        assert p.chosen.is_none() && !p.closed
+        if !p.active { let _ = click(root.child("start").child("go"), mut p, mut sh, mut scene, []) }
+        assert click(root.child("rows").child("row1"), mut p, mut sh, mut scene, [])
+        assert p.active && p.selection == .Selected && p.cursor == 1 && scene.focused() == field_id(p)
+        assert click(root.child("foot").child("look"), mut p, mut sh, mut scene, [])
+        assert p.active && p.selection == .Selected && picker.layout(p) == .Sonar && scene.focused() == field_id(p)
+        // A key that arrives while the button is down must not be lost silently.
+        assert click(attach, mut p, mut sh, mut scene, [key_event(ui.engine.EV_TEXT, 97)])
+        assert !p.active && p.selection == .Suspended && p.chosen.is_none()
+        assert click(root.child("start").child("go"), mut p, mut sh, mut scene, [])
+        assert click(root.child("rows").child("row1"), mut p, mut sh, mut scene, [])
+        assert click(attach, mut p, mut sh, mut scene, [])
+        let (.Some(i), .Some(src)) = (p.chosen, p.source) else { assert false; return }
+        assert src.choices[i].name == "beta" && fibril.attach(src, i) == "ok"
+    }
+}
+
+test "a clicked search result leaves the keyboard in the search field" {
+    provide { std.sys.MemFs, ui.WindowHost } {
+        let sh = ui.Window.headless(.Dark)
+        defer sh.close()
+        for look in [picker.Layout.Relay, .Sonar, .Press] {
+            let p = picker.State { active: true, results: .Some(fibril.Results { status: "", rows: ["a", "b", "c"] }) }
+            p.look.layouts.read = look
+            let scene = ui.Scene.new<picker.Act>(920.0, 520.0)
+            assert click(rows_id(p, 920.0).child("row2"), mut p, mut sh, mut scene, [])
+            assert p.cursor == 2 && scene.focused() == field_id(p)
         }
     }
 }

@@ -19,10 +19,11 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Stdio, std.sys.Env, std.sys
     provide { ui.WindowHost } {
         let browsing = p.source.is_none()
         let width: f32 = if browsing { 920.0 } else { 540.0 }
-        let height: f32 = if browsing { 520.0 } else { 380.0 }
+        let height: f32 = if browsing { 520.0 } else { 420.0 }
         let sh = ui.Window.open(width, height, "FibrilPicker", .Dark, .Standard {})
         defer sh.close()
         if !sh.is_open() { return 3 }
+        load_fonts(mut sh)
         let scene = ui.Scene.new<picker.Act>(width, height)
         // Observe preedit before shortcut dispatch. Consuming it in the field
         // would prevent the native editor from rendering the marked text.
@@ -47,9 +48,9 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Stdio, std.sys.Env, std.sys
 
 priv fn update(mut p: picker.State, move msg: picker.Act, move cmds: ui.Cmds<picker.Act>) -> ui.Cmds<picker.Act> {
     match picker.act(mut p, move msg) {
-        .Focus => cmds.focus(ui.key("picker").child("query")),
         .Quit => cmds.quit(),
-        .None => (),
+        // A click takes the keyboard from the search field. Give it back.
+        .Focus | .None => { if p.active { cmds.focus(field_id(p)) } },
     }
     cmds
 }
