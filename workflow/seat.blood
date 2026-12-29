@@ -125,7 +125,7 @@ priv fn first_key(seat: Seat, binary: str, trial: Trial) -> bool
     true
 }
 
-priv fn desktop_trial(binary: str, trial: Trial, probe: str = "") -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+priv fn desktop_trial(binary: str, trial: Trial, probe: str = "", online: str = "") -> bool needs { std.sys.Net, std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
     if !binary.starts_with("/") { return false }
     let temp = std.r#test.TempDir.with_prefix("fibril-seat")?
     defer std.r#test.TempDir.close_quiet(move temp)
@@ -147,6 +147,7 @@ priv fn desktop_trial(binary: str, trial: Trial, probe: str = "") -> bool needs 
     if !seed.ends_with("rev 5\n") { return false }
     let seat = launch_child(isolated("/usr/bin/wtype", dir, display, ["-s", "60000"]))?
     defer std.sys.IoChild.abort(move seat)
+    if !online.is_empty() { return online_trial(host, binary, online, probe)? }
     if !probe.is_empty() { return model_trial(host, binary, probe)? }
     for mode in ["cancelled", "stale", "ok"] {
         let control = temp.join(mode)?

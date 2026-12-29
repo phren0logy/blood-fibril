@@ -35,7 +35,7 @@ test "a redirect, refusal or server error sends one request and is not retried" 
     for status in [201u16, 307, 401, 429, 503] {
         provide { http.Client.Stub(.empty()) } {
             http.ClientStubCtrl.on_post("/v2/rerank", status, "{}")
-            assert (try search(Target { url: URL, model: "m1" }, INPUT)) is .Err(.Service)
+            assert (try search(Target { url: URL, model: "m1" }, INPUT)) == .Err(.Status(status))
             assert http.ClientStubCtrl.request_count() == 1
         }
     }
@@ -91,7 +91,7 @@ test "embeddings with roles send the query, then the passages, and read signed b
 test "a refused query embedding stops the passages from being sent" {
     provide { http.Client.Stub(.empty()) } {
         http.ClientStubCtrl.on_post("/v1/embeddings", 401, "{}")
-        assert (try search(Target { format: .EmbeddingsRoles, url: EMBED, model: "m1" }, INPUT)) is .Err(.Service)
+        assert (try search(Target { format: .EmbeddingsRoles, url: EMBED, model: "m1" }, INPUT)) == .Err(.Status(401))
         assert http.ClientStubCtrl.request_count() == 1
     }
 }

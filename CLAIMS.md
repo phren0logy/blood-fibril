@@ -1264,9 +1264,11 @@ revocation and a new search before the next step, misleading addresses, bad
 replies, and one request on a redirect or refusal. These use canned replies.
 
 Outside the test suite, on Linux with Blood 0.0.26, a local TLS 1.3 server with
-an untrusted certificate was refused. A wrong host name on a trusted
-certificate, macOS and a visible window are untested. Blood calls its TLS early
-pre-alpha and unaudited.
+an untrusted certificate was refused. A later check gave the unchanged worker
+from c95d6fb a private network, name lookup and trust store. It completed a request
+to the right host. It refused a trusted certificate for another name, an
+unknown issuer and an expired certificate, and the server received no request
+from those three. Blood calls its TLS early pre-alpha and unaudited.
 
 ## Online request formats and first live trial on 79ececa plus this change
 
@@ -1279,8 +1281,9 @@ refused query stops the passages from being sent.
 On 2026-12-29, with the user's key and only invented notes, the built worker
 called Cohere. `rerank` with `rerank-v5.0-pro` and `embeddings` with
 `embed-v5.0-fast` were each accepted. OpenAI, Perplexity, Voyage, Gemini and
-Ollama have not been called. Their formats come from their documentation. The
-Gemini page did not state its batch reply, so that shape is the least certain.
+Ollama have not been called. Their formats come from their documentation. Google's
+batch reference and Perplexity's embeddings reference, read on 2026-12-29,
+state the request and reply shapes used here.
 
 A trial then asked 12 questions over two sets of eight one-line notes. The
 questions and answers were written before any ranking of them was seen, by the
@@ -1309,3 +1312,62 @@ Each online call took about 0.2 seconds. The local model took 5 to 11 seconds,
 measured once on a busy machine. The set is too small and too easy to rank the
 three model methods or to show a gain from combining. The first run stopped on
 a 30-second test limit after two questions. The other ten ran once, separately.
+
+## Harder search comparison on c95d6fb — sampled
+
+GPT-6.2 Sol, told not to read this repository, wrote four sets of eight
+invented notes and 24 questions. Notes in a set share names and
+objects but differ in the fact that matters, such as an old plan and the final
+one. Three questions are in English about a note in another language. Claude Fable 5.2
+and GPT-6.3 Astra then judged shuffled copies separately, without the answers.
+Both matched the author on all 24, including no answer for four. This all
+happened before any search ran. Each question ran once on 2026-12-29, with one
+Cohere request each. Combined order reused the same replies.
+
+| Method | Right note first | Listed at all |
+| --- | --- | --- |
+| Words | 14 of 20 | 17 of 20 |
+| Local model | 19 of 20 | 20 of 20 |
+| Online, `rerank-v5.0-pro` | 19 of 20 | 20 of 20 |
+| Local + online | 19 of 20 | 20 of 20 |
+
+Words listed none of the three notes in another language. The three model
+methods missed the same question, about what was done instead of cutting a door,
+and put the same wrong note first. Combining them therefore gained nothing here.
+The top online score reached 0.356 for a question with no answer and was 0.249 for
+one with an answer, so a score still cannot show that the notes lack an answer.
+
+An online call took a median of 0.19 seconds. The local model took a median of
+9.7 seconds and up to 24, on a busy machine. Each search ranked eight short notes
+from one topic. Larger collections, real notes, longer passages and other
+services are untested, and 20 questions cannot separate methods this close.
+The set, judgements and scores are kept privately, outside this repository.
+
+## Real windows, macOS and clearer failures on c95d6fb plus this change
+
+On Linux, private Sway sessions with a software renderer ran the picker from
+c95d6fb. The `desktop` and `desktop-model` workflows passed, as did ten of ten
+`hotplug` pairs. The new `desktop-online` workflow uses real windows, the built online worker
+and a server on this computer.
+
+| Keys | Requests received |
+| --- | --- |
+| Enter | 0 |
+| Ctrl+Enter | 1 |
+| Ctrl+T, then Ctrl+Enter | 1, and the local worker did not run |
+| Ctrl+Enter held for 1.5 seconds | 1 |
+
+Each request held exactly the model, words and passage text. The excerpt
+opened afterwards and the catalogue was unchanged. With the repeat guard
+removed, the held keys sent 24 requests and the workflow failed. Screenshots
+showed the host for both online methods and no host for the local one. These
+keys came from a virtual keyboard, not a physical one.
+
+On an Apple M2 Max with macOS 27.4, a separate session ran `verify` on c95d6fb.
+All 155 tests, the VM runs and the drills passed, and the lock was unchanged.
+The picker built but was not opened. The online worker completed HTTPS to Cohere
+without a key and was refused with 401.
+
+That check could not tell a failed connection from a refusal. The worker now
+reports `Connection` or `Status` with the code. `blood test -k online` covers
+the codes, and a closed local port gave `Connection`.

@@ -3,7 +3,7 @@ namespace online
 // Rank one picker request with an online service. The service receives the
 // query, the passage text and the model name. Request IDs stay here.
 @derive(Copy, Eq, Show)
-priv enum Refused { Input, Address, Service, Reply }
+priv enum Refused { Input, Address, Connection, Status(u16), Reply }
 
 priv struct Target { format: fibril.Format = .Rerank, url: str, model: str, key: str = "" }
 priv struct Job { query: str, ids: Vec<str> = [], texts: Vec<str> = [] }
@@ -33,8 +33,8 @@ priv fn post(to: Target, body: str) -> str needs { http.Client } fails { Refused
         request = if to.format == .Gemini { request.with_header("x-goog-api-key", to.key) ?? { fail .Address } }
             else { request.with_bearer(to.key) ?? { fail .Address } }
     }
-    let response = http.Client.execute(request) ?? { fail .Service }
-    if response.status != 200 { fail .Service }
+    let response = http.Client.execute(request) ?? { fail .Connection }
+    if response.status != 200 { fail .Status(response.status) }
     response.text() ?? { fail .Reply }
 }
 

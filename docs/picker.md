@@ -146,16 +146,20 @@ and never on a command line.
 Each request sends one to eight granted passages from the tag, up to 4096
 bytes, exactly as for the local model. Each new key press sends each text once.
 Holding the keys sends nothing more, and a new method must appear on screen
-before it can run. The worker follows no redirect and never retries. A reply that omits, repeats or invents a passage
-is refused whole. The picker waits up to 60 seconds. Escape stops the wait
+before it can run. The worker follows no redirect and never retries. A reply
+that omits, repeats or invents a passage is refused whole. Run alone, the
+worker says why it failed: `Connection` when no reply arrived, or `Status` with
+the service's own code, such as 401 for a bad key. The picker shows only that
+the search failed. It waits up to 60 seconds. Escape stops the wait
 but cannot take back text that was already sent.
 
 **Local + online** runs the local model first. If it fails, or the notes or
 access change meanwhile, nothing is sent. Each result shows its place in both
 lists, such as `local 1 · online 3`. The lowest total comes first. Neither
 method counts for more, and scores from different models are never compared.
-If either search fails there is no combined result. Whether this finds better
-passages than either method alone has not been measured.
+If either search fails there is no combined result. In one [trial of 20
+questions](../CLAIMS.md#harder-search-comparison-on-c95d6fb--sampled) it found
+nothing that either model method alone did not.
 
 ## Optional local search
 
@@ -209,6 +213,11 @@ second case fails the trial even if no incorrect tag was written.
 
 Earlier pickers, including `90baa57`, attached with plain Enter. After rolling
 back to one, use the guide saved with it.
+
+Run `blood run workflow.main -- desktop-online "$PICKER" "$ONLINE" "$PROBE"`
+with absolute paths to the picker, the online worker and `probe.main` built in
+`lab`. It counts the requests that reach a server on this computer after Enter,
+Ctrl+Enter, Ctrl+T then Ctrl+Enter, and Ctrl+Enter held for 1.5 seconds.
 
 See [the process checks](../workflow/seat.blood) and [historical results](../CLAIMS.md#desktop-and-retrieval-evidence).
 Initial keyboard arrival and loss of an already focused keyboard are separate cases.
