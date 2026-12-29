@@ -124,7 +124,9 @@ the catalogue and their paths relative to a collection directory.
 ```
 
 Opening a catalogue alone grants no file access. The picker never requests
-draft contents. Ctrl+R revokes all note access in this window. Reopen to
+draft contents. Ctrl+R revokes all note access even during composition.
+Open excerpts are checked again on each window poll, including idle polls.
+A changed source or catalogue clears the preview. Reopen to
 grant access again or review a changed catalogue.
 
 Page Up and Page Down move six rows. Enter on a passage opens its source
@@ -148,7 +150,8 @@ different tag, so check the canonical name before attaching.
 
 Type a case-sensitive prefix of a tag or alias. Check the canonical name
 beside ▷ and press Down to select it (▶). Exact matches take priority
-until you navigate. Editing keeps the highlighted tag if it still matches,
+until you navigate. Losing focus resets navigation. Within one focused
+session editing keeps the highlighted tag if it still matches,
 but always requires a fresh selection, even for an exact name or alias.
 When the keyboard reports text composition, finish or cancel it before
 selecting again. Ctrl+Enter during composition cannot attach the previous tag.

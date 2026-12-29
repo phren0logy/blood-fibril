@@ -115,7 +115,9 @@ priv fn draw(p: Picker, mut v: ui.View<Message>) {
 }
 
 priv fn update(mut p: Picker, move msg: Message, move cmds: ui.Cmds<Message>) -> ui.Cmds<Message> {
-    if p.closed || p.selection == .Composing { return cmds }
+    if p.closed { return cmds }
+    let revoking = p.source.is_none() && msg is .Revoke
+    if p.selection == .Composing && !revoking { return cmds }
     if p.source.is_none() { return search_input(mut p, move msg, move cmds) }
     // The host can deliver more events before repainting the resume prompt.
     if !p.active && !(msg is .Focus) && !(msg is .Dismiss) { return cmds }
@@ -185,8 +187,13 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Stdio, std.sys.Env, std.sys
 priv enum SelectionState { Suggested, Selected, Composing, Suspended }
 
 priv fn blur(mut p: Picker) {
-    if p.source.is_none() { clear_results(mut p) }
-    else if p.active { p.active = false; p.selection = .Suspended }
+    if p.source.is_none() { clear_results(mut p); p.selection = .Suggested }
+    else if p.active {
+        p.active = false
+        p.navigated = false
+        filter_rows(mut p)
+        p.selection = .Suspended
+    }
 }
 
 priv fn after_input(state: SelectionState, kind: u32, mods: u32) -> SelectionState {

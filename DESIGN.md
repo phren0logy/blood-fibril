@@ -65,19 +65,23 @@ keyboard delivery in a new window. Ctrl+K opens the field locally so a
 lost first key leaves the chooser inactive. Ctrl+K mounts the field and
 commits its focus before routing the next event in the same poll. A failed
 focus check cancels attachment. On window or query field focus loss the
-chooser suspends the query and clears selection. Reuse Ctrl+K to resume
+chooser suspends the query and clears selection and navigation history. Reuse Ctrl+K to resume
 and select again. Valid text alone cannot reveal dropped input. This
 rule leaves read-only browsing active. Only Ctrl+Enter applies the canonical
 tag selected when the key arrives. Queued navigation and confirmation can
 precede the next paint. Plain Enter can never commit a tag. This separates
 the writing gesture from ordinary Return without a modal. Edits preserve the highlighted
-identity when possible and always require a fresh selection. The chooser
+identity within one focused session when possible and always require a fresh selection. The chooser
 observes preedit before routing events to Blood UI so the field retains
 native text handling while attachment stays disabled during composition.
 Refresh shortcuts when composition ends, before routing queued keys.
 Outside composition the picker handles plain and repeated Up and Down before
 the single-line editor can consume them as caret movement. Use Command
 on macOS for the shortcuts shown here with Ctrl.
+Read-only search keeps revocation available during composition. Revalidate
+an open excerpt on window polls against the complete source and catalogue.
+The [Wayland keyboard loss report](docs/wayland-keyboard-loss.md) describes
+the limits of relying on focus events.
 Keep desktop rollout on hold while the separate Strix keyboard replacement
 failure is investigated. No global shortcuts or external data are required.
 

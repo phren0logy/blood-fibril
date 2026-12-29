@@ -141,3 +141,69 @@ test "activation and first character in one poll preserve the full tag" {
         }
     }
 }
+
+test "search revoke during preedit survives cancellation and queued Enter" {
+    provide { std.sys.MemFs, ui.WindowHost } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.write_text("/db/a.md", "amber")?
+        assert picker_cli("--init", "")? == ""
+        let _ = picker_cli("--store", "create 0 file local - a\ncreate-tag 1 0 home\nquit\n")?
+        let before = std.sys.Fs.read("/db/catalogue.fibril")?
+        for mode in 0..4 {
+            let .Some(b) = fibril.browser("/db", ["/db", "0", "a.md"]) else { assert false; return }
+            let p = Picker { active: true, query: "#home amber" }
+            search_now(mut p, mut b)
+            if mode == 1 { search_now(mut p, mut b); assert p.preview.is_some() }
+            let job: Option<fibril.Job> = if mode == 2 { .Some(fibril.prepare(mut b, p.query)?) } else { .None }
+            if mode == 2 { p.running = true }
+            let browser: Option<fibril.Browser> = .Some(move b)
+            let sh = ui.Window.headless(.Dark)
+            defer sh.close()
+            let scene = ui.Scene.new<Message>(540.0, 520.0)
+            present_picker(p, mut sh, mut scene)
+            let enter = key_event(ui.engine.EV_KEY, 13)
+            let start = key_event(ui.engine.EV_PREEDIT, 0, 1)
+            let revoke = key_event(ui.engine.EV_KEY, 114, 1)
+            let cancel = key_event(ui.engine.EV_PREEDIT, 0)
+            if mode == 0 {
+                route_batch(mut p, mut sh, mut scene, [start, revoke, cancel, enter], mut browser)
+            } else if mode == 3 {
+                route_batch(mut p, mut sh, mut scene, [revoke, enter, enter], mut browser)
+            } else {
+                route_batch(mut p, mut sh, mut scene, [start, revoke, enter], mut browser)
+                assert p.selection == .Composing && p.preview.is_none() && !p.running
+                route_batch(mut p, mut sh, mut scene, [cancel, enter, enter], mut browser)
+            }
+            let .Some(now) = move browser else { assert false; return }
+            if move job is .Some(request) { assert (try fibril.finish_job(mut now, move request, "p1 1\n")) is .Err(.Superseded) }
+            assert !p.running && !p.pending && p.preview.is_none()
+            assert fibril.lookup(mut now, p.query).status.contains("No files allowed")
+        }
+        assert std.sys.Fs.read("/db/catalogue.fibril")? == before
+    }
+}
+
+test "open preview expires on an idle poll after an equal size source edit" {
+    provide { std.sys.MemFs, ui.WindowHost } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.write_text("/db/a.md", "amber\n\nfirst")?
+        assert picker_cli("--init", "")? == ""
+        let _ = picker_cli("--store", "create 0 file local - a\nquit\n")?
+        let .Some(b) = fibril.browser("/db", ["/db", "0", "a.md"]) else { assert false; return }
+        let p = Picker { active: true, query: "amber" }
+        search_now(mut p, mut b)
+        search_now(mut p, mut b)
+        let .Some(old) = p.preview.clone() else { assert false; return }
+        let browser: Option<fibril.Browser> = .Some(move b)
+        let sh = ui.Window.headless(.Dark)
+        defer sh.close()
+        let scene = ui.Scene.new<Message>(540.0, 520.0)
+        present_picker(p, mut sh, mut scene)
+        route_batch(mut p, mut sh, mut scene, [], mut browser)
+        assert displays(p, old)
+        std.sys.write_text("/db/a.md", "amber\n\nlater")?
+        route_batch(mut p, mut sh, mut scene, [], mut browser)
+        assert p.preview.is_none() && !displays(p, old)
+        assert displays(p, "Source or catalogue changed · reopen to review")
+    }
+}

@@ -10,12 +10,20 @@ priv fn present_picker(p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Message
 
 priv fn frame(mut p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Message>, mut events: Vec<ui.engine.HostEvent>, mut browser: Option<fibril.Browser>) needs { ui.WindowHost, std.sys.Fs } {
     present_picker(p, mut sh, mut scene)
-    let n = sh.poll_window(16, mut events.items.slice_mut(0, 128), mut scene, ui.OutlineText {})
+    let wait = if p.preview.is_some() { 250 } else { 16 }
+    let n = sh.poll_window(wait, mut events.items.slice_mut(0, 128), mut scene, ui.OutlineText {})
     route_batch(mut p, mut sh, mut scene, events.items.slice(0, n), mut browser)
 }
 
 priv fn route_batch(mut p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Message>, events: [ui.engine.HostEvent], mut browser: Option<fibril.Browser>) needs { ui.WindowHost, std.sys.Fs } {
     let query = ui.key("picker").child("query")
+    // A visible excerpt can expire even when no input arrives.
+    if p.preview.is_some() {
+        let .Some(b) = std.mem.take(mut browser) else { p.closed = true; return }
+        search_now(mut p, mut b)
+        browser = .Some(move b)
+        if p.preview.is_none() { scene.invalidate() }
+    }
     for event in events {
         if p.closed { break }
         let was_active = p.active

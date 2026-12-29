@@ -668,3 +668,28 @@ call for 1005, 4096 and 4096 positions. The external 180-second limit
 interrupted second document encoding after tokenization and before ranking.
 Stdout was empty. Brief test builds overlapped this diagnostic. These are
 single observations on a shared host with uncontrolled caches.
+
+## Desktop access and resume checks on 21a6380 plus this change
+
+Blood 0.0.26 native headless tests use invented notes and a disposable
+catalogue. Run from the workspace root.
+
+```sh
+blood test -k 'search revoke during' -k 'open preview expires' -k 'resume forgets' -k 'no keyboard leave'
+```
+
+Before the fix, queued Enter opened an excerpt after a composing revoke,
+an equal-size edit outside the displayed passage left the preview visible,
+and the resumed query selected the wrong candidate (ID suffix
+`:4` instead of `:3` at the assertion before attachment). The regressions
+now require the normalized Ctrl/Cmd+R event to revoke during preedit,
+a pending job to be superseded and idle polling to discard stale content.
+The preview poll requests a 250 ms idle wait and reuses whole-source and
+catalogue validation. Scheduling and filesystem time can delay refresh.
+
+With cafe and cafeteria, activate, type caf, press Down twice, blur,
+refocus, resume, type e and press Down then Ctrl/Cmd+Enter. The test
+checks cafe ID `:3` before attaching and reads back cafe at revision 5.
+The [missing leave case](docs/wayland-keyboard-loss.md) exercises only
+the delivered suffix and stops before writing. This Linux checkpoint
+does not verify native macOS delivery or unobserved keyboard removal.

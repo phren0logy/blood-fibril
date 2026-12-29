@@ -10,10 +10,10 @@ priv fn navigation(mut v: ui.View<Message>) {
 priv fn draw_search(p: Picker, mut v: ui.View<Message>) {
     let modifier = if std.os.macos() { "Cmd" } else { "Ctrl" }
     v.field("query", "#tag, words, or #tag words", p.query, ui.FieldSpec {}) { move text => .Changed(move text) }
+    v.key(.Char { ch: 'r' }, ui.Mods { cmd: true }, .Revoke)
     if p.selection == .Composing { return }
     navigation(mut v)
     v.key(.Enter, ui.Mods {}, .Accept)
-    v.key(.Char { ch: 'r' }, ui.Mods { cmd: true }, .Revoke)
     v.text("access", "$modifier+R  Revoke note access", ui.StyleId.none())
     if !p.worker.is_empty() {
         v.key(.Enter, ui.Mods { cmd: true }, .Semantic)
@@ -47,14 +47,18 @@ priv fn clear_results(mut p: Picker) {
     p.results = .None
     p.preview = .None
     p.cursor = 0
-    p.selection = .Suggested
+    if p.selection != .Composing { p.selection = .Suggested }
 }
 
 priv fn search_input(mut p: Picker, move msg: Message, move cmds: ui.Cmds<Message>) -> ui.Cmds<Message> {
     match move msg {
         .Focus => { p.active = true; p.pending = true; cmds.focus(ui.key("picker").child("query")) },
         .Changed(text) => { p.query = move text; clear_results(mut p) },
-        .Revoke => { clear_results(mut p); p.revoke = true; p.pending = true },
+        .Revoke => {
+            clear_results(mut p)
+            p.revoke = true
+            p.pending = true
+        },
         .Dismiss => {
             if p.running { clear_results(mut p); return cmds }
             if p.preview.is_some() { p.preview = .None }

@@ -1,7 +1,7 @@
 namespace desktop
 
 @derive(Copy, Eq)
-priv enum FocusCase { Stale, Full, Resume, OnePoll, QueuedMerge, ClickResume, Cancel, Commit, Arrows, Held }
+priv enum FocusCase { Stale, Full, Resume, OnePoll, QueuedMerge, ClickResume, Cancel, Commit, Arrows, Held, NoLeave }
 
 priv fn check_focus(mode: FocusCase) needs { ui.WindowHost } fails { std.sys.IoError, std.os.Errno, fibril.StoreFailure, std.Malformed, std.json.Bad } {
     provide { std.sys.MemFs } {
@@ -32,6 +32,17 @@ priv fn check_focus(mode: FocusCase) needs { ui.WindowHost } fails { std.sys.IoE
             key_event(ui.engine.EV_TEXT, 102), key_event(ui.engine.EV_TEXT, 233),
             key_event(ui.engine.EV_TEXT, 47), key_event(ui.engine.EV_TEXT, 916), down, apply
         ]
+        if mode == .NoLeave {
+            // Without a focus event this is also an intentional shorter name.
+            let before = std.sys.Fs.read("/db/catalogue.fibril")?
+            route_batch(mut p, mut sh, mut scene, full.items.slice(1, full.len()), mut browser)
+            assert p.query == "afé/Δ"
+            let .Some(i) = p.chosen else { assert false; return }
+            let .Some(src) = p.source else { assert false; return }
+            assert src.choices[i].name == "afé/Δ" && src.choices[i].id == id.replace(":1", ":3")
+            assert std.sys.Fs.read("/db/catalogue.fibril")? == before
+            return
+        }
         if mode == .Arrows || mode == .Held {
             let mods = if mode == .Held { ui.engine.MOD_REPEAT } else { 0 }
             let up = key_event(ui.engine.EV_KEY, 63232, mods)
@@ -155,4 +166,36 @@ test "search moves on the first Down after preedit cancellation" {
         route_batch(mut p, mut sh, mut scene, [start, cancel, down], mut browser)
         assert p.cursor == 1 && displays(p, "▶ b")
     }
+}
+
+test "resume forgets pre-blur navigation when cafe becomes an exact match" {
+    provide { std.sys.MemFs, ui.WindowHost } {
+        std.sys.Fs.make_dir_all("/db")?
+        assert picker_cli("--init", "")? == ""
+        let reply = picker_cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
+        let id = std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?
+        let _ = picker_cli("--store", "create 1 file local - seed\ncreate-tag 2 1 cafe\ncreate-tag 3 1 cafeteria\nquit\n")?
+        let p = Picker { source: fibril.selection("/db", id) }
+        filter_rows(mut p)
+        let sh = ui.Window.headless(.Dark)
+        defer sh.close()
+        let scene = ui.Scene.new<Message>(540.0, 380.0)
+        let browser: Option<fibril.Browser> = .None
+        present_picker(p, mut sh, mut scene)
+        let k = key_event(ui.engine.EV_KEY, 107, 1)
+        let down = key_event(ui.engine.EV_KEY, 63233)
+        route_batch(mut p, mut sh, mut scene, [k, key_event(ui.engine.EV_TEXT, 99), key_event(ui.engine.EV_TEXT, 97), key_event(ui.engine.EV_TEXT, 102), down, down], mut browser)
+        assert p.cursor == 1 && p.query == "caf"
+        route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_BLUR, 0), key_event(ui.engine.EV_FOCUS, 0), k, key_event(ui.engine.EV_TEXT, 101), down, key_event(ui.engine.EV_KEY, 13, 1)], mut browser)
+        assert p.query == "cafe"
+        let .Some(i) = p.chosen else { assert false; return }
+        let .Some(src) = p.source else { assert false; return }
+        assert src.choices[i].id == id.replace(":1", ":3")
+        assert fibril.attach(src, i) == "ok"
+        assert picker_cli("--store", "get 0\nquit\n")?.ends_with("[cafe]\nrev 5\n")
+    }
+}
+
+test "no keyboard leave signal makes suffix input indistinguishable from intentional text" {
+    provide { ui.WindowHost } { check_focus(.NoLeave)? }
 }
