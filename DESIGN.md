@@ -107,6 +107,14 @@ joiners between non-ASCII neighbors other than joiners so joined emoji and
 script forms remain readable. Prefix matching uses original text and
 attachment uses the selected catalogue ID.
 
+Fibril and Marrow treat U+034F, U+115F–1160, U+2060–206F, U+FFA0
+and U+1D173–1D17A as hidden. They flag U+17B4–17B5, U+180B–180F,
+U+FE00–FE0F and U+E0100–E01EF only at the start or after an ASCII
+letter. This preserves keycaps and script variants. Non-ASCII joiner
+pairs, variants, equivalent spellings and similar glyphs can still look
+alike. Escaping tag characters also breaks the appearance of subdivision
+flag emoji. Short ID suffixes can repeat across replicas.
+
 ## Tag identity review
 
 [Tag transitions](fibril/tags.blood) apply to both local commands and

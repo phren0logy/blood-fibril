@@ -1,18 +1,18 @@
 namespace desktop
 
 test "lookalike picker rows confirm and attach each original tag ID" {
-    let names = [r#"p\u{200b}q"#, "pq", "p\u{200b}q", "p\u{202f}q"]
-    let labels = [r#"p\\u{200b}q"#, "pq", r#"p\u{200b}q"#, r#"p\u{202f}q"#]
+    let names = [r#"p\u{200b}q"#, "pq", "p\u{200b}q", "p\u{202f}q", "p\u{2062}q"]
+    let labels = [r#"p\\u{200b}q"#, "pq", r#"p\u{200b}q"#, r#"p\u{202f}q"#, r#"p\u{2062}q"#]
     let modifier = if std.os.macos() { "Cmd" } else { "Ctrl" }
-    for target in 0..4 {
+    for target in 0..names.len() {
         provide { std.sys.MemFs, ui.WindowHost } {
             std.sys.Fs.make_dir_all("/db")?
             assert picker_cli("--init", "")? == ""
             let reply = picker_cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
             let id = std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?
             let get = r#"{"version":1,"op":"get","id":"ID"}"#.replace("ID", id)
-            let setup = "create 1 file local - seed\ncreate-tag 2 1 ${names[0]}\ncreate-tag 3 1 ${names[1]}\ncreate-tag 4 1 ${names[2]}\ncreate-tag 5 1 ${names[3]}\nalias 6 pq a${names[2]}\nquit\n"
-            assert picker_cli("--store", setup)?.ends_with("rev 7\n")
+            let setup = "create 1 file local - seed\ncreate-tag 2 1 ${names[0]}\ncreate-tag 3 1 ${names[1]}\ncreate-tag 4 1 ${names[2]}\ncreate-tag 5 1 ${names[3]}\ncreate-tag 6 1 ${names[4]}\nalias 7 pq a${names[2]}\nquit\n"
+            assert picker_cli("--store", setup)?.ends_with("rev 8\n")
             let before = picker_cli("--api", get)?
             let p = Picker { source: fibril.selection("/db", id) }
             filter_rows(mut p)
@@ -53,4 +53,20 @@ test "lookalike escapes preserve multilingual words and joined emoji" {
     }
     let join = std.text.from_scalar(0x200d)
     assert tag_label("${join}東${join}${join}京$join") == r#"\u{200d}東\u{200d}\u{200d}京\u{200d}"#
+}
+
+test "lookalike control boundaries keep script and emoji variants readable" {
+    for c in [0x34fu32, 0x115f, 0x1160, 0x2061, 0x2062, 0x206a, 0x206f, 0xffa0, 0x1d173, 0x1d17a] {
+        let scalar = std.text.from_scalar(c)
+        assert tag_label("東${scalar}京") == "東\\u{${std.text.fmt_hex_u64(c.to_u64(), 4)}}京"
+    }
+    for c in [0x17b4u32, 0x17b5, 0x180b, 0x180e, 0x180f, 0xfe00, 0xfe0f, 0xe0100, 0xe01ef] {
+        let scalar = std.text.from_scalar(c)
+        let escape = "\\u{${std.text.fmt_hex_u64(c.to_u64(), 4)}}"
+        assert tag_label("${scalar}q") == "${escape}q"
+        assert tag_label("p${scalar}Q$scalar") == "p${escape}Q$escape"
+    }
+    for name in ["1️⃣", "❤️", "क्‍ष", "👨‍👩‍👧", "東\u{e0100}", "ᠠ\u{180b}", "ក\u{17b4}"] {
+        assert tag_label(name) == name
+    }
 }

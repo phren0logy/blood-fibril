@@ -787,3 +787,14 @@ ID via API get after attachment. A second test covers individual escapes,
 joined emoji, Persian, Japanese and accented text. This checks label strings
 and routing. It does not establish font rendering, visibility of long names
 in a narrow window or distinction of every Unicode lookalike.
+
+The independent Mac arm64 headless check of 2db4cc3 with Marrow fbd6b20
+reported 49 distinct IDs and unchanged names through picker attachment
+and CLI readback. It used café/Δ because the store command rejected a
+space. It also found invisible controls still displayed raw.
+
+On the follow-up based on 2db4cc3, the same focused command includes a
+fifth catalogue for U+2062 and a third test for control boundaries and
+preserved script and emoji sequences. Before the change, the selected row
+for U+2062 and the U+034F label failed. The Mac result applies only to
+the earlier pair.
