@@ -62,7 +62,10 @@ native UI dependencies out of the CLI executable. See [desktop checks](CLAIMS.md
 and the [editor agreement](docs/editor-api.md#picker-interaction). Marrow
 launches this same chooser after saving. Its launch key cannot establish
 keyboard delivery in a new window. Ctrl+K opens the field locally so a
-lost first key leaves the chooser inactive. Edits preserve the highlighted
+lost first key leaves the chooser inactive. On reported focus loss the
+chooser suspends the query and clears selection. Reuse Ctrl+K to resume
+and select again. Valid text alone cannot reveal dropped input. This
+rule leaves read-only browsing active. Edits preserve the highlighted
 identity when possible and always require a fresh selection. The chooser
 observes preedit before routing events to Blood UI so the field retains
 native text handling while attachment stays disabled during composition.

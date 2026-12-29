@@ -398,3 +398,22 @@ start at 303 and 348 before the edit and 303 and 361 after it. Rationale
 stays at 171. A disposable terminal trial also exercised the watch prompt.
 This is simulated evidence. Record actual editor version, settings and
 results separately following the [trial steps](README.md#disposable-weftbook-editor-trial).
+
+## Attachment after focus loss on a516c59 plus this change
+
+On the previous picker the new private Sway check failed because Return
+submitted a pre-blur selection. Run `blood test desktop` and
+`blood run workflow.main -- desktop ABSOLUTE_PICKER_PATH` after building
+the CLI and picker with Blood 0.0.26. The focus test requires Return alone
+to leave the chooser open. Fresh activation and selection still observe
+the stale revision. Hiding and showing the picker with café entered must
+ignore /A, Down and Return at revision 5, then resume with Ctrl+K and
+accept /Δ, Down and Return at revision 6.
+
+The native regression uses the actual UI text nodes and CLI catalogue.
+It checks that changing café/Δ to afé/Δ disarms confirmation, displays
+the suffix name and attaches that exact name only after new selection.
+A valid suffix is indistinguishable from intentional input without another
+signal. These checks cover reported blur and the declared UI, without
+establishing physical display timing or explaining the earlier Strix loss.
+Keep rollout on hold for the coordinated current-pair validation.

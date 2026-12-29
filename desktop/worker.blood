@@ -9,9 +9,9 @@ priv fn frame(mut p: Picker, mut sh: ui.Window, mut scene: ui.Scene<Message>, mu
     let n = sh.poll_window(16, mut events.items.slice_mut(0, 128), mut scene, ui.OutlineText {})
     for i in 0..n {
         let event = events[i]
-        if event.kind == ui.engine.EV_BLUR && p.source.is_none() { clear_results(mut p); scene.invalidate() }
+        if event.kind == ui.engine.EV_BLUR { blur(mut p); scene.invalidate() }
         if event.kind == ui.engine.EV_PREEDIT { p.running = false }
-        let next = after_input(p.selection, event.kind, event.mods)
+        let next = if p.active { after_input(p.selection, event.kind, event.mods) } else { p.selection }
         if next != p.selection { p.selection = next; scene.invalidate() }
         if !sh.route_event_with(event, mut scene, mut p, draw, update) { p.closed = true; break }
         if p.pending {

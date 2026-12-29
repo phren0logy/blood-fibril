@@ -84,7 +84,14 @@ priv fn first_key(seat: Seat, binary: str, trial: Trial) -> bool
         for action in ["move scratchpad", "scratchpad show"] {
             let _ = std.sys.Process.run(isolated("/usr/bin/swaymsg", seat.dir, seat.display, ["-s", "${seat.dir}/${seat.ipc}", action.clone()]))?
         }
-        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", seat.dir, seat.display, ["/Δ", "-k", "Down", "-k", "Return"]))?
+        // A truncated suffix is itself a valid tag. It must not confirm
+        // against the pre-blur prefix while the field is suspended.
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", seat.dir, seat.display, ["/A", "-k", "Down", "-k", "Return"]))?
+        if app.wait_within(200000000)?.is_some() || !session("get 0\nquit\n", dir)?.ends_with("[]\nrev 5\n") {
+            std.sys.Stdio.eprintln("input after focus loss escaped the resume prompt")
+            return false
+        }
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", seat.dir, seat.display, ["-M", "ctrl", "k", "-m", "ctrl", "/Δ", "-k", "Down", "-k", "Return"]))?
     } else if trial is .ImmediateChord {
         let _ = std.sys.Process.run(isolated("/usr/bin/wtype", seat.dir, seat.display, ["-M", "ctrl", "k", "-m", "ctrl", "café/Δ", "-k", "Down", "-k", "Return", "-k", "Escape"]))?
     } else {
@@ -140,10 +147,15 @@ priv fn desktop_trial(binary: str, trial: Trial, probe: str = "") -> bool needs 
             if !session("rename 5 amber orange\nquit\n", dir)?.ends_with("rev 6\n") { return false }
             let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["away"]))?
             let _ = std.sys.Process.run(isolated("/usr/bin/swaymsg", dir, display, ["-s", "$dir/$ipc", "[app_id=fibrilpicker] focus"]))?
+            let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["-k", "Return"]))?
+            if app.wait_within(200000000)?.is_some() {
+                std.sys.Stdio.eprintln("Return submitted a selection armed before blur")
+                return false
+            }
         }
         let keys: Vec<str> = if mode == "cancelled" { ["-k", "Escape"] }
             else if mode == "ok" { ["-k", "Return", "-k", "Return"] }
-            else { ["-k", "Return"] }
+            else { ["-M", "ctrl", "k", "-m", "ctrl", "-k", "Down", "-k", "Return"] }
         let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, move keys))?
         if checked_reply(mut app)? != mode { return false }
         let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["back", "-k", "Return", "-M", "ctrl", "d", "-m", "ctrl"]))?

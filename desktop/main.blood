@@ -75,7 +75,8 @@ priv fn draw(p: Picker, mut v: ui.View<Message>) {
         v.text("heading", heading, ui.StyleId.none())
         v.key(.Escape, ui.Mods {}, .Dismiss)
         if !p.active {
-            v.text("start", "Ctrl+K  Start", ui.StyleId.none())
+            let start = if p.selection == .Suspended { "Focus changed · Ctrl+K  Resume and review" } else { "Ctrl+K  Start" }
+            v.text("start", start, ui.StyleId.none())
             v.text("help", "Wait for the search field before typing.     Esc  Cancel", ui.StyleId.none())
             v.key(.Char { ch: 'k' }, ui.Mods { cmd: true }, .Focus)
             return
@@ -112,8 +113,10 @@ priv fn draw(p: Picker, mut v: ui.View<Message>) {
 priv fn update(mut p: Picker, move msg: Message, move cmds: ui.Cmds<Message>) -> ui.Cmds<Message> {
     if p.closed || p.selection == .Composing { return cmds }
     if p.source.is_none() { return search_input(mut p, move msg, move cmds) }
+    // The host can deliver more events before repainting the resume prompt.
+    if !p.active && !(msg is .Focus) && !(msg is .Dismiss) { return cmds }
     match move msg {
-        .Focus => { p.active = true; cmds.focus(ui.key("picker").child("query")) },
+        .Focus => { p.active = true; p.selection = .Suggested; cmds.focus(ui.key("picker").child("query")) },
         .Changed(text) => { p.query = move text; filter_rows(mut p) },
         .Accept => {
             if p.cursor < p.matches.len() && p.selection == .Selected {
@@ -175,12 +178,17 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Stdio, std.sys.Env, std.sys
 }
 
 @derive(Copy, Eq)
-priv enum SelectionState { Suggested, Selected, Composing }
+priv enum SelectionState { Suggested, Selected, Composing, Suspended }
+
+priv fn blur(mut p: Picker) {
+    if p.source.is_none() { clear_results(mut p) }
+    else if p.active { p.active = false; p.selection = .Suspended }
+}
 
 priv fn after_input(state: SelectionState, kind: u32, mods: u32) -> SelectionState {
     // EV_PREEDIT carries the byte length in mods. Zero cancels composition.
     if kind == ui.engine.EV_PREEDIT { return if mods == 0 { .Suggested } else { .Composing } }
-    if state == .Composing && (kind == ui.engine.EV_COMMIT || kind == ui.engine.EV_BLUR) {
+    if state == .Composing && kind == ui.engine.EV_COMMIT {
         return .Suggested
     }
     state
@@ -192,6 +200,8 @@ test "IME preedit invalidates a selected tag through cancellation and commit" {
     assert after_input(pending, ui.engine.EV_KEY, 0) == .Composing
     assert after_input(pending, ui.engine.EV_PREEDIT, 0) == .Suggested
     assert after_input(pending, ui.engine.EV_COMMIT, 0) == .Suggested
-    assert after_input(pending, ui.engine.EV_BLUR, 0) == .Suggested
+    let browser = Picker { active: true, selection: pending }
+    blur(mut browser)
+    assert browser.active && browser.selection == .Suggested
     assert after_input(.Selected, ui.engine.EV_KEY, 0) == .Selected
 }

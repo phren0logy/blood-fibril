@@ -5,8 +5,8 @@ test "changed first source warns instead of silently reranking the survivor" {
         std.sys.Fs.make_dir_all("/db")?
         std.sys.write_text("/db/a.md", "sink first")?
         std.sys.write_text("/db/b.md", "sink second")?
-        std.sys.write_text("/db/catalogue.fibril", r#"fibril-2 3112acedfc29da6b4877d7b23a980474e5eb1c2f264f6c8696ee29a04c0c158d
-{"journal":"{\"id\":13647356278816700617,\"clock\":2,\"entries\":[{\"writer\":13647356278816700617,\"tick\":1,\"document\":\"fibril.catalogue.v2\",\"text\":\"{\\\"id\\\":\\\"13647356278816700617:1\\\",\\\"verb\\\":\\\"create\\\",\\\"kind\\\":\\\"file\\\",\\\"object\\\":\\\"\\\",\\\"tag\\\":\\\"\\\",\\\"survivor\\\":\\\"\\\",\\\"name\\\":\\\"\\\"}\"},{\"writer\":13647356278816700617,\"tick\":2,\"document\":\"fibril.catalogue.v2\",\"text\":\"{\\\"id\\\":\\\"13647356278816700617:2\\\",\\\"verb\\\":\\\"create\\\",\\\"kind\\\":\\\"file\\\",\\\"object\\\":\\\"\\\",\\\"tag\\\":\\\"\\\",\\\"survivor\\\":\\\"\\\",\\\"name\\\":\\\"\\\"}\"}]}","handles":[{"id":"13647356278816700617:1","binding":{"kind":"file","owner":"local","account":"-","key":"a"}},{"id":"13647356278816700617:2","binding":{"kind":"file","owner":"local","account":"-","key":"b"}}]}"#)?
+        assert picker_cli("--init", "")? == ""
+        assert picker_cli("--store", "create 0 file local - a\ncreate 1 file local - b\nquit\n")?.contains("created #1")
         let .Some(b) = fibril.browser("/db", ["/db", "0", "a.md", "1", "b.md"]) else { assert false; return }
         let p = Picker { query: "sink" }
         search_now(mut p, mut b)
@@ -15,5 +15,66 @@ test "changed first source warns instead of silently reranking the survivor" {
         search_now(mut p, mut b)
         let .Some(result) = p.results else { assert false; return }
         assert result.status.contains("changed") && result.rows.is_empty() && p.preview.is_none()
+    }
+}
+
+priv fn picker_cli(mode: str, input: str) -> str needs { std.sys.Fs }
+    fails { std.sys.IoError, std.os.Errno, fibril.StoreFailure, std.Malformed } {
+    provide { std.sys.Env.Test, std.sys.Random.Fixed, std.sys.Stdio.Capture } {
+        std.sys.Env.Test.push_arg(mode)
+        std.sys.Env.Test.push_arg("/db")
+        std.sys.Stdio.Capture.feed_text(input)
+        if fibril.run_cli()? != 0 { return "failed" }
+        std.sys.Stdio.Capture.stdout_text()?
+    }
+}
+
+priv fn displays(p: Picker, label: str) -> bool {
+    let v = ui.View.new<Message>(64, 540.0, 380.0)
+    draw(p, mut v)
+    let bytes = std.bytes.Bytes.from_vec(v.decl.bytes.clone())
+    for i in 0..v.decl.text_len.len() {
+        let at = v.decl.text_at[i].to_u64()
+        let size = v.decl.text_len[i].to_u64()
+        if size == label.len() && bytes.view_of()[at..at+size] == std.bytes.of_str(label) { return true }
+    }
+    false
+}
+
+test "truncated text shows the actual suffix choice and cannot reuse the previous selection" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        assert picker_cli("--init", "")? == ""
+        let reply = picker_cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
+        let id = std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?
+        assert picker_cli("--store", "create 1 file local - seed\ncreate-tag 2 1 afé/Δ\ncreate-tag 3 1 café/Δ\nquit\n")?.ends_with("rev 4\n")
+        let p = Picker { source: fibril.selection("/db", id) }
+        assert p.source.is_some()
+        let _ = update(mut p, .Focus, ui.Cmds.new())
+        let _ = update(mut p, .Changed("café/Δ"), ui.Cmds.new())
+        let _ = update(mut p, .Down, ui.Cmds.new())
+        assert displays(p, "▶  café/Δ")
+        blur(mut p)
+        assert displays(p, "Focus changed · Ctrl+K  Resume and review")
+        let _ = update(mut p, .Changed("afé/Δ"), ui.Cmds.new())
+        let _ = update(mut p, .Down, ui.Cmds.new())
+        let _ = update(mut p, .Accept, ui.Cmds.new())
+        assert !p.closed && p.query == "café/Δ"
+        let _ = update(mut p, .Focus, ui.Cmds.new())
+        let _ = update(mut p, .Accept, ui.Cmds.new())
+        assert !p.closed && displays(p, "▷  café/Δ")
+        let _ = update(mut p, .Down, ui.Cmds.new())
+        assert displays(p, "▶  café/Δ")
+        let _ = update(mut p, .Changed("afé/Δ"), ui.Cmds.new())
+        assert displays(p, "▷  afé/Δ")
+        let _ = update(mut p, .Accept, ui.Cmds.new())
+        assert p.chosen.is_none() && !p.closed
+        let _ = update(mut p, .Down, ui.Cmds.new())
+        assert displays(p, "▶  afé/Δ")
+        let _ = update(mut p, .Accept, ui.Cmds.new())
+        let .Some(i) = p.chosen else { assert false; return }
+        let .Some(source) = p.source else { assert false; return }
+        assert fibril.attach(source, i) == "ok"
+        assert picker_cli("--store", "get 0\nquit\n")?.ends_with("[afé/Δ]\nrev 5\n")
     }
 }
