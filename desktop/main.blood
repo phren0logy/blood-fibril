@@ -15,6 +15,7 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Stdio, std.sys.Env, std.sys
         std.sys.Stdio.eprintln("usage: fibril-picker DIR [DRAFT_ID | [--worker ABSOLUTE] [--online ABSOLUTE FORMAT URL MODEL] --notes ROOT FILE_HANDLE RELATIVE.md ...]")
         return 2
     }
+    p.notes = browser is .Some(b) && fibril.has_notes(b)
     p.look = picker.open_look(args[0])
     provide { ui.WindowHost } {
         let browsing = p.source.is_none()

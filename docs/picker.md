@@ -155,7 +155,9 @@ handles and their collection-relative paths.
 
 Use arrows to navigate and Enter to browse a tag, search or preview a
 passage. Escape goes back one step, so a tag opened from the list returns to
-the list, then closes the window. Open excerpts are checked
+the list, then closes the window. A result shows the heading, or the file name
+without one, then the start of the passage. The selected row also shows how many
+of your words match. Listed and open note text is checked
 on idle polls too. A changed source or catalogue clears the preview.
 After a changed note, search again to use the others. After a changed catalogue,
 search again to browse the new tags. All notes stay closed until you reopen.

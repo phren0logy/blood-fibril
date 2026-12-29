@@ -13,7 +13,7 @@ pub struct Job {
 pub enum Method { Local, Online, Hybrid }
 
 @derive(Copy)
-pub enum ModelError { Changed, Unsupported, Superseded, InvalidReply }
+pub enum ModelError { Changed, Unsupported, TooMany, TooLong, Superseded, InvalidReply }
 
 pub fn prepare(mut b: Browser, text: str) -> Job needs { std.sys.Fs } fails { ModelError } {
     invalidate(mut b.search)
@@ -22,14 +22,15 @@ pub fn prepare(mut b: Browser, text: str) -> Job needs { std.sys.Fs } fails { Mo
     if !query.starts_with("#") || query.contains("\n") || query.contains("\r") { fail .Unsupported }
     let end = query.find(" ") ?? { fail .Unsupported }
     let .Some(r) = begin(mut b.search, b.catalogue, query[end+1..].trim(), .Tagged(query[1..end].clone()), 8) else { fail .Unsupported }
-    if r.input.passages.is_empty() || r.input.passages.len() > 8 { fail .Unsupported }
+    if r.input.passages.is_empty() { fail .Unsupported }
+    if r.input.passages.len() > 8 { fail .TooMany }
     let input = "${r.input.query}\n"
     for p in r.input.passages {
         let body = p.text.replace("\r\n", " ").replace("\n", " ")
         if body.contains("\r") { fail .Unsupported }
         input.push("${p.id} $body\n")
     }
-    if input.len() > 4096 { fail .Unsupported }
+    if input.len() > 4096 { fail .TooLong }
     Job { input: move input, request: move r }
 }
 
@@ -65,26 +66,26 @@ priv fn place(pool: RankedPool, id: str) -> u64 {
     place
 }
 
-priv struct Row { id: str, label: str, order: u64, location: Location }
+priv struct Ranked { id: str, label: str, order: u64, location: Location }
 
 // Both replies rank every passage, so adding the two places is enough.
 // Scores from different models are never compared.
-priv fn combined(local: RankedPool, online: RankedPool) -> Vec<Row> {
-    let rows: Vec<Row> = []
+priv fn combined(local: RankedPool, online: RankedPool) -> Vec<Ranked> {
+    let rows: Vec<Ranked> = []
     for i in 0..local.hits.len() {
         let id = local.hits[i].id
         let a = place(local, id)
         let b = place(online, id)
-        rows.push(Row { id: id.clone(), label: "local $a · online $b", order: a + b, location: local.locations[i].clone() })
+        rows.push(Ranked { id: id.clone(), label: "local $a · online $b", order: a + b, location: local.locations[i].clone() })
     }
     rows.sort_by({ x, y => if x.order != y.order { x.order.cmp(y.order) } else { x.id.cmp(y.id) } })
     rows
 }
 
-priv fn scored(pool: RankedPool, name: str) -> Vec<Row> {
-    let rows: Vec<Row> = []
+priv fn scored(pool: RankedPool, name: str) -> Vec<Ranked> {
+    let rows: Vec<Ranked> = []
     for i in 0..pool.hits.len() {
-        rows.push(Row { id: pool.hits[i].id.clone(), label: "$name ${pool.hits[i].score}", order: i, location: pool.locations[i].clone() })
+        rows.push(Ranked { id: pool.hits[i].id.clone(), label: "$name ${pool.hits[i].score}", order: i, location: pool.locations[i].clone() })
     }
     rows
 }
@@ -111,7 +112,7 @@ pub fn finish_job(mut b: Browser, move job: Job, method: Method, replies: [str])
         let loc = ranked[i].location
         let .Some(handle) = by_id(b.catalogue, loc.object) else { fail .InvalidReply }
         if !selected.contains(handle) || !authorized(b.search, loc) { fail .InvalidReply }
-        add_item(mut result, b.catalogue, handle, "#$handle · ${loc.section.heading} · passage ${i+1} · ${ranked[i].label}")
+        result.rows.push(passage_row(b.catalogue, handle, loc, ranked[i].label.clone()))
     }
     b.search.preview_scope = r.scope.clone()
     b.search.preview_revision = r.revision

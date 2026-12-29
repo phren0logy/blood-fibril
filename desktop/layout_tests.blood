@@ -13,7 +13,7 @@ test "changing the layout keeps the query, selection and running search" {
             let scene = ui.Scene.new<picker.Act>(size.0, size.1)
             let p = picker.State {
                 active: true, query: "#home sink", worker: "/w", running: true, serial: 3, cursor: 8, selection: .Selected,
-                results: .Some(fibril.Results { status: "", rows: rows.clone(), links: [["one", "two"] for _ in 0..14] })
+                results: .Some(fibril.Results { status: "", rows: [fibril.Row { title: row.clone(), links: ["one", "two"] } for row in rows] })
             }
             present_picker(p, mut sh, mut scene)
             for want in [picker.Layout.Press, .Relay, .Sonar] {
@@ -97,7 +97,7 @@ test "a layout that was not saved says so" {
 }
 
 test "every layout keeps the selected row whole and shows its neighbours" {
-    let rows = ["Tagged · #$i file · Kitchen sink options · passage $i · lexical 4" for i in 0..6]
+    let rows = [fibril.Row { item: .Some(i), title: "Kitchen sink options", text: "The plumber can move the sink under the window on Friday if the pipe is long eno…", rank: "4 words match" } for i in 0u64..6]
     provide { ui.WindowHost } {
         for width in [540.0f32, 920.0] { for worker in ["", "/w"] { for look in [picker.Layout.Relay, .Sonar, .Press] { for cursor in 0u64..6 {
             let p = picker.State { active: true, worker: worker.clone(), cursor, selection: .Selected, results: .Some(fibril.Results { status: "Tagged 6 · Passages 6 · Enter previews a passage", rows: rows.clone() }) }
@@ -166,7 +166,7 @@ test "a clicked search result leaves the keyboard in the search field" {
         let sh = ui.Window.headless(.Dark)
         defer sh.close()
         for look in [picker.Layout.Relay, .Sonar, .Press] {
-            let p = picker.State { active: true, results: .Some(fibril.Results { status: "", rows: ["a", "b", "c"] }) }
+            let p = picker.State { active: true, results: .Some(fibril.Results { status: "", rows: [fibril.Row { title: name.clone() } for name in ["a", "b", "c"]] }) }
             p.look.layouts.read = look
             let scene = ui.Scene.new<picker.Act>(920.0, 520.0)
             assert click(rows_id(p, 920.0).child("row2"), mut p, mut sh, mut scene, [])

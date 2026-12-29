@@ -1871,3 +1871,34 @@ and after the swap. Old files were backed up. SHA-256 prefixes:
 | beefmarchy | `3814b0b55ff7` | `245f176ec492` |
 | Strix | `3814b0b55ff7` | `e54683bee077` |
 | Mac | `1dd7f49763f2` | `2e8276640990`, `eaf195897b97` |
+
+## Picker empty and changed states — tested and observed
+
+Checked on 2026-12-29 with Blood 0.0.26, on the tree committed with this section.
+
+| Situation | Before | Now |
+| --- | --- | --- |
+| Another program edits the catalogue | The open picker could not search again | It closes its notes, says so and searches the new catalogue |
+| A listed or open note changes | Listed text could stay on screen | Text goes at the next check, at most 250 ms later on the desktop |
+| Nothing found, no notes, no tags | A short status line | A title, one line of advice and a button |
+| A tag typed in part | Only names starting with the text | If none do, names containing it. You still have to select one |
+| The catalogue cannot be read | The same text as an ordinary change | Its own message |
+| A passage in the list | Text without its heading | Heading or file name, then the start of the text |
+
+**Evidence.** [Notice tests](picker/notice_tests.blood) edit a disposable catalogue or
+note under an open picker. They check that nothing attaches without a selection and
+that backing out during a change leaves the draft and the catalogue unchanged.
+The [browse tests](fibril/browse_tests.blood) show that a catalogue change stops a
+prepared search before anything more is sent. With that check removed, the test
+failed at its own assertion.
+
+An independent reviewer read the first version. It found no way to attach an
+unselected tag or bring back closed text. Its seven smaller findings are fixed.
+
+The full workflow and the private desktop, pointer, terminal, model, online and
+hotplug trials passed. Screens were read at 540×380 and 920×520, and in terminals of
+60×18 and 110×24. Bandage reported nothing new. The same 17 long functions remain.
+
+**Limits.** All of this used private headless windows and invented notes. The combined
+search is tested when a note changes between its local and online steps. A catalogue
+change there relies on the shared check above. A phone was not used.

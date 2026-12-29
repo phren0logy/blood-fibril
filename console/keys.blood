@@ -21,7 +21,7 @@ priv fn fits(s: Screen) -> bool { s.cols >= 40 && s.rows >= 18 }
 priv fn wide(s: Screen) -> bool { s.cols >= 100 && s.rows >= 20 }
 
 priv fn mapped(p: picker.State, s: Screen) -> bool {
-    p.results is .Some(r) && wide(s) && picker.layout(p) == .Sonar && p.cursor < r.links.len()
+    p.results is .Some(r) && wide(s) && picker.layout(p) == .Sonar && p.cursor < r.rows.len()
 }
 
 // Many terminals cannot report Ctrl+Enter, Ctrl+Shift+L or Ctrl with a digit.

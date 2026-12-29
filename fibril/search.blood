@@ -213,7 +213,7 @@ priv fn finish_page(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<a
         for j in offset..s.previews.len() {
             let loc = s.previews[j].location
             if c.objects[i].id != loc.object { continue }
-            rows.push("  Passage ${j+1} · lexical ${s.previews[j].score} · ${summary(loc.section.text)}")
+            rows.push("  Passage ${j+1} · lexical ${s.previews[j].score} · ${summary(loc.section.text, 160)}")
         }
     }
     std.text.join(rows, "\n")
@@ -237,10 +237,10 @@ priv fn notices(s: Search, tagged: u64, offset: u64, empty_scope: bool) -> Vec<s
     rows
 }
 
-priv fn summary(text: str) -> str {
+priv fn summary(text: str, limit: u64) -> str {
     let body = text.replace("\r\n", " ").replace("\n", " ")
-    if body.len() <= 160 { return body }
-    "${body[..body.floor_char_boundary(160)]}…"
+    if body.len() <= limit { return body }
+    "${body[..body.floor_char_boundary(limit)]}…"
 }
 
 priv fn show_hit(s: Search, c: Catalogue, number: u64) -> str fails { Refusal } {

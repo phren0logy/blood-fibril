@@ -120,7 +120,7 @@ test "desktop keeps an approved note after a granted draft is replaced" {
         std.sys.write_text("/notes/Pond.md", APPROVED)?
         assert read_passage(mut b, 1).is_none()
         let after = lookup(mut b, "saffron amber")
-        assert after.passages == 1 && after.items == [.Some(0)]
+        assert after.passages == 1 && [row.item for row in after.rows] == [.Some(0)]
         assert (read_passage(mut b, 1) ?? "").contains("Keep amber")
     }
 }

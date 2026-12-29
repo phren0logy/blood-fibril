@@ -353,26 +353,21 @@ priv fn enter_button(p: picker.State, c: Paint, mut v: ui.View<picker.Act>) {
 
 // The heading of a passage, or the kind of an item. The full row stays listed.
 priv fn row_title(r: fibril.Results, i: u64) -> str {
-    let (id, label) = picker.split_row(r, i)
-    if id.is_empty() { return picker.tag_label(label) }
-    let rest = label[0..]
-    for lead in ["Tagged · ", "file · ", "· "] { if rest.starts_with(lead) { rest = rest[lead.len()..] } }
-    if i < r.passages {
-        let end = rest.rfind(" · passage ") ?? 0
-        return if end == 0 { id } else { picker.tag_label(rest[..end]) }
-    }
-    "$id ${picker.tag_label(rest[..rest.find(" ") ?? rest.len()])}"
+    let row = r.rows[i]
+    let title = picker.tag_label(row.title)
+    if i < r.passages || row.item.is_none() { title } else { "${picker.row_id(row)} $title" }
 }
 
 // Tall rows are for a list with the whole side of the window to itself.
 priv fn draw_results(p: picker.State, r: fibril.Results, width: f32, room: f32, tall: bool, c: Paint, mut v: ui.View<picker.Act>) {
     let count = r.rows.len()
     if count == 0 { return }
-    let (start, end) = window_of(p.cursor, count, room, width, tall) { i => r.rows[i].len() }
+    let (start, end) = window_of(p.cursor, count, room, width, tall) { i => picker.row_label(r.rows[i]).len() }
     v.col("rows", ui.Box { h: .Fill, style: v.style(ui.Style { clip_children: true }) }) { mut v =>
         for i in start..end {
-            let (id, label) = picker.split_row(r, i)
-            draw_row(p, i, true, picker.tag_label(label), id, tall, c, mut v)
+            let row = r.rows[i]
+            let id = picker.row_id(row)
+            draw_row(p, i, true, picker.row_label(row), if tall && !row.rank.is_empty() { "$id  ·  ${row.rank}" } else { id }, tall, c, mut v)
             if tall { line(mut v, "rule$i", c) }
         }
     }
@@ -392,9 +387,11 @@ priv fn draw_article(p: picker.State, c: Paint, list: bool, mut v: ui.View<picke
         return
     }
     if p.cursor < r.rows.len() {
-        let (id, _) = picker.split_row(r, p.cursor)
+        let row = r.rows[p.cursor]
         let place = "${p.cursor + 1} OF ${r.rows.len()}"
-        v.text("place", if id.is_empty() { place } else { "ITEM $id  /  $place" }, pen(mut v, c.dim, MONO, 10.0))
+        if row.item.is_some() { place = "ITEM ${picker.row_id(row)}  /  $place" }
+        if !row.rank.is_empty() { place = "$place  /  ${row.rank}" }
+        v.text("place", place, pen(mut v, c.dim, MONO, 10.0))
         // The list already shows a very long name in full.
         let title = row_title(r, p.cursor)
         if title.len() <= LONG { v.text("title", title, title_pen(mut v, c, title.len())) }

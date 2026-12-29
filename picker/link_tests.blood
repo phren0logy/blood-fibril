@@ -28,7 +28,7 @@ priv fn draft() -> str needs { std.sys.Fs } fails { std.sys.IoError, std.os.Errn
 
 priv fn row(p: State) -> str {
     let .Some(r) = p.results else { return "" }
-    if p.cursor < r.rows.len() { r.rows[p.cursor].clone() } else { "" }
+    if p.cursor < r.rows.len() { "${row_id(r.rows[p.cursor])} ${row_label(r.rows[p.cursor])}".trim() } else { "" }
 }
 
 test "a tag link opens the tag and Escape returns to the same row" {
@@ -89,7 +89,7 @@ test "returning to a row that has gone says so" {
         std.sys.Fs.make_dir_all("/db")?
         seed("create 0 file local - one\ncreate-tag 1 0 home")?
         let b = fibril.browser("/db", [])
-        let p = State { active: true, query: "#home", pending: true, restore: .Some(Step { query: "#home", row: "#7 file [home]", item: .Some(7) }) }
+        let p = State { active: true, query: "#home", pending: true, restore: .Some(Step { query: "#home", row: fibril.Row { item: .Some(7), title: "file" } }) }
         assert settle(mut p, mut b)
         let .Some(r) = p.results else { assert false; return }
         assert p.cursor == 0 && r.status.ends_with(" · The earlier row is no longer listed")
@@ -107,6 +107,6 @@ test "a changed catalogue refuses a tag link" {
         let _ = act(mut p, .Follow(0))
         assert settle(mut p, mut b)
         let .Some(r) = p.results else { assert false; return }
-        assert r.rows.is_empty() && r.status == "Tags or notes changed"
+        assert r.rows.is_empty() && r.status == "The catalogue cannot be read"
     }
 }

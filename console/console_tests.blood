@@ -126,9 +126,9 @@ test "losing focus asks for the choice again and hides search results" {
         let q = picker.State { active: true, query: "#beta" }
         let t = screen(q)
         feed(mut q, mut t, mut app, "\r", mut found)
-        assert app.contains("#1 file")
+        assert app.contains("file · alpha, beta")
         feed(mut q, mut t, mut app, "\u{1b}[O", mut found)
-        assert !app.contains("#1 file") && q.query == "#beta" && q.active
+        assert !app.contains("file · alpha, beta") && q.query == "#beta" && q.active
     }
 }
 
@@ -203,7 +203,7 @@ test "a wide terminal follows a tag link and returns, and a small one refuses" {
 }
 
 test "terminal escapes in catalogue names are shown, not sent" {
-    let p = picker.State { active: true, results: .Some(fibril.Results { status: "", rows: ["#a\u{1b}]0;title\u{7}b"] }) }
+    let p = picker.State { active: true, results: .Some(fibril.Results { status: "", rows: [fibril.Row { title: "#a\u{1b}]0;title\u{7}b" }] }) }
     let s = screen(p)
     let app = tui.TestApp.new<picker.Act>(80, 24)
     paint(p, mut s, mut app)

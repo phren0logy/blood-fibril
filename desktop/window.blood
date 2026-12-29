@@ -11,16 +11,17 @@ priv fn present_picker(p: picker.State, mut sh: ui.Window, mut scene: ui.Scene<p
 priv fn frame(mut p: picker.State, mut sh: ui.Window, mut scene: ui.Scene<picker.Act>, mut events: Vec<ui.engine.HostEvent>, mut browser: Option<fibril.Browser>) needs { ui.WindowHost, std.sys.Fs } {
     if picker.refresh_look(mut p.look, std.perf.now_ns()) { scene.invalidate() }
     present_picker(p, mut sh, mut scene)
-    let wait = if p.preview.is_some() { 250 } else { 16 }
+    // Each pass reads the open notes again while their text shows.
+    let wait = if picker.reading(p) { 250 } else { 16 }
     let n = sh.poll_window(wait, mut events.items.slice_mut(0, 128), mut scene, ui.OutlineText {})
     route_batch(mut p, mut sh, mut scene, events.items.slice(0, n), mut browser)
 }
 
 priv fn route_batch(mut p: picker.State, mut sh: ui.Window, mut scene: ui.Scene<picker.Act>, events: [ui.engine.HostEvent], mut browser: Option<fibril.Browser>) needs { ui.WindowHost, std.sys.Fs } {
     let query = field_id(p)
-    let reading = p.preview.is_some()
+    let reading = picker.reading(p)
     if !picker.expire(mut p, mut browser) { p.closed = true; return }
-    if reading && p.preview.is_none() { scene.invalidate() }
+    if reading && !picker.reading(p) { scene.invalidate() }
     // What the last painted frame offered to run.
     p.offered = if p.active { .Some(p.method) } else { .None }
     for event in events {

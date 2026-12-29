@@ -1,5 +1,7 @@
 namespace fibril
 
+priv fn shown(r: Results) -> Vec<str> { ["${row.title}: ${row.text}" for row in r.rows] }
+
 test "desktop lookup separates tags from grants and rechecks each preview" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all("/db")?
@@ -13,8 +15,8 @@ test "desktop lookup separates tags from grants and rechecks each preview" {
         }
         assert publish("/db/catalogue.fibril", c) == .Saved
         let .Some(plain) = browser("/db", []) else { assert false; return }
-        assert lookup(mut plain, "").rows == ["#home", "#homework"]
-        assert lookup(mut plain, "#house").rows == ["#1 file [home]", "#2 draft [home]"]
+        assert shown(lookup(mut plain, "")) == ["#home: ", "#homework: "]
+        assert shown(lookup(mut plain, "#house")) == ["file: home", "draft: home"]
         assert lookup(mut plain, "#home sink").status.ends_with("No notes open to search")
         assert lookup(mut plain, "#absent").rows.is_empty()
         assert browser("/db", ["/notes", "2", "a.md"]).is_none()
@@ -25,12 +27,12 @@ test "desktop lookup separates tags from grants and rechecks each preview" {
         assert lookup(mut b, "#missing sink").status == "Nothing has that tag"
         assert lookup(mut b, "#home absent").status.ends_with("No matching passages")
         let page = lookup(mut b, "#house sink")
-        assert page.passages == 1 && page.rows == ["Tagged · #1 file · Inside · passage 1 · lexical 1", "#2 draft [home]"]
+        assert page.passages == 1 && page.rows == [Row { item: .Some(1), title: "Inside", text: "sink inside", rank: "1 word matches", links: ["home"] }, Row { item: .Some(2), title: "draft", text: "home", links: ["home"] }]
         assert read_passage(mut b, 0).is_none() && read_passage(mut b, 2).is_none()
         assert (read_passage(mut b, 1) ?? "").contains("sink inside")
         revoke_notes(mut b)
         assert read_passage(mut b, 1).is_none()
-        assert lookup(mut b, "#home sink").rows == ["#1 file [home]", "#2 draft [home]"]
+        assert shown(lookup(mut b, "#home sink")) == ["file: home", "draft: home"]
         let .Some(changed) = browser("/db", grants) else { assert false; return }
         assert lookup(mut changed, "#home sink").passages == 1
         std.sys.write_text("/notes/b.md", "sink replacement")?
@@ -99,7 +101,7 @@ test "explicit local model request is scoped, complete and superseded by lexical
         let job = prepare(mut b, query)?
         assert job.input == "Where can I borrow a novel?\np2 library desk\np3 bicycle shed\n"
         let page = finish_job(mut b, move job, .Local, [reply.clone()])?
-        assert page.passages == 2 && page.rows[0].ends_with("MaxSim 6.5")
+        assert page.passages == 2 && page.rows[0].rank == "MaxSim 6.5"
         assert (read_passage(mut b, 1) ?? "").ends_with("library desk")
         let old = prepare(mut b, query)?
         assert lookup(mut b, "shed").passages == 1
@@ -119,7 +121,7 @@ test "local model refuses large pools and changed sources before display" {
         assert publish("/db/catalogue.fibril", notes_catalogue()) == .Saved
         std.sys.write_text("/notes/b.md", "1\n\n2\n\n3\n\n4\n\n5\n\n6\n\n7\n\n8\n\n9")?
         let .Some(large) = browser("/db", ["/notes", "1", "b.md"]) else { assert false; return }
-        assert (try prepare(mut large, "#home five")) is .Err(.Unsupported)
+        assert (try prepare(mut large, "#home five")) is .Err(.TooMany)
         std.sys.write_text("/notes/b.md", "desk")?
         let .Some(b) = browser("/db", ["/notes", "1", "b.md"]) else { assert false; return }
         let job = prepare(mut b, "#home desk")?
@@ -147,7 +149,7 @@ test "local model preserves UTF-8 spelling and enforces the full pipe byte budge
                 let _ = finish_job(mut b, move j, .Local, ["p1 1.25\n"])?
                 assert (read_passage(mut b, 1) ?? "").ends_with(body)
             } else {
-                assert job is .Err(.Unsupported)
+                assert job is .Err(.TooLong)
                 assert lookup(mut b, "#home desk").passages == 1
             }
         }
@@ -200,19 +202,19 @@ test "online and combined search order every passage and refuse a bad half" {
         let online = "p3 0.9\np2 0.5\np1 0.1\n"
         let job = prepare(mut b, "#home find")?
         let page = finish_job(mut b, move job, .Online, [online.clone()])?
-        assert page.status == "Online ranking · check the source" && page.rows[0].ends_with("online 0.9")
+        assert page.status == "Online ranking · check the source" && page.rows[0].rank == "online 0.9"
         assert (read_passage(mut b, 1) ?? "").ends_with("three")
         let both = prepare(mut b, "#home find")?
         let mixed = finish_job(mut b, move both, .Hybrid, [local.clone(), online.clone()])?
         assert mixed.status == "Local + online · check the source" && mixed.passages == 3
-        assert mixed.rows[0].ends_with("local 1 · online 2")
-        assert mixed.rows[1].ends_with("local 3 · online 1")
-        assert mixed.rows[2].ends_with("local 2 · online 3")
+        assert mixed.rows[0].rank == "local 1 · online 2"
+        assert mixed.rows[1].rank == "local 3 · online 1"
+        assert mixed.rows[2].rank == "local 2 · online 3"
         for i in 0..3 { assert (read_passage(mut b, i + 1) ?? "").ends_with(["two", "three", "one"][i]) }
         // Equal scores share a place. Opposite orders tie and fall back to ID.
         let tied = prepare(mut b, "#home find")?
         let even = finish_job(mut b, move tied, .Hybrid, ["p1 1\np2 1\np3 0\n", "p2 1\np1 0.5\np3 0.5\n"])?
-        assert even.rows[0].ends_with("local 1 · online 1") && even.rows[1].ends_with("local 1 · online 2")
+        assert even.rows[0].rank == "local 1 · online 1" && even.rows[1].rank == "local 1 · online 2"
         let refused: Vec<Vec<str>> = [[local.clone()], [local.clone(), "p3 1\n"], ["", online.clone()], [local.clone(), online.clone(), online.clone()]]
         for bad in refused {
             let j = prepare(mut b, "#home find")?
@@ -253,5 +255,25 @@ test "an online address names one plain host and hides nothing" {
         "https://example.com/rerank?key=secret", "https://example.com/rerank#x", "https://ex\u{430}mple.com/rerank",
         "https://Example.com/rerank", "https://a.com:0/x", "https://a.com:99999/x", "https://a.com:80:90/x", "https://a.com:/x", "https://:80/x", "http://127.0.0.1:80.evil.example/x", "https://example.com/a b", "https://example.com/a\nb", "ftp://example.com/x"] {
         assert destination(bad).is_none()
+    }
+}
+
+test "a catalogue change stops a prepared search before anything more is sent" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.Fs.make_dir_all("/notes")?
+        let c = notes_catalogue()
+        assert publish("/db/catalogue.fibril", c) == .Saved
+        std.sys.write_text("/notes/b.md", "sink inside")?
+        let .Some(b) = browser("/db", ["/notes", "1", "b.md"]) else { assert false; return }
+        let job = prepare(mut b, "#home sink")?
+        recheck(mut b, job)?
+        // The note is unchanged, but it has left the tag that was searched.
+        assert command(mut c, "remove 3 1 home") == "ok" && publish("/db/catalogue.fibril", c) == .Saved
+        assert (try recheck(mut b, job)) is .Err(.Changed)
+        assert !has_notes(b)
+        // Asking again cannot revive the old request against the new catalogue.
+        assert (try recheck(mut b, job)) is .Err(.Superseded)
+        assert (try finish_job(mut b, move job, .Local, ["p1 1\n"])) is .Err(.Superseded)
     }
 }

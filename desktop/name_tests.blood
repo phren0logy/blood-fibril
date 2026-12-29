@@ -105,8 +105,7 @@ test "a selected long name stays inside the picker window" {
                 assert marks(p, "›", "${stem}x$i")
             }
         }
-        let rows: Vec<str> = []
-        for i in 0..8 { rows.push("${stem}x$i") }
+        let rows = [fibril.Row { title: "${stem}x$i" } for i in 0..8]
         let found = picker.State { active: true, results: .Some(fibril.Results { status: "Lexical", rows: move rows }) }
         provide { ui.WindowHost } {
             for i in 0u64..8 {

@@ -21,7 +21,7 @@ test "browsing goes on with the new tags after the catalogue changes, without th
         let _ = act(mut p, .Changed("#urgent"))
         let _ = act(mut p, .Accept)
         assert settle(mut p, mut b)
-        assert p.results is .Some(tagged) && tagged.rows == ["#0 file [home, urgent]"] && tagged.passages == 0
+        assert p.results is .Some(tagged) && row_label(tagged.rows[0]) == "file · home, urgent" && tagged.rows.len() == 1 && tagged.passages == 0
         assert notice(p).is_none() && !p.notes
     }
 }
@@ -88,5 +88,71 @@ test "a narrower search leaves nothing of the wider one behind" {
         }
         let .Some(kept) = b else { assert false; return }
         assert fibril.read_passage(mut kept, 2).is_none()
+    }
+}
+
+test "listed note text goes as soon as its note changes, with no key pressed" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.write_text("/db/a.md", "move sink")?
+        std.sys.write_text("/db/b.md", "other sink")?
+        seed("create 0 file local - a\ncreate 1 file local - b\ncreate-tag 2 0 home")?
+        let b = fibril.browser("/db", ["/db", "0", "a.md", "1", "b.md"])
+        let p = State { active: true, notes: true, query: "sink", pending: true }
+        assert settle(mut p, mut b) && expire(mut p, mut b)
+        assert p.results is .Some(both) && [row_label(row) for row in both.rows] == ["a.md · move sink", "b.md · other sink"]
+        std.sys.write_text("/db/a.md", "move tile")?
+        assert expire(mut p, mut b)
+        assert p.preview.is_none() && notice(p) is .Some((title, _)) && title == "Tags or notes changed"
+        // The unchanged note is still open.
+        let _ = act(mut p, .Accept)
+        assert settle(mut p, mut b) && expire(mut p, mut b)
+        assert p.notes && p.results is .Some(one) && [row_label(row) for row in one.rows] == ["b.md · other sink"]
+        // A tag list holds no note text, so an idle window leaves it alone.
+        let _ = act(mut p, .Changed(""))
+        let _ = act(mut p, .Accept)
+        assert settle(mut p, mut b)
+        seed_more("create-tag 3 0 urgent")?
+        assert expire(mut p, mut b) && notice(p).is_none()
+    }
+}
+
+test "backing out during a catalogue change still returns to the row afterwards" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        seed("create 0 file local - one\ncreate-tag 1 0 home\ncreate-tag 2 0 urgent")?
+        let b = fibril.browser("/db", [])
+        let p = State { active: true, pending: true }
+        assert settle(mut p, mut b)
+        let _ = act(mut p, .Pick(1))
+        let _ = act(mut p, .Accept)
+        assert settle(mut p, mut b) && p.query == "#urgent"
+        seed_more("create-tag 3 0 garden")?
+        let _ = act(mut p, .Dismiss)
+        assert settle(mut p, mut b)
+        assert notice(p) is .Some((title, _)) && title == "Tags or notes changed"
+        let _ = act(mut p, .Accept)
+        assert settle(mut p, mut b)
+        assert row(p) == "#urgent" && p.cursor == 2
+    }
+}
+
+test "an unreadable catalogue says so until it is back" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        seed("create 0 file local - one\ncreate-tag 1 0 home")?
+        let store = std.sys.Fs.read("/db/catalogue.fibril")?
+        let b = fibril.browser("/db", [])
+        let p = State { active: true, query: "#home" }
+        std.sys.write_text("/db/catalogue.fibril", "damaged")?
+        for _ in 0..3 {
+            let _ = act(mut p, .Accept)
+            assert settle(mut p, mut b)
+            assert notice(p) is .Some((title, _)) && title == "The catalogue cannot be read"
+        }
+        std.sys.Fs.write("/db/catalogue.fibril", store)?
+        let _ = act(mut p, .Accept)
+        assert settle(mut p, mut b)
+        assert row(p) == "#0 file · home"
     }
 }

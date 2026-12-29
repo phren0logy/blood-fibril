@@ -140,8 +140,8 @@ priv fn draw_search(p: picker.State, mut s: Screen, c: Pens, room: u16, mut v: t
         if side { draw_map(p, c, mut v) }
     }
     v.spacer(.Fill, tui.Sizing.fixed(1))
-    let count = r.rows.len()
-    v.text("${p.cursor + 1} / $count  ·  ↑ ↓ Move  ·  PgUp/PgDn Jump  ·  Esc ${picker.escape(p)}", quiet)
+    let rank = if p.cursor < r.passages { "  ·  ${r.rows[p.cursor].rank}" } else { "" }
+    v.text("${p.cursor + 1} / ${r.rows.len()}$rank  ·  ↑ ↓ Move  ·  PgUp/PgDn Jump  ·  Esc ${picker.escape(p)}", quiet)
 }
 
 priv fn lines(text: str, width: u64) -> u32 {
@@ -160,8 +160,7 @@ priv fn draw_results(p: picker.State, r: fibril.Results, c: Pens, mut v: tui.Vie
     let start = p.cursor / picker.PAGE * picker.PAGE
     for i in start..start+picker.PAGE {
         if i >= r.rows.len() { break }
-        let (id, label) = if c.mode == .Relay { picker.split_row(r, i) } else { ("", r.rows[i].clone()) }
-        draw_row(p, i, "●", id, picker.tag_label(label), c, mut v)
+        draw_row(p, i, "●", picker.row_id(r.rows[i]), picker.row_label(r.rows[i]), c, mut v)
     }
 }
 

@@ -128,8 +128,7 @@ priv fn draw_results(m: Model, s: Pens, mut v: ui.View<Tap>) {
                 let start = p.cursor / ROWS * ROWS
                 for i in start..start+ROWS {
                     if i >= r.rows.len() { break }
-                    let (id, label) = if s.mode == .Relay { picker.split_row(r, i) } else { ("", r.rows[i].clone()) }
-                    draw_row(p, i, true, id, picker.tag_label(label), s, mut v)
+                    draw_row(p, i, true, picker.row_id(r.rows[i]), picker.row_label(r.rows[i]), s, mut v)
                 }
                 if r.rows.len() > ROWS { v.text("more", "Showing ${std.num.min(ROWS, r.rows.len() - start)} of ${r.rows.len()} · type to narrow", s.quiet) }
             }

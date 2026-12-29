@@ -199,7 +199,7 @@ test "picker search sends text to the named server only when every earlier step 
             }
             assert edited == (case == .Edited)
             assert page.passages == (if case == .Alone || case == .Both { 1 } else { 0 })
-            if case == .Both { assert page.rows[0].ends_with("local 1 · online 1") }
+            if case == .Both { assert page.rows[0].rank == "local 1 · online 1" }
             if case == .Refused {
                 scene.invalidate()
                 present_picker(p, mut sh, mut scene)

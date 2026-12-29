@@ -83,7 +83,7 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
     match case {
         .Finish => {
             assert page.status == "Local MaxSim · check the source" && page.passages == 1
-            assert page.rows[0].ends_with("MaxSim 1.25")
+            assert page.rows[0].rank == "MaxSim 1.25"
             route_batch(mut p, mut sh, mut scene, [enter], mut browser)
             assert (p.preview ?? "").ends_with("move sink")
         },

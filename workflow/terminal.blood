@@ -54,7 +54,7 @@ priv fn terminal_trial(binary: str) -> bool needs { std.sys.Env, std.sys.Fs, std
         if mode == "browse" {
             if !shows(t, "Find tagged items")? { return false }
             keys(t, ["#café/Δ", "Enter"])?
-            if !shows(t, "#1 file")? { return false }
+            if !shows(t, "file · afé/Δ, café/Δ")? { return false }
             keys(t, ["C-l"])?
             if !shows(t, "Press")? { return false }
             keys(t, ["Escape"])?

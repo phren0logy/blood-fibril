@@ -141,7 +141,7 @@ test "picker held arrows navigate and attach the second tag" { provide { ui.Wind
 
 test "picker held arrows move search rows only outside composition and without modifiers" {
     provide { ui.WindowHost, std.sys.MemFs } {
-        let p = picker.State { active: true, results: .Some(fibril.Results { status: "", rows: ["a", "b", "c"] }), selection: .Selected }
+        let p = picker.State { active: true, results: .Some(fibril.Results { status: "", rows: [fibril.Row { title: name.clone() } for name in ["a", "b", "c"]] }), selection: .Selected }
         let sh = ui.Window.headless(.Dark)
         defer sh.close()
         let scene = ui.Scene.new<picker.Act>(540.0, 520.0)
@@ -161,7 +161,7 @@ test "picker held arrows move search rows only outside composition and without m
 
 test "search moves on the first Down after preedit cancellation" {
     provide { ui.WindowHost, std.sys.MemFs } {
-        let p = picker.State { active: true, results: .Some(fibril.Results { status: "", rows: ["a", "b", "c"] }), selection: .Selected }
+        let p = picker.State { active: true, results: .Some(fibril.Results { status: "", rows: [fibril.Row { title: name.clone() } for name in ["a", "b", "c"]] }), selection: .Selected }
         let sh = ui.Window.headless(.Dark)
         defer sh.close()
         let scene = ui.Scene.new<picker.Act>(540.0, 520.0)

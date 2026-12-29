@@ -51,13 +51,9 @@ fn choice_label(p: State, source: fibril.Selection, row: u64) -> str {
     label
 }
 
-// Split "Tagged · #3 file …" into its item number and the rest, so a layout
-// can align the numbers.
-fn split_row(r: fibril.Results, i: u64) -> (str, str) {
-    let row = r.rows[i]
-    if i >= r.items.len() { return ("", row.clone()) }
-    let .Some(item) = r.items[i] else { return ("", row.clone()) }
-    let id = "#$item"
-    let at = row.find("$id ") ?? { return ("", row.clone()) }
-    (id.clone(), "${row[..at]}${row[at+id.len()+1..]}")
+// One row on one line. A passage starts with its own words after the heading.
+fn row_label(row: fibril.Row) -> str {
+    tag_label(if row.text.is_empty() { row.title } else { "${row.title} · ${row.text}" })
 }
+
+fn row_id(row: fibril.Row) -> str { if row.item is .Some(i) { "#$i" } else { "" } }

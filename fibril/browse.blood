@@ -5,27 +5,45 @@ pub struct Browser {
     dir: str
     catalogue: Catalogue
     search: Search = Search {}
+    // Whether the last check could read the catalogue at all.
+    readable: bool = true
 }
 
 pub struct Results {
     pub status: str
+    // Refused because something changed since the last request.
+    pub refused: bool = false
     // What to do next, shown with the status when there are no rows.
     pub help: str = ""
-    pub rows: Vec<str> = []
-    // Passage numbers precede any additional tag-only rows.
+    pub rows: Vec<Row> = []
+    // Passages come before any additional tag-only rows.
     pub passages: u64 = 0
-    // For each row, the item it names, if any, and the tags to visit next:
-    // the item's own tags, or the tags filed under a listed tag.
-    pub items: Vec<Option<u64>> = []
-    pub links: Vec<Vec<str>> = []
 }
 
-priv fn add_item(mut r: Results, c: Catalogue, item: u64, move row: str) {
-    r.rows.push(move row)
-    r.items.push(.Some(item))
+// A tag, an item or a passage of an item. `text` is the passage's own words or
+// the item's tags. `rank` says why a passage is placed where it is. `links` are
+// the tags to visit next: the item's own, or those filed under a listed tag.
+@derive(Eq)
+pub struct Row {
+    pub item: Option<u64> = .None
+    pub title: str
+    pub text: str = ""
+    pub rank: str = ""
+    pub links: Vec<str> = []
+}
+
+priv fn item_tags(c: Catalogue, item: u64) -> Vec<str> {
     let names = [c.tags[t].name.clone() for t in c.objects[item].tags]
     names.sort()
-    r.links.push(move names)
+    names
+}
+
+priv fn passage_row(c: Catalogue, item: u64, loc: Location, move rank: str) -> Row {
+    let heading = loc.section.heading
+    Row {
+        item: .Some(item), title: if heading == "(unheaded)" { loc.relative.clone() } else { heading.clone() },
+        text: summary(loc.section.text, 80), rank, links: item_tags(c, item)
+    }
 }
 
 pub fn browser(dir: str, grants: [str]) -> Option<Browser> needs { std.sys.Fs } {
@@ -52,24 +70,26 @@ pub fn browser(dir: str, grants: [str]) -> Option<Browser> needs { std.sys.Fs } 
 
 // A changed catalogue closes every note and refuses this request. Later ones
 // use the new catalogue, so tags can be browsed again without reopening.
-priv fn current(mut b: Browser) -> bool needs { std.sys.Fs } {
+pub fn current(mut b: Browser) -> bool needs { std.sys.Fs } {
     if directory(b.dir) && open_store(std.path.join(b.dir, "catalogue.fibril")) is .Some(now) {
+        b.readable = true
         if now == b.catalogue { return refresh(mut b.search) }
         b.catalogue = move now
-    }
+    } else { b.readable = false }
     revoke(mut b.search)
     false
 }
 
-pub fn changed() -> Results {
-    Results { status: "Tags or notes changed", help: "Search again to continue. Reopen to use a changed note." }
+pub fn changed(b: Browser) -> Results {
+    if !b.readable { return Results { refused: true, status: "The catalogue cannot be read", help: "Check that its folder is there and undamaged, then search again." } }
+    Results { refused: true, status: "Tags or notes changed", help: "Search again to continue. Reopen to use a changed note." }
 }
 
 pub fn has_notes(b: Browser) -> bool { !b.search.notes.is_empty() }
 
 pub fn lookup(mut b: Browser, text: str) -> Results needs { std.sys.Fs } {
     invalidate(mut b.search)
-    if !current(mut b) { return changed() }
+    if !current(mut b) { return changed(b) }
     let query = text.trim()
     let scope: Scope = .All
     if query.starts_with("#") {
@@ -81,15 +101,14 @@ pub fn lookup(mut b: Browser, text: str) -> Results needs { std.sys.Fs } {
     }
     let result = Results { status: "" }
     if query.is_empty() && scope is .All {
-        for tag in b.catalogue.tags { result.rows.push("#${tag.name}") }
-        result.rows.sort()
-        for row in result.rows {
-            let under = "$row/"
-            result.items.push(.None)
-            result.links.push([r[1..].clone() for r in result.rows if r.starts_with(under)])
+        let names = [tag.name.clone() for tag in b.catalogue.tags]
+        names.sort()
+        for name in names {
+            let under = "$name/"
+            result.rows.push(Row { title: "#$name", links: [n.clone() for n in names if n.starts_with(under)] })
         }
         result.status = if result.rows.is_empty() { "No tags yet" } else { "Enter  Browse tag · or type #tag words" }
-        result.help = "Create one with the fibril command, then search again."
+        result.help = "Create one in Fibril, then search again."
         return result
     }
     let tagged = tagged_objects(b.catalogue, scope)
@@ -103,13 +122,13 @@ pub fn lookup(mut b: Browser, text: str) -> Results needs { std.sys.Fs } {
             return Results { status: "Check the tag and words" }
         }
         let hits = rank(r.input)
-        if !current(mut b) { return changed() }
+        if !current(mut b) { return changed(b) }
         let empty = r.input.passages.is_empty()
         let failed = accept_page(mut b.search, b.catalogue, r, hits).is_some()
         for preview in b.search.previews {
-            let .Some(i) = by_id(b.catalogue, preview.location.object) else { return changed() }
-            let label = if tagged.contains(i) { "Tagged · " } else { "" }
-            add_item(mut result, b.catalogue, i, "${label}#$i file · ${preview.location.section.heading} · passage ${result.rows.len()+1} · lexical ${preview.score}")
+            let .Some(i) = by_id(b.catalogue, preview.location.object) else { return changed(b) }
+            let rank = if preview.score == 1 { "1 word matches" } else { "${preview.score} words match" }
+            result.rows.push(passage_row(b.catalogue, i, preview.location, rank))
             seen.push(i)
         }
         result.passages = result.rows.len()
@@ -120,7 +139,9 @@ pub fn lookup(mut b: Browser, text: str) -> Results needs { std.sys.Fs } {
             else { ("Enter previews a passage", "") }
     }
     for i in tagged {
-        if !seen.contains(i) { add_item(mut result, b.catalogue, i, describe(b.catalogue, i)) }
+        if seen.contains(i) { continue }
+        let names = item_tags(b.catalogue, i)
+        result.rows.push(Row { item: .Some(i), title: b.catalogue.objects[i].kind.clone(), text: std.text.join(names, ", "), links: names.clone() })
     }
     let (missing, help) = gap
     if result.rows.is_empty() { return Results { status: missing, help } }
