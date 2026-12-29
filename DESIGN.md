@@ -41,7 +41,15 @@ Both routes resolve a tag once and pass its slot to the same membership edit.
 Marrow owns the two-process integration test. Its first CLI trial against
 `f70b198` recovered both lost replies after one local save.
 
-**Desktop handoff.** The [picker](desktop/main.blood) takes one local draft
+**Desktop handoff.** The [picker](desktop/main.blood) opens a read-only
+[browse session](fibril/browse.blood) with a directory alone. Tag browsing
+needs no grants. An optional explicit list of local file handles and relative
+Markdown paths lasts for one window. The CLI and desktop share grant checks,
+scope selection, Avidity ranking and page validation. Each owns its display.
+Only submission and preview trigger source reads after startup. Losing focus
+clears displayed results. A changed catalogue requires reopening the window.
+
+In attachment mode the same picker takes one local draft
 ID. It filters a sorted snapshot without file I/O while typing and submits
 the selected ID once through the shared editor transaction. This keeps
 native UI dependencies out of the CLI executable. See [desktop checks](CLAIMS.md#desktop-and-retrieval-evidence)
@@ -52,9 +60,8 @@ lost first key leaves the chooser inactive. Edits preserve the highlighted
 identity when possible and always require a fresh selection. The chooser
 observes preedit before routing events to Blood UI so the field retains
 native text handling while attachment stays disabled during composition.
-The next desktop work is
-grouped tagged and passage results. No global shortcuts or external data
-are required.
+Keep desktop rollout on hold while the separate Strix keyboard replacement
+failure is investigated. No global shortcuts or external data are required.
 
 **Review follow-up.** The CLI uses distinct unrestricted and tagged scopes.
 Both cancellation words discard pending work. A failed search invalidates

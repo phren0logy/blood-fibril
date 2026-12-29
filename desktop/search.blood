@@ -1,0 +1,88 @@
+namespace desktop
+
+priv fn navigation(mut v: ui.View<Message>) {
+    v.key(.Down, ui.Mods {}, .Down)
+    v.key(.Up, ui.Mods {}, .Up)
+    v.key(.PageUp, ui.Mods {}, .Previous)
+    v.key(.PageDown, ui.Mods {}, .Next)
+    v.key(.PageUp, ui.Mods { cmd: true }, .First)
+    v.key(.PageDown, ui.Mods { cmd: true }, .Last)
+    v.key(.Enter, ui.Mods {}, .Accept)
+}
+
+priv fn draw_search(p: Picker, mut v: ui.View<Message>) {
+    v.field("query", "#tag, words, or #tag words", p.query, ui.FieldSpec {}) { move text => .Changed(move text) }
+    if p.selection == .Composing { return }
+    navigation(mut v)
+    v.key(.Char { ch: 'r' }, ui.Mods { cmd: true }, .Revoke)
+    v.text("access", "Ctrl+R  Revoke note access", ui.StyleId.none())
+    if p.preview is .Some(text) {
+        v.text("back", "Esc  Back to results", ui.StyleId.none())
+        v.text("passage", text, ui.StyleId.none())
+        return
+    }
+    let .Some(r) = p.results else {
+        v.text("help", "Enter  Search     Esc  Close", ui.StyleId.none())
+        return
+    }
+    v.text("status", r.status, ui.StyleId.none())
+    let count = r.rows.len()
+    let help = if count == 0 { "Edit your search or press Esc to go back" }
+        else { "${p.cursor + 1} / $count     ↑ ↓  Move     PgUp/PgDn  Jump     Esc  Back" }
+    v.text("help", help, ui.StyleId.none())
+    let start = p.cursor / PAGE * PAGE
+    for i in start..start+PAGE {
+        if i >= count { break }
+        let marker = if i == p.cursor { "▶ " } else { "   " }
+        v.text("row$i", "$marker${r.rows[i]}", ui.StyleId.none())
+    }
+}
+
+priv fn clear_results(mut p: Picker) {
+    p.results = .None
+    p.preview = .None
+    p.cursor = 0
+    p.selection = .Suggested
+}
+
+priv fn search_input(mut p: Picker, move msg: Message, move cmds: ui.Cmds<Message>) -> ui.Cmds<Message> {
+    match move msg {
+        .Focus => { p.active = true; p.pending = true; cmds.focus(ui.key("picker").child("query")) },
+        .Changed(text) => { p.query = move text; clear_results(mut p) },
+        .Revoke => { clear_results(mut p); p.revoke = true; p.pending = true },
+        .Dismiss => {
+            if p.preview.is_some() { p.preview = .None }
+            else if p.results.is_some() && !p.query.is_empty() { clear_results(mut p) }
+            else { p.closed = true; cmds.quit() }
+        },
+        .Accept => {
+            if p.preview.is_some() { return cmds }
+            if p.results is .Some(r) {
+                if p.query.trim().is_empty() && p.cursor < r.rows.len() {
+                    p.query = r.rows[p.cursor].clone()
+                    clear_results(mut p)
+                } else if p.cursor >= r.passages { return cmds }
+            }
+            p.pending = true
+        },
+        other => { if p.preview.is_none() { navigate(mut p, other) } },
+    }
+    cmds
+}
+
+priv fn search_now(mut p: Picker, mut b: fibril.Browser) needs { std.sys.Fs } {
+    p.pending = false
+    if p.revoke {
+        fibril.revoke_notes(mut b)
+        p.revoke = false
+        p.results = .Some(fibril.Results { status: "Note access revoked · edit to search again" })
+        return
+    }
+    if p.results.is_some() {
+        p.preview = fibril.read_passage(mut b, p.cursor + 1)
+        if p.preview.is_none() { clear_results(mut p) }
+        else { return }
+    }
+    p.results = .Some(fibril.lookup(mut b, p.query))
+    p.selection = .Selected
+}

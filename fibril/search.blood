@@ -152,69 +152,81 @@ priv fn fallback(c: Catalogue, scope: Scope, error: str) -> str {
     std.text.join(rows, "\n")
 }
 
+priv enum Rejection { Discarded, Changed, Unavailable(str) }
+
 // Callers refresh the local sources immediately before display and preview.
 // Consume a generation once. An older completion cannot erase a newer result.
-priv fn complete(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<avidity.Hit>>) -> str {
-    if r.generation != s.generation || r.grant != s.grant { return "discarded" }
+priv fn accept_page(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<avidity.Hit>>) -> Option<Rejection> {
+    if r.generation != s.generation || r.grant != s.grant { return .Some(.Discarded) }
     invalidate(mut s)
-    if r.revision != c.revision { return fallback(c, r.scope, "stale catalogue; search again") }
-    let .Some(hits) = reply else { return fallback(c, r.scope, "ranker unavailable") }
-    let .Some(indices) = checked(r, hits) else { return fallback(c, r.scope, "invalid response") }
+    if r.revision != c.revision { return .Some(.Unavailable("stale catalogue; search again")) }
+    let .Some(hits) = reply else { return .Some(.Unavailable("ranker unavailable")) }
+    let .Some(indices) = checked(r, hits) else { return .Some(.Unavailable("invalid response")) }
     let offset = r.prior.len()
     if r.expected is .Some(next) {
-        if hits.len() <= offset || hits[offset] != next { return "results changed; search again" }
+        if hits.len() <= offset || hits[offset] != next { return .Some(.Changed) }
         for j in 0..offset {
             if r.prior[j].score != hits[j].score || r.prior[j].location != r.locations[indices[j]] {
-                return "results changed; search again"
+                return .Some(.Changed)
             }
         }
     }
     for k in indices {
-        if !authorized(s, r.locations[k]) { return fallback(c, r.scope, "stale source; refresh access") }
+        if !authorized(s, r.locations[k]) { return .Some(.Unavailable("stale source; refresh access")) }
     }
     s.preview_revision = c.revision
-    let notice = ""
     if r.visible > 0 && hits.len() > r.visible {
-        let tied = hits[r.visible-1].score == hits[r.visible].score
-        notice = if tied { "Equal lexical score beyond cutoff · type more to compare" }
-            else { "More matches · type more" }
         let _ = indices.try_remove(r.visible)
         s.more = .Some(Expansion { query: r.input.query.clone(), scope: r.scope.clone(), next: hits[r.visible].clone() })
     }
+    for j in 0..indices.len() {
+        s.previews.push(Preview { location: r.locations[indices[j]].clone(), score: hits[j].score })
+    }
+    .None
+}
+
+priv fn complete(mut s: Search, c: Catalogue, r: Request, reply: Option<Vec<avidity.Hit>>) -> str {
+    if accept_page(mut s, c, r, reply) is .Some(error) {
+        return match error {
+            .Discarded => "discarded",
+            .Changed => "results changed; search again",
+            .Unavailable(reason) => fallback(c, r.scope, reason),
+        }
+    }
+    let offset = r.prior.len()
     let tagged = tagged_objects(c, r.scope)
     let objects: Vec<u64> = []
-    for j in offset..indices.len() {
-        let loc = r.locations[indices[j]]
+    for j in offset..s.previews.len() {
+        let loc = s.previews[j].location
         let .Some(i) = by_id(c, loc.object) else { return fallback(c, r.scope, "stale source; refresh access") }
         if !objects.contains(i) { objects.push(i) }
     }
     if offset == 0 {
         for i in tagged { if !objects.contains(i) { objects.push(i) } }
     }
-    let rows: Vec<str> = ["Tagged ${tagged.len()} · Passages ${indices.len()}"]
-    if offset > 0 { rows.push("Showing ${offset + 1}–${indices.len()}") }
-    if !notice.is_empty() { rows.push(notice) }
-    if !indices.is_empty() { rows.push("Lexical matches only · check the source") }
-    if indices.len() > 1 && hits[0].score == hits[1].score {
+    let rows: Vec<str> = ["Tagged ${tagged.len()} · Passages ${s.previews.len()}"]
+    if offset > 0 { rows.push("Showing ${offset + 1}–${s.previews.len()}") }
+    if s.more is .Some(next) {
+        let tied = s.previews[s.previews.len()-1].score == next.next.score
+        rows.push(if tied { "Equal lexical score beyond cutoff · type more to compare" } else { "More matches · type more" })
+    }
+    if !s.previews.is_empty() { rows.push("Lexical matches only · check the source") }
+    if s.previews.len() > 1 && s.previews[0].score == s.previews[1].score {
         rows.push("Shared highest lexical score · compare the sources")
     }
     if s.notes.is_empty() { rows.push("no grants") }
     else if r.input.passages.is_empty() { rows.push("empty scope") }
-    else if indices.is_empty() { rows.push("no hits") }
-    // Preview numbers follow ranking even when grouping rows by object.
-    for j in 0..indices.len() {
-        s.previews.push(Preview { location: r.locations[indices[j]].clone(), score: hits[j].score })
-    }
+    else if s.previews.is_empty() { rows.push("no hits") }
     for i in objects {
         let label = if tagged.contains(i) { "Tagged " } else { "" }
         rows.push("$label#$i ${c.objects[i].kind}")
-        for j in offset..indices.len() {
-            let loc = r.locations[indices[j]]
+        for j in offset..s.previews.len() {
+            let loc = s.previews[j].location
             if c.objects[i].id != loc.object { continue }
             let body = loc.section.text
             let end = if body.len() > 160 { body.floor_char_boundary(160) } else { body.len() }
             let suffix = if end < body.len() { "…" } else { "" }
-            rows.push("  Passage ${j+1} · lexical ${hits[j].score} · ${body[..end]}$suffix")
+            rows.push("  Passage ${j+1} · lexical ${s.previews[j].score} · ${body[..end]}$suffix")
         }
     }
     std.text.join(rows, "\n")

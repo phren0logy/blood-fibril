@@ -1,0 +1,106 @@
+namespace fibril
+
+// A read-only session. A grant belongs to this exact catalogue snapshot.
+pub struct Browser {
+    dir: str
+    catalogue: Catalogue
+    search: Search = Search {}
+}
+
+pub struct Results {
+    pub status: str
+    pub rows: Vec<str> = []
+    // Passage numbers precede any additional tag-only rows.
+    pub passages: u64 = 0
+}
+
+pub fn browser(dir: str, grants: [str]) -> Option<Browser> needs { std.sys.Fs } {
+    if !directory(dir) { return .None }
+    let .Some(c) = open_store(std.path.join(dir, "catalogue.fibril")) else { return .None }
+    let b = Browser { dir: dir.clone(), catalogue: move c }
+    if grants.len() == 0 { return .Some(move b) }
+    if grants.len() < 3 || grants.len() % 2 == 0 || !directory(grants[0]) { return .None }
+    let info = std.sys.Fs.lstat(grants[0]) ?? { return .None }
+    b.search.root = grants[0].clone()
+    b.search.root_id = info.file_id()
+    let i: u64 = 1
+    while i < grants.len() {
+        let .Some(handle) = object_id(b.catalogue, grants[i]) else { return .None }
+        let before = b.search.notes.len()
+        let _ = grant_note(mut b.search, b.catalogue, handle, grants[i+1])
+        if b.search.notes.len() == before { return .None }
+        i += 2
+    }
+    .Some(move b)
+}
+
+priv fn current(mut b: Browser) -> bool needs { std.sys.Fs } {
+    if directory(b.dir) && open_store(std.path.join(b.dir, "catalogue.fibril")) is .Some(now) && now == b.catalogue {
+        return refresh(mut b.search)
+    }
+    revoke(mut b.search)
+    false
+}
+
+pub fn lookup(mut b: Browser, text: str) -> Results needs { std.sys.Fs } {
+    invalidate(mut b.search)
+    let stale = Results { status: "Source or catalogue changed · reopen to review" }
+    if !current(mut b) { return stale }
+    let query = text.trim()
+    let scope: Scope = .All
+    if query.starts_with("#") {
+        let end = query.find(" ") ?? query.len()
+        let path = query[1..end].clone()
+        if !valid(path) { return Results { status: "Type a tag after #" } }
+        scope = .Tagged(move path)
+        query = query[end..].trim()
+    }
+    let result = Results { status: "" }
+    if query.is_empty() && scope is .All {
+        for tag in b.catalogue.tags { result.rows.push("#${tag.name}") }
+        result.rows.sort()
+        result.status = if result.rows.is_empty() { "No tags yet" } else { "Enter  Browse tag · or type #tag words" }
+        return result
+    }
+    let tagged = tagged_objects(b.catalogue, scope)
+    let seen: Vec<u64> = []
+    let hint = ""
+    if !query.is_empty() {
+        let .Some(r) = begin(mut b.search, b.catalogue, query, scope, std.u64.MAX) else {
+            return Results { status: "Check the tag and query" }
+        }
+        let hits = rank(r.input)
+        if !current(mut b) { return stale }
+        let empty = r.input.passages.is_empty()
+        let failed = accept_page(mut b.search, b.catalogue, r, hits).is_some()
+        for preview in b.search.previews {
+            let .Some(i) = by_id(b.catalogue, preview.location.object) else { return stale }
+            let label = if tagged.contains(i) { "Tagged · " } else { "" }
+            result.rows.push("${label}#$i file · ${preview.location.section.heading} · passage ${result.rows.len()+1} · lexical ${preview.score}")
+            seen.push(i)
+        }
+        result.passages = result.rows.len()
+        hint = if failed { " · Ranking unavailable" }
+            else if b.search.notes.is_empty() { " · No files allowed" }
+            else if empty { " · No searchable notes in scope" }
+            else if result.passages == 0 { " · No matching passages" }
+            else { " · Enter previews a passage" }
+    }
+    for i in tagged {
+        if !seen.contains(i) { result.rows.push(describe(b.catalogue, i)) }
+    }
+    result.status = if query.is_empty() && tagged.is_empty() { "No tagged items · check the tag" }
+        else { "Tagged ${tagged.len()} · Passages ${result.passages}$hint" }
+    result
+}
+
+pub fn read_passage(mut b: Browser, number: u64) -> Option<str> needs { std.sys.Fs } {
+    if !current(mut b) || number == 0 || number > b.search.previews.len() { return .None }
+    let loc = b.search.previews[number-1].location
+    if !authorized(b.search, loc) { return .None }
+    .Some(excerpt(loc))
+}
+
+pub fn revoke_notes(mut b: Browser) {
+    revoke(mut b.search)
+}

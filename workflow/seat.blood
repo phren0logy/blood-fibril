@@ -155,6 +155,7 @@ priv fn desktop_trial(binary: str, trial: Trial) -> bool needs { std.sys.Fs, std
         if read != "{\"version\":1,\"code\":\"ok\",\"revision\":$rev,\"objects\":[{\"id\":\"$id\",\"kind\":\"draft\",\"tags\":$tags}],\"capabilities\":[]}\n" { return false }
         std.sys.Stdio.eprintln("ok: $mode and keyboard return")
     }
+    if !browse_trial(host, binary)? { return false }
     if !first_key(host, binary, .Existing)? { return false }
     let seed_more = "alias 7 orange kitchen\n"
     for i in 0..8 { seed_more.push("create-tag ${8+i} 1 shelf/$i\n") }
@@ -188,6 +189,42 @@ priv fn desktop_trial(binary: str, trial: Trial) -> bool needs { std.sys.Fs, std
         let read = session("get 0\nquit\n", dir)?
         if !read.ends_with(expected[i]) { return false }
         std.sys.Stdio.eprintln("ok: picker navigation case ${i+1}")
+    }
+    true
+}
+
+priv fn browse_trial(host: Seat, binary: str) -> bool
+    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
+    fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+    let dir = host.dir
+    let display = host.display
+    std.sys.write_text("$dir/sink.md", "# Contract\nmove sink\n")?
+    let before = std.sys.Fs.read_text("$dir/catalogue.fibril")?
+    for preview in [false, true] {
+        let control = "$dir/return-$preview"
+        let prior = launch_child(isolated("/usr/bin/foot", dir, display, ["-d", "error", "-a", "fibrilprior", "/usr/bin/tee", control.clone()]))?
+        defer std.sys.IoChild.abort(move prior)
+        if !mapped(dir, display, host.ipc, true)? { return false }
+        let args: Vec<str> = if preview { [dir.clone(), "--notes", dir.clone(), "1", "sink.md"] } else { [dir.clone()] }
+        let app = std.sys.spawn_io(isolated(binary, dir, display, move args), std.sys.SpawnOptions.piped())?
+        defer std.sys.IoChild.abort(move app)
+        app.close_stdin()
+        if !mapped(dir, display, host.ipc, false)? { return false }
+        let keys: Vec<str> = if preview {
+            ["-M", "ctrl", "k", "-m", "ctrl", "#kitchen sink", "-k", "Return", "-k", "Return", "-k", "Escape", "-k", "Escape"]
+        } else {
+            ["-M", "ctrl", "k", "-m", "ctrl", "#absent", "-k", "Return", "-k", "Escape"]
+        }
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, move keys))?
+        if app.wait_within(200000000)?.is_some() { return false }
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["-k", "Escape"]))?
+        if app.wait_within(3000000000)? != .Some(.Code(0)) { return false }
+        let bytes = std.bytes.Bytes.new()
+        if app.read_stdout_within(mut bytes, 100000000)? != 0 || app.read_stderr_within(mut bytes, 100000000)? != 0 { return false }
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["back", "-k", "Return", "-M", "ctrl", "d", "-m", "ctrl"]))?
+        if prior.wait_within(3000000000)? != .Some(.Code(0)) || std.sys.Fs.read_text(control)? != "back\n" { return false }
+        if std.sys.Fs.read_text("$dir/catalogue.fibril")? != before { return false }
+        std.sys.Stdio.eprintln("ok: read-only search preview=$preview and focus return")
     }
     true
 }

@@ -99,6 +99,35 @@ request on stdin. See the [editor API](docs/editor-api.md) for registration,
 tag IDs and recovery after a lost reply. Retry tagging alone. The editor
 keeps the draft content and native tags.
 
+## Browse tags and search on Linux
+
+Build `blood build desktop.main -o fibril-picker` with Blood UI's native
+headers, wgpu-native and a Wayland renderer. Run `./fibril-picker DIR`
+with an absolute catalogue directory. Press Ctrl+K. Use arrows and Enter
+to browse a tag or type a query and press Enter.
+
+| Input | Results |
+| --- | --- |
+| Empty | All tag names |
+| `#home` | Tagged references including descendants such as `home/kitchen` |
+| `#home sink` | Those references plus matches in allowed notes in that scope |
+| `sink` | Matches across all notes explicitly allowed for this window |
+
+To grant access to two Markdown files, use their local file handles from
+the catalogue and their paths relative to a collection directory.
+
+```sh
+./fibril-picker "$DIR" --notes "$NOTES" 0 first.md 1 second.md
+```
+
+Opening a catalogue alone grants no file access. The picker never requests
+draft contents. Ctrl+R revokes all note access in this window. Reopen to
+grant access again or review a changed catalogue.
+
+Page Up and Page Down move six rows. Enter on a passage opens its source
+excerpt. Escape returns to results, then to editing, then closes the window.
+Browse mode writes nothing to the catalogue or standard output.
+
 ## Keyboard tag picker on Linux
 
 With Blood UI's native headers, wgpu-native and a Wayland renderer available,

@@ -1,6 +1,6 @@
 # Fibril verification ledger
 
-Evidence recorded on the working tree based on `b41b078` with the accompanying
+Evidence recorded on the working tree based on `90baa57` with the accompanying
 source and dependency lock. Re-run on the checked-out revision before relying
 on these results.
 
@@ -157,7 +157,25 @@ an untagged draft at revision 4. Only a fresh Down and Return wrote a tag,
 cafe after cancellation and cafe仮名 after commit at revision 5. This is
 observed on private Sway with a protocol client, without a physical IME.
 
-The integrated trial ran in a disposable snapshot of Marrow's in-progress
+**Phase two desktop evidence.** Run `blood test -k desktop` and the desktop
+workflow above. [Read-only lookup tests](fibril/browse_tests.blood) check
+denied access to drafts, three empty states, aliases, revocation, source
+replacement, seven tied passages and a reviewed Circulation removal before
+preview. Private Sway drove an empty search and a scoped preview, checked
+the number of Escape presses to close, silent exit, byte-identical store
+and return of keyboard input to Foot. Lexical ranking is synchronous on
+submission. Large collections and long wrapped rows remain unmeasured.
+
+With this build, Marrow `73efb21` and its optional SDK,
+`blood test -k 'picker composition disarms' --show-output` passed ten
+cancellations and ten commits at serial 6 with unchanged revision 4 before
+reselection. A deliberately stale serial failed the unchanged-state check
+at revision 5 without any preedit in the picker trace. This explains a
+possible fixture race. The original burst failure remains inconclusive.
+Ten local hotplug pairs passed. The separate Strix retry failure at
+revision 5 lacks a direct tag readback and remains a desktop release blocker.
+
+The earlier integrated trial ran in a disposable snapshot of Marrow's in-progress
 desktop changes based on `7f715060c370f1ca61f649ca1f18ad4c0acfff5d`.
 Use its updated Ctrl+K trial. With the two Fibril binaries
 on absolute paths in `MARROW_FIBRIL` and `MARROW_PICKER`, run

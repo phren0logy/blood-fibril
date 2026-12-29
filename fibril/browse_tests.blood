@@ -1,0 +1,79 @@
+namespace fibril
+
+test "desktop lookup separates tags from grants and rechecks each preview" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.Fs.make_dir_all("/notes")?
+        std.sys.write_text("/notes/a.md", "# Outside\nsink outside")?
+        std.sys.write_text("/notes/b.md", "# Inside\nsink inside")?
+        let c = notes_catalogue()
+        assert command(mut c, "create 3 draft marrow private secret") == "created #2"
+        for line in ["assign 4 2 home", "alias 5 home house", "create-tag 6 0 homework"] {
+            assert command(mut c, line) == "ok"
+        }
+        assert publish("/db/catalogue.fibril", c) == .Saved
+        let .Some(plain) = browser("/db", []) else { assert false; return }
+        assert lookup(mut plain, "").rows == ["#home", "#homework"]
+        assert lookup(mut plain, "#house").rows == ["#1 file [home]", "#2 draft [home]"]
+        assert lookup(mut plain, "#home sink").status.ends_with("No files allowed")
+        assert lookup(mut plain, "#absent").rows.is_empty()
+        assert browser("/db", ["/notes", "2", "a.md"]).is_none()
+        assert browser("/db", ["/notes", "0", "a.md", "1", "a.md"]).is_none()
+        let grants = ["/notes", "0", "a.md", "1", "b.md"]
+        let .Some(b) = browser("/db", grants) else { assert false; return }
+        assert lookup(mut b, "sink").passages == 2
+        assert lookup(mut b, "#missing sink").status.ends_with("No searchable notes in scope")
+        assert lookup(mut b, "#home absent").status.ends_with("No matching passages")
+        let page = lookup(mut b, "#house sink")
+        assert page.passages == 1 && page.rows == ["Tagged · #1 file · Inside · passage 1 · lexical 1", "#2 draft [home]"]
+        assert read_passage(mut b, 0).is_none() && read_passage(mut b, 2).is_none()
+        assert (read_passage(mut b, 1) ?? "").contains("sink inside")
+        revoke_notes(mut b)
+        assert read_passage(mut b, 1).is_none()
+        assert lookup(mut b, "#home sink").rows == ["#1 file [home]", "#2 draft [home]"]
+        let .Some(changed) = browser("/db", grants) else { assert false; return }
+        assert lookup(mut changed, "#home sink").passages == 1
+        std.sys.write_text("/notes/b.md", "sink replacement")?
+        assert read_passage(mut changed, 1).is_none()
+        assert lookup(mut changed, "#home sink").passages == 0
+        assert open_store("/db/catalogue.fibril") == .Some(c)
+    }
+}
+
+test "reviewed removal invalidates a desktop passage before opening it" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.Fs.make_dir_all("/notes")?
+        std.sys.write_text("/notes/b.md", "tile")?
+        let c = notes_catalogue()
+        assert publish("/db/catalogue.fibril", c) == .Saved
+        let .Some(b) = browser("/db", ["/notes", "1", "b.md"]) else { assert false; return }
+        assert lookup(mut b, "#home tile").passages == 1
+        let peer = offline(8)
+        let .Some(base) = select_ops(c, ["7:1", "7:2", "7:3"]) else { assert false; return }
+        assert deliver(mut peer, base) == .Some(3)
+        assert command(mut peer, "remove 3 1 home") == "ok"
+        let .Some(removal) = select_ops(peer, ["8:4"]) else { assert false; return }
+        assert deliver(mut c, removal) == .Some(1)
+        assert publish("/db/catalogue.fibril", c) == .Saved
+        assert read_passage(mut b, 1).is_none()
+        assert lookup(mut b, "#home tile").rows.is_empty()
+        assert b.search.notes.is_empty()
+    }
+}
+
+test "desktop keeps every tied passage across six-row pages and invalidates a prior query" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.Fs.make_dir_all("/notes")?
+        assert publish("/db/catalogue.fibril", notes_catalogue()) == .Saved
+        std.sys.write_text("/notes/b.md", "tile A\ntile B\ntile C\ntile D\ntile E\ntile F\ntile G")?
+        let .Some(b) = browser("/db", ["/notes", "1", "b.md"]) else { assert false; return }
+        let page = lookup(mut b, "#home tile")
+        assert page.passages == 7 && page.rows.len() == 7
+        assert page.rows[5] != page.rows[6]
+        assert (read_passage(mut b, 7) ?? "").ends_with("tile G")
+        assert lookup(mut b, "#").rows.is_empty()
+        assert read_passage(mut b, 7).is_none()
+    }
+}
