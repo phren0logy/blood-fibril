@@ -1698,3 +1698,33 @@ scores. Scores depend on the processor, so do not compare them between
 machines. The worker reuses the score of repeated text, so the tie does not test
 the model. The picker, Intel Macs and other macOS versions were not tried. The
 ONNX Runtime was mostly built for macOS 13.4 or later.
+
+## Test installs of 1de4900 — observed
+
+On 2026-12-29 the existing Fibril files on beefmarchy, Strix and a Mac were
+replaced with builds of 1de4900 from Blood 0.0.26. The old files were backed up.
+Launchers and stores were unchanged. Results per machine are in
+[docs/picker.md](docs/picker.md#what-has-been-tested).
+
+**CLI.** On each machine it created an item and a tag in a new store and found
+the item. On Strix and the Mac it also read and edited stores made by the
+CLIs it replaced.
+
+**Picker on Linux.** All 13 steps of `workflow.main -- desktop` passed on
+beefmarchy and Strix. On beefmarchy the same build passed 12 lines in each of
+the three layouts of `desktop-pointer`.
+
+**Two bad builds on beefmarchy.** Both reported success.
+
+| Build | Fault | Found by |
+| --- | --- | --- |
+| Without the wgpu headers | No window opened | The desktop trial, before installing |
+| With them, in the build sandbox | Looked for the library only in `/usr/local/lib`, so it exited 127 on the real machine | A check of the installed file, after installing |
+
+The second was installed for a short time. The trial had passed because the
+sandbox supplied the library, and Marrow's paired check passed too. With no
+library supplied, the same trial fails for that build and passes for the
+corrected one, which is now installed. Marrow has not repeated its paired check on it.
+
+**Limits.** No live desktop, real GPU, physical keyboard or Mac window was used.
+Going back to the old files was not tried.

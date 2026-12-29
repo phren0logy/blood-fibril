@@ -19,10 +19,17 @@ and invented files.
 
 ## What has been tested
 
-The desktop pair installed for testing on 2026-12-29
-was Marrow `a507205` and Fibril picker `0d8de63`. The Linux tests did not
-exercise [keyboard loss without leave](wayland-keyboard-loss.md). The Mac
-installation checks stopped before opening a window. Marrow separately reported
+Fibril `1de4900` was installed for testing on 2026-12-29.
+
+| Machine | Installed | Checked | Not checked |
+| --- | --- | --- | --- |
+| beefmarchy, Linux | CLI and picker | CLI. The picker passed the private desktop trial. | Your live desktop, a real GPU |
+| Strix, Linux | Two CLI copies and the picker | The same | The same, and opening it from Marrow |
+| Mac | Two CLI copies and two picker copies | CLI, linked libraries, refusal of bad arguments | Any window |
+
+There is no phone app to install. The Linux tests did not
+exercise [keyboard loss without leave](wayland-keyboard-loss.md). For the earlier
+pair, Marrow `a507205` and Fibril picker `0d8de63`, Marrow reported
 one offscreen Mac pair test on 2026-12-29, using test builds of the same
 revisions. Cancel, stale refusal and retry passed. It did not use the installed
 apps, a visible window, physical keys or an input method. General release is on hold.
@@ -36,6 +43,12 @@ catalogue directory. Choose one mode per launch.
 ```sh
 blood build desktop.main --opt 1 -o fibril-picker
 ```
+
+On Linux, run `ldd fibril-picker` in an ordinary shell, with `LD_LIBRARY_PATH`
+unset. If `libwgpu_native.so` is missing from the list, the headers were not found
+and the picker cannot open a window, although the build reported success. If it
+says `not found`, the picker will not start. To use a copy in a `lib` folder
+beside the picker, run `patchelf --set-rpath '$ORIGIN/lib' fibril-picker`.
 
 | Action | Linux | macOS |
 | --- | --- | --- |

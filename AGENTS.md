@@ -102,6 +102,18 @@ workspace root on a stable checkout. It checks locked dependencies, runs
 uncached tests, finite proofs and seeded VM histories, lints, builds and
 exercises two CLI processes. Repeat after any subsequent edits.
 
+## Test installs
+
+The user wants each verified build installed for testing on every machine that
+already has Fibril. This is not a general release, which stays on hold. Compare
+installed hashes with the newest verified build and skip machines that match.
+Smoke-test the exact files on disposable stores before replacing anything. Do it
+without the build sandbox, which can supply a library the machine lacks. Back
+up the old binaries, copy beside the target and rename. Leave launchers,
+settings, stores and signed Marrow bundles alone. Marrow runs the paired check.
+Record each machine's result or blocker in
+[docs/picker.md](docs/picker.md#what-has-been-tested). Retry offline machines later.
+
 ## Evidence for guarantees
 
 - State the invariant and assumptions before choosing bounds. Update
