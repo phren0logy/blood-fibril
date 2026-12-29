@@ -888,6 +888,51 @@ As a negative control, keeping the refusal text but skipping its revocation
 in a disposable copy made both the native test and the process drill fail.
 Restoring the source made the drill pass.
 
+## Picker retrieval on 9092741 — observed
+
+One headless trial ran the real picker job path with the O1 worker from
+[Distinct document worker](#distinct-document-worker-on-9440e29-plus-the-lab-pin)
+and the same two invented passages. The picker showed
+`Local MaxSim · check the source` **154.382 seconds** after Ctrl+Enter was
+posted, inside its unchanged 180-second limit. There was one attempt.
+
+| Shown as | Expected and shown score | Original bytes, end exclusive |
+| --- | ---: | --- |
+| passage 1, recorded p1 | 964.161186786858 | [0, 1820) |
+| passage 2, recorded p2 | 964.0759290230809 | [1822, 3642) |
+
+A disposable native Blood test opened `ui.Window.open` with `.Headless {}`,
+typed the query as posted events and called the shipped `frame`, `compute`,
+`poll_worker` and `finish_job`. Both full excerpts opened, and no child was
+left. The worker digest `52cd842a…b18e1` was checked before launch. After
+the run, `prepare` on the same query and note rebuilt request
+`3d77a738…6800`. The request on the pipe and the raw reply were not
+captured, so response digest `5b40aa40…a840` was not rechecked.
+
+Blood 0.0.26 (#9278c48e), Linux x86-64, shared beefmarchy with 24 threads,
+nice 19, `BLOOD_THREADS=4`, existing local assets and software Vulkan. At
+launch the host was 98% idle with a one-minute load of 4.37. The load was
+7.52 at the end. Samples every five seconds showed no memory pressure and
+about 2.1 GB resident in the worker.
+
+The same test with a Blood stand-in worker passed seven cases. They cover
+the recorded reply, a partial reply, exit 4, a same-size edit during the
+run, and Ctrl+R, Esc or typing during the run. These captured the exact
+request on the pipe. Lexical fallback ran but found no match for this query.
+Ignoring cancellation, skipping revocation or skipping the revision check at
+finish each failed the intended assertions in a separate copy.
+
+Limits
+
+- The test repeats the body of `main`'s window loop. It does not run `main`,
+  its arguments, a standard window, a keyboard, a compositor or a seat.
+- Polls were not counted. The 180-second limit was not reached here.
+- Asset files were not hashed for this run.
+- This is one sample on a shared host. It supports no latency guarantee,
+  speed comparison or claim about search quality.
+- The test is not checked in, so `workflow.main -- verify` does not repeat
+  any of this. A checked-in offscreen loop test remains a gap.
+
 ## Lookalike attachment names — sampled headless
 
 On the change based on 7eea320, Blood 0.0.26, run
