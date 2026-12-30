@@ -245,6 +245,7 @@ The window has no search field and closes when the job is done.
 | --- | --- | --- |
 | 0 | The new file's absolute path, or `ok` after `--receive` | Written, or accepted. `ok` also covers a file with nothing new. |
 | 2 | `cancelled` | Closed without writing or saving |
+| 2 | Nothing | The command was wrong, for example a digest of the wrong length. No window opened |
 | 1 | `unknown` | A save may not have finished. Review the file again. |
 | 3 | Nothing | The catalogue, draft or window could not be opened |
 
@@ -423,10 +424,7 @@ from the same commit on each machine.
 | --- | --- | --- | --- | --- |
 | beefmarchy, Linux | `c086200` | CLI and picker | CLI. The picker passed the private desktop trial. | Your live desktop, a real GPU |
 | Mac | `c086200` | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, the terminal picker with a [swapped file](#from-another-program) | Any window |
-| Strix, Linux | `eb8a709` | Two CLI copies and the picker | CLI and the private desktop trial | Your live desktop, a real GPU, opening it from Marrow |
-
-Strix waits for Blood 0.0.27. Its older picker probably ignores
-[input methods](#build-and-use-the-window) and does not know the digest after `--receive`.
+| Strix, Linux | `c086200` | Two CLI copies and the picker | CLI, the private desktop trial and, in a terminal picker built for the check, a [swapped file](#from-another-program) | Your live desktop, a real GPU, opening it from Marrow |
 
 Marrow reports that its paired check on beefmarchy passed with the installed `c086200` files and
 its own `278bfe0`, in a private window. That includes [typing with an input method](../CLAIMS.md#blood-0027),

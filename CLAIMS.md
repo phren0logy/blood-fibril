@@ -2454,14 +2454,16 @@ Ignoring the digest, or comparing only the code, made these tests fail. The desk
 **Limits.** The digest is only as good as its source. A caller that works it out from the released file just
 before opening the picker proves nothing. `fibril --receive` reads standard input and takes no digest, and `--accept` still checks the short code.
 
-**Installed.** On 2026-12-29 the `c086200` command and picker replaced the earlier test builds on two
-machines, with backups. All 244 tests and `install-check`, before and after, passed on each.
+**Installed.** On 2026-12-29 the `c086200` command and picker replaced the earlier test builds on all
+three machines, with backups. All 244 tests and `install-check`, before and after, passed on each.
 
 | Machine | CLI | Picker | Checked |
 | --- | --- | --- | --- |
 | beefmarchy | `a8d3551af2d3` | `0dc2d595654d` | `verify`, then the desktop trial on the installed file |
+| Strix | `a8d3551af2d3` | `7ef269ac798c` | A right digest, a file swapped before and during review. The old picker was refused for lacking input method support |
 | Mac | `59947e699742` | `9fa9906f1c98`, `19cb123a86b8` | In the terminal picker, a right, wrong, malformed and missing digest. No window |
 
-Strix still has `eb8a709` and Blood 0.0.26, and gets this build once Blood is upgraded there. On the Mac,
+Both Linux builds used Clang 23.1.5. Strix also has 23.1.8, which gives the same source another CLI hash,
+`5657fde50a80`, so compare hashes only between equal compilers. All 244 tests passed with both. On the Mac,
 `b0711d1` opened a store after `c086200` had added a tag, so going back that far works. No app has passed
 a digest to the picker yet.
