@@ -359,9 +359,8 @@ These were installed for testing on 2026-12-29. The command
 | Strix, Linux | Two CLI copies and the picker | The same | The same, and opening it from Marrow |
 | Mac | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, refusal of bad arguments | Any window |
 
-Marrow reports that its paired check passed on beefmarchy with the earlier `d7163a6` files and a build of
-Marrow `7672404`, in a private window. It has
-installed `7672404` on all three machines, beside the Fibril files listed here. The paired
+Marrow reports that its paired check passed on beefmarchy with these files and its installed
+`7672404`, in a private window. `7672404` is on all three machines. The paired
 window check ran only on beefmarchy. It also reports that shared tag browsing
 in Marrow `82ffb0f` passed in isolation with the `5cc4d22` command. Strix last passed with the picker from `1b91b8e`. One run there failed for an
 unknown reason and a second [passed](../CLAIMS.md#combined-search-across-a-tag-change--tested).

@@ -2344,7 +2344,8 @@ review saved nothing. That run also found "No further tags from here" beside a t
 [fixed](console/console_tests.blood) after `d06b58d`, in the terminal picker only.
 
 **Installed.** On 2026-12-29 the `d06b58d` command and picker replaced `d7163a6`, with backups.
-Marrow's paired check passed on beefmarchy with `d7163a6`, and has not been recorded for `d06b58d`.
+Marrow reports that its paired check passed on beefmarchy with the installed `d06b58d` files and
+Marrow `7672404`. It did not cover tag files.
 
 | Machine | CLI | Picker | Checked |
 | --- | --- | --- | --- |
