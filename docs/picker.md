@@ -176,7 +176,7 @@ Only you can read it. It holds that tag and nothing else: no files, drafts, note
 tags or list of what you tagged. A tag under it, such as `home/kitchen` under `home`, is a
 separate tag and does not go along. The catalogue does not change.
 
-Tags made before 2026-12-29 were saved together with the first item they were put on. They
+Versions before `eb8a709` saved a new tag together with the first item it was put on. Those tags
 still work, but the picker will not carry them, because the file would name that item. Make a
 new tag instead.
 
@@ -194,7 +194,7 @@ On the other device:
 
 If the file or your tags change while you are looking, nothing is saved and you review
 again. Accepting closes any open notes, because the tags they were opened for have
-changed. The tag file is left where it is. Delete it when you are done.
+changed. It never opens a note. The tag file is left where it is. Delete it when you are done.
 
 If you already know which file it is, open it directly. It can have any name and be in
 any folder, and the picker starts on its review:
@@ -431,8 +431,8 @@ You can pipe commands to it. It is stopped after five seconds.
 
 Run `blood run workflow.main -- hotplug "$PWD/build/fibril-picker"` to test ten
 pairs of new keyboards with and without the activation shortcut.
-Without activation, the draft must stay untagged at revision 5. Immediate
-activation must attach exactly café/Δ at revision 6. Cancellation in this
+Without activation, the draft must stay untagged at revision 8. Immediate
+activation must attach exactly café/Δ at revision 9. Cancellation in this
 second case fails the trial even if no incorrect tag was written.
 
 Run `blood run workflow.main -- desktop-pointer "$PWD/build/fibril-picker"` to test

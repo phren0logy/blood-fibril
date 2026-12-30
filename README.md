@@ -2,16 +2,18 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/fibril.png">
-  <img src="docs/media/fibril.webp" width="960" alt="A tour of Fibril with an invented radio checklist. Attach the tag radio/field to a saved draft, then search for that tag and the words spare batteries. The checklist and the draft appear together. Read the matching passage, then close the notes. The same search still lists both tagged items, but no text from the checklist. Then carry the tag from a desk to a laptop. The desk shows what the tag file will hold before writing it, the person moves the file, and the laptop shows what would change before accepting it. Notes, drafts, what was tagged and a second tag, rations, stay on the desk.">
+  <img src="docs/media/fibril.webp" width="960" alt="A tour of Fibril with an invented radio checklist. Attach the tag radio/field to a saved draft, then search for that tag and the words spare batteries. The checklist and the draft appear together. Read the matching passage, then close the notes. The same search still lists both tagged items, but no text from the checklist. Then open the picker on that one draft's tag. It shows what the file will hold before writing it. The person moves the file from the desk to the laptop. There the picker opens that one file and shows what would change before accepting it. The laptop then has the tag. A laptop note given the tag still shows no text, because accepting a tag opens no notes. Notes, drafts, what was tagged and a second tag, rations, stay on the desk.">
 </picture>
 
 One tag finds a radio checklist and a saved draft. Close the notes and both keep
-their tag, but the checklist's text is hidden. Then you carry the tag to another
-device in a file you move yourself, [from the picker](docs/picker.md#carry-a-tag-to-another-device).
+their tag, but the checklist's text is hidden. Then the picker opens on that draft's
+tag, writes it to one file, and opens that file on the other device for review.
+You [move the file yourself](docs/picker.md#carry-a-tag-to-another-device).
+**Accepting a tag gives no access to any note.**
 These are real screens with invented notes. Two catalogues on one computer stand
 in for the desk and the laptop.
 
-[Download the tour with sound (MP4, 31 seconds, 6.5 MB)](docs/media/fibril.mp4?raw=true)
+[Download the tour with sound (MP4, 31 seconds, 6.6 MB)](docs/media/fibril.mp4?raw=true)
 
 Fibril is a local catalogue of tags. Tag a file, a web address or a saved
 draft, then find everything under that tag in one place. The entry stays
@@ -112,7 +114,8 @@ retrying. Never replay the whole session. See
   device](docs/picker.md#carry-a-tag-to-another-device). To
   attach a tag, check its full name, then press **Ctrl+Enter** on Linux or
   **Command+Return** on macOS. Plain Enter never attaches. [In a terminal](docs/picker.md#in-a-terminal)
-  the key is **Ctrl+S**. A [phone version](docs/mobile.md) is an early trial.
+  the key is **Ctrl+S**. Another program can [open it for one job](docs/picker.md#from-another-program):
+  carry one draft's tag, or review one named file. A [phone version](docs/mobile.md) is an early trial.
 - **[Connect an editor](docs/editor-api.md).** Another program can register a
   saved draft and change its tags by exchanging JSON. If tagging fails,
   [check the same draft first](docs/editor-api.md#recovery-and-privacy) and retry
@@ -160,8 +163,8 @@ You do not need to install any of these yourself.
   keeps the history of edits so that copies can be compared. Both run inside
   Fibril, offline.
 - **Optional.** [Marrow](https://github.com/phren0logy/blood-marrow) is a
-  scratchpad that can pass Fibril a reference to a saved draft. It never sends
-  the draft's text for tagging.
+  scratchpad that can pass Fibril a reference to a saved draft, and open the
+  picker to carry that draft's tag. It never sends the draft's text for tagging.
 - **Optional.** [Affinity](https://github.com/phren0logy/blood-affinity) runs a
   language model. Only the slower Blood program for local search uses it.
 
