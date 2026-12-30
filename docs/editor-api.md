@@ -132,6 +132,27 @@ for existing tags. An unchanged membership leaves the revision unchanged.
   kinds and tag metadata. Tag names themselves can be sensitive. This
   interface assumes a trusted local caller with access to the whole store.
 
+## Inside a phone app
+
+An iPhone app cannot start another program. A Blood app can include the
+`fibril` package instead and call the same code directly:
+
+- `fibril.create_store(dir)` starts an empty catalogue. The folder must exist,
+  be private to the app and have no symbolic links in its path, so resolve
+  `/var` first on Apple systems. It never replaces an existing file.
+- `fibril.ask(dir, request)` takes one request above and returns the reply.
+  All the limits and recovery rules above apply.
+- `fibril.selection(dir, id)` lists the tags a draft does not have yet.
+  `fibril.attach(selection, index)` adds the one the user picked and returns a
+  reply code. If the catalogue changed since the list was read, it returns
+  `stale` and changes nothing. Read the list again and let the user choose.
+
+Save the note first. Pass only the app name, profile token, note ID and tag.
+**This catalogue belongs to that app on that phone.** It does not see tags made
+on a computer, and nothing sends them there. Two catalogues that both have a
+`home` tag have two different tags. Never copy a catalogue between devices to
+join them: both copies would then create the same IDs for different things.
+
 ## Picker interaction
 
 The separate picker prints `ok` on success (exit 0) or a transaction code

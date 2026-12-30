@@ -2139,3 +2139,17 @@ passage and leaves word search as it was.
 third half of an é. Only the first starts the worker. After each, searching by words gives
 the same two passages at their exact places. Raising the limit by one byte makes the test
 fail. Avidity chose the case and checked the word order separately. No model ran.
+
+## A catalogue inside a phone app
+
+Blood 0.0.26, after `f020598`. Marrow's phone app cannot start the `fibril` command. The
+package gained `create_store` and `ask`, which the command itself now uses.
+
+**Rule.** An app using only [public functions](docs/editor-api.md#inside-a-phone-app) gets
+the same replies as the command. Starting a catalogue never replaces a file, and a choice
+from an old list changes nothing.
+
+**Evidence.** A [test](mobile/phone_tests.blood) in another package starts a catalogue in
+memory, saves two references, picks a tag for one and reads it back. It checks a missing
+folder, a second start, an old choice, an oversized request and a damaged file. The command's
+own tests and two-process drills still pass. It has not run inside Marrow or on a phone.
