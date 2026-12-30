@@ -315,9 +315,9 @@ These were installed for testing on 2026-12-29. The command
 | Strix, Linux | Two CLI copies and the picker | The same | The same, and opening it from Marrow |
 | Mac | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, refusal of bad arguments | Any window |
 
-Marrow has not yet reported a paired check with this picker. It reports that the check
-passed on beefmarchy with the `ba5efc6` picker, the
-`ba5efc6` command and a candidate Marrow build. It also reports that shared tag browsing
+Marrow reports that its paired check passed on beefmarchy with this picker, the
+`b2c72d1` command and a build of Marrow `7672404`, in a private window. That Marrow
+build is not installed. It also reports that shared tag browsing
 in Marrow `82ffb0f` passed in isolation with the `5cc4d22` command. Strix last passed with the picker from `1b91b8e`. One run there failed for an
 unknown reason and a second [passed](../CLAIMS.md#combined-search-across-a-tag-change--tested).
 On the Mac only the command was checked with Marrow. The picker window was not opened.
