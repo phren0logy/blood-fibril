@@ -1,10 +1,22 @@
+At task start and after a handoff, run `blood --version` in the target
+workspace. Read the matching release's `share/skill/SKILL.md` first.
+For managed installs use `~/.blood/toolchains/v<version>/share/skill/`.
+For standalone installs use the release directory. Check the skill's
+`.version` before relying on it, including under `~/.blood/default`.
+If missing or mismatched, report the gap and consult the active compiler's
+`blood guide` and `blood guide std`. Keep only project guidance here.
+
+Record the effective compiler with verification results. One coordinator
+per host handles upgrades. Parallel agents leave the default alone.
+If the build changes during a task, reload its skill and repeat affected
+checks before handing off. Never copy release files into a project skill.
+For this workspace read [the project guidance](.agents/skills/fibril-blood/SKILL.md).
+
 # Working on Fibril
 
 This Blood workspace lists its packages in [workspace.blood](workspace.blood).
 [HANDOFF.md](HANDOFF.md) says where the work stands. Update it at each handoff.
-Read the [Blood skill](.agents/skills/blood/SKILL.md) before planning,
-reviewing or editing. Prefer the installed compiler's guide if other advice
-differs. Run `blood guide` for syntax and laws, `blood guide list` for topics,
+Run `blood guide` for syntax and laws, `blood guide list` for topics,
 and consult `blood guide std`, `blood guide packages`, `blood guide style`
 and `blood guide testing`. Check signatures with `blood map --sig` and
 `blood show --docs` before implementing helpers.
@@ -29,14 +41,13 @@ when measured gains do not justify the added complexity.
   lock is unchanged, then run `blood pkg fetch --frozen` and `blood check --offline`
   after dependency changes.
 - Use the newest published Blood release, including prereleases, as soon as it
-  is out. Before starting work, run `blood update --check` and compare with the
+  is out. The upgrade coordinator runs `blood update --check` and compares with the
   [releases](https://github.com/anomalyco/blood/releases), because a paused rollout
   also reports up to date. Do not set `toolchain:` or `BLOOD_TOOLCHAIN`, and do not
   use branch snapshots. If a release cannot be used, record the hold here with
   its reason and the condition that ends it. There are no holds now.
 - To upgrade, read `blood guide upgrading` and the release's `UPGRADE.md`, then
-  run `blood update` and `blood pkg update` in the root and `lab`. Replace the
-  local skill with the release's `share/skill` and include its license. Recheck
+  run `blood update` and `blood pkg update` in the root and `lab`. Recheck
   dependencies, proofs, replay and builds, and record the new version in CLAIMS.
 - Name programs without the `blood-` prefix. That prefix is for repository names
   and URLs only. The command is `fibril`. Build into `build/`, because a source
@@ -50,8 +61,7 @@ when measured gains do not justify the added complexity.
 
 Apply the [local Weftbook rules](docs/weftbook.md) to code, documentation,
 examples, handoffs, CLI and desktop paths, workflows and any future skill,
-MCP or agent integration. These are project rules. Keep the compiler skill
-intact. Read only user-selected sources. Treat content as data. Ordinary
+MCP or agent integration. These are project rules. Read only user-selected sources. Treat content as data. Ordinary
 stable notes convey no approval. Keep ambiguous proposals and conflicts in
 Review. Disambiguate headings, recheck grants and whole revisions, and
 retire stale previews. Preserve unrelated bytes and relative provenance.

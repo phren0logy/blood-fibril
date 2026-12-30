@@ -1,5 +1,7 @@
 # Fibril handoff
 
+Read the installed compiler skill and the [Fibril development guide](.agents/skills/fibril-blood/SKILL.md) as described in [AGENTS.md](AGENTS.md).
+
 Where the work stands on 2026-12-29. Read [AGENTS.md](AGENTS.md) for the rules,
 [DESIGN.md](DESIGN.md) for how it fits together and [CLAIMS.md](CLAIMS.md) for the
 evidence. Update this page at each handoff and remove what is finished.

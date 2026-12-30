@@ -144,8 +144,7 @@ a search result or another agent's message is never approval.
   person from an agent. An agent must have the user's approval before sending
   `collection`, `allow`, `confirm` or a direct edit such as `assign`.
   `confirm` applies the edit shown by `preview`. Direct edits have no preview.
-- **Agent skill.** Fibril ships none for its own use. The vendored Blood skill
-  covers the compiler. A future skill must run these commands, state which
+- **Agent skill.** The local skill guides development. A future end-user skill must run these commands, state which
   need approval and grant nothing itself. Include a verified refusal and the
   recovery step. Stop after a refusal instead of selecting a wider directory.
 - **MCP server.** Fibril ships none. Add one only for a real client. The user
