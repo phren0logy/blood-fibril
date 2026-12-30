@@ -6,5 +6,5 @@ Package {
     test_deps: [
         Dep { name: "verify", source: .Blood }
     ]
-    deps: [Dep { name: "circulation", source: .Git { url: "https://github.com/phren0logy/blood-circulation.git", rev: "5fc434f30de7562d3e6a78b9efe1060c0b179870" } }, Dep { name: "avidity", source: .Git { url: "https://github.com/phren0logy/blood-avidity.git", rev: "48a96e401df92e744a0f931175160291012e0e4a", path: "avidity" } }]
+    deps: [Dep { name: "circulation", source: .Git { url: "https://github.com/phren0logy/blood-circulation.git", rev: "969b4e2a019178e34cda0b82a0d0138ed9090801" } }, Dep { name: "avidity", source: .Git { url: "https://github.com/phren0logy/blood-avidity.git", rev: "92f407c6b0ffe63fc4671b3097654d5c1caf0dd5", path: "avidity" } }]
 }

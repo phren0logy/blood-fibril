@@ -4,8 +4,9 @@ namespace picker
 enum Errand { None, Tags(str), Offer(str), List, Open(str), Approve }
 
 // Another program can open the picker for one job: carry a tag of this draft,
-// or review this file. The window then closes with an answer.
-enum Job { Carry(str), Receive(str) }
+// or review this file, which must match a released digest unless that is empty.
+// The window then closes with an answer.
+enum Job { Carry(str), Receive(str, str) }
 
 // Start the job, or start it again after a refusal.
 priv fn begin(mut p: State) {
@@ -13,7 +14,7 @@ priv fn begin(mut p: State) {
     p.errand = match p.job {
         .None => return,
         .Some(.Carry(draft)) => .Tags(draft.clone()),
-        .Some(.Receive(path)) => .Open(path.clone()),
+        .Some(.Receive(path, _)) => .Open(path.clone()),
     }
     p.pending = true
 }
@@ -104,7 +105,7 @@ priv fn run_errand(mut p: State, mut b: fibril.Browser) -> bool needs { std.sys.
                 p.results = .Some(fibril.Results { status: "", rows: [fibril.Row { title: std.path.file_name(path) ?? path.clone() }] })
                 p.listing = true
             }
-            fibril.incoming(mut b, path)
+            fibril.incoming(mut b, path, if p.job is .Some(.Receive(_, released)) { released.clone() } else { "" })
         },
         .Approve => {
             let .Some(f) = std.mem.take(mut p.file) else { return true }

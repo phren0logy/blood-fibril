@@ -46,7 +46,7 @@ to score. It exits 4 if the question or a note has too many tokens for the model
 ## Blood worker
 
 The [worker manifest](worker/package.blood) pins Affinity 26dbdc8 and
-Avidity 48a96e4. Run these with current Blood from this directory.
+Avidity 92f407c. Run these with current Blood from this directory.
 
 ```sh
 blood pkg fetch --frozen

@@ -193,7 +193,13 @@ fn links(p: State) -> Vec<str> {
 fn configure(mut p: State, args: [str]) -> Option<u64> {
     if args.len() == 1 { return .Some(1) }
     if args.len() == 3 && args[1] == "--carry" { p.job = .Some(.Carry(args[2].clone())); return .Some(3) }
-    if args.len() == 3 && args[1] == "--receive" && args[2].starts_with("/") { p.job = .Some(.Receive(args[2].clone())); return .Some(3) }
+    if args.len() >= 3 && args[1] == "--receive" {
+        let released = if args.len() > 3 { args[3].clone() } else { "" }
+        let whole = args.len() == 3 || args.len() == 4 && released.len() == 64 && std.enc.is_lower_hex(released)
+        if !whole || !args[2].starts_with("/") { return .None }
+        p.job = .Some(.Receive(args[2].clone(), move released))
+        return .Some(args.len())
+    }
     let i: u64 = 1
     while i < args.len() {
         if args[i] == "--notes" {

@@ -8,7 +8,7 @@ Package {
             name: "avidity"
             source: .Git {
                 url: "https://github.com/phren0logy/blood-avidity.git"
-                rev: "48a96e401df92e744a0f931175160291012e0e4a"
+                rev: "92f407c6b0ffe63fc4671b3097654d5c1caf0dd5"
                 path: "avidity"
             }
         }

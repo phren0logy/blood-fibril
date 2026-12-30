@@ -233,7 +233,7 @@ The window has no search field and closes when the job is done.
 | Command | Job |
 | --- | --- |
 | `fibril-picker DIR --carry DRAFT_ID` | Carry one tag of that draft. With one tag it starts on the review. With several it lists only those. |
-| `fibril-picker DIR --receive ABSOLUTE_FILE` | Review one tag file and accept it. |
+| `fibril-picker DIR --receive ABSOLUTE_FILE [BLAKE3]` | Review one tag file and accept it. With a digest, only that exact file is shown. |
 
 | Exit | Standard output | Meaning |
 | --- | --- | --- |
@@ -241,6 +241,12 @@ The window has no search field and closes when the job is done.
 | 2 | `cancelled` | Closed without writing or saving |
 | 1 | `unknown` | A save may not have finished. Review the file again. |
 | 3 | Nothing | The catalogue, draft or window could not be opened |
+
+If someone already approved the file, for example when Circulation released it, pass the
+BLAKE3 digest they approved, as 64 lowercase hex digits. The picker checks it on the bytes it
+is about to review, every time it reads the file. A different file is never shown or accepted, and
+closing answers `cancelled`. Do not work out the digest from the file just before opening the
+picker, because that would accept a swapped file. The digest does not accept the tags. You still do that.
 
 Treat any other answer as unknown too. The draft ID only finds the tags. No item's ID
 goes in the file. If you leave the window the review closes, and Enter opens it again. A path

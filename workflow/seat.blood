@@ -377,7 +377,13 @@ priv fn job_trial(host: Seat, binary: str) -> bool
     std.sys.write_text(released, text)?
     let empty = std.sys.Fs.read_text("$laptop/catalogue.fibril")?
     if job(host, binary, [laptop.clone(), "--receive", released.clone()], escape)? != "2 cancelled\n" || std.sys.Fs.read_text("$laptop/catalogue.fibril")? != empty { std.sys.Stdio.eprintln("a cancelled review changed the catalogue"); return false }
-    if job(host, binary, [laptop.clone(), "--receive", released.clone()], approve)? != "0 ok\n" { std.sys.Stdio.eprintln("the released file was not accepted"); return false }
+    // Swapped after its release: the approval key has nothing to approve.
+    let digest = std.enc.hex_32(std.hash.blake3(std.bytes.of_str(text)))
+    std.sys.write_text(released, text.replace("radio/field", "radio/other"))?
+    let both: Vec<str> = ["-M", "ctrl", "-k", "Return", "-m", "ctrl", "-k", "Escape"]
+    if job(host, binary, [laptop.clone(), "--receive", released.clone(), digest.clone()], both)? != "2 cancelled\n" || std.sys.Fs.read_text("$laptop/catalogue.fibril")? != empty { std.sys.Stdio.eprintln("a swapped file was accepted"); return false }
+    std.sys.write_text(released, text)?
+    if job(host, binary, [laptop.clone(), "--receive", released.clone(), move digest], approve)? != "0 ok\n" { std.sys.Stdio.eprintln("the released file was not accepted"); return false }
     if !invoke([], ["--share", laptop.clone(), "radio/field"], 0)?.starts_with("tag radio/field\ncode ") { return false }
     if job(host, binary, [laptop.clone(), "--carry", draft], escape)? != "3 " { std.sys.Stdio.eprintln("a draft from another catalogue was opened"); return false }
     std.sys.Stdio.eprintln("ok: one draft's tag carried and accepted, each in a window of its own")

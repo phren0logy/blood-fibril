@@ -23,12 +23,17 @@ priv fn drafts(names: [str]) -> str needs { std.sys.Fs } fails { std.sys.IoError
 
 // Paint a frame, then feed one read of raw terminal bytes, as the real loop does.
 priv fn feed(mut p: picker.State, mut s: Screen, mut app: tui.TestApp<picker.Act>, bytes: str, mut browser: Option<fibril.Browser>) needs { std.sys.Fs } {
+    feed_raw(mut p, mut s, mut app, std.bytes.of_str(bytes), 1000000000, mut browser)
+}
+
+// The same for bytes that need not be text, this long after the last read.
+priv fn feed_raw(mut p: picker.State, mut s: Screen, mut app: tui.TestApp<picker.Act>, bytes: [u8], after: u64, mut browser: Option<fibril.Browser>) needs { std.sys.Fs } {
     s.cols = app.rt.cols
     s.rows = app.rt.rows
     paint(p, mut s, mut app)
     picker.painted(mut p, fits(s))
-    app.tick(1000000000)
-    for ev in app.feed_bytes(std.bytes.of_str(bytes)) {
+    app.tick(after)
+    for ev in app.feed_bytes(bytes) {
         if p.closed { break }
         handle(mut p, mut s, ev, app.rt.rx.view_of(), app.now_ns, mut browser)
     }
@@ -359,5 +364,78 @@ test "a paste split between reads stays text until it ends" {
         // Typing works again after the paste ends.
         feed(mut p, mut s, mut app, "z", mut none)
         assert p.query.ends_with("z") && !p.closed
+    }
+}
+
+// Line feed, Enter, Ctrl+S and Ctrl+G with Alt, as one byte from an old terminal.
+priv const HIGH_KEYS: [u8; 4] = [0x8a, 0x8d, 0x93, 0x87]
+
+test "single high bytes never attach, search or write, and typing still works" {
+    for alt in [false, true] {
+        provide { std.sys.MemFs } {
+            std.sys.Fs.make_dir_all("/home")?
+            let id = drafts(["alpha", "beta"])?
+            let store = std.sys.Fs.read("/db/catalogue.fibril")?
+            let app = tui.TestApp.new<picker.Act>(80, 24)
+            // Off in Fibril. On, the decoder reports each byte as a key with Alt.
+            app.rt.keys.cursor.options.eight_bit_meta = alt
+            let none: Option<fibril.Browser> = .None
+            let found = fibril.browser("/db", [])
+            let p = picker.State { active: true, source: fibril.selection("/db", id) }
+            picker.filter_rows(mut p)
+            let s = screen(p)
+            feed(mut p, mut s, mut app, "be$DOWN", mut none)
+            let q = picker.State { active: true, query: "#bet" }
+            let t = screen(q)
+            let review = picker.State { active: true, folder: "/home" }
+            let u = screen(review)
+            feed(mut review, mut u, mut app, "\r$DOWN", mut found)
+            feed(mut review, mut u, mut app, "\u{13}", mut found)
+            let .Some(o) = review.file.clone() else { assert false; return }
+            for key in HIGH_KEYS {
+                feed_raw(mut p, mut s, mut app, [key], 1000000000, mut none)
+                assert !p.closed && p.chosen.is_none() && p.selection == .Selected && p.query == "be"
+                feed_raw(mut q, mut t, mut app, [key], 1000000000, mut found)
+                assert !q.closed && !q.running && q.results.is_none() && q.query == "#bet"
+                feed_raw(mut review, mut u, mut app, [key], 1000000000, mut found)
+                assert !review.closed && review.file.is_some() && !std.sys.Fs.exists(o.path)?
+            }
+            assert std.sys.Fs.read("/db/catalogue.fibril")? == store
+            feed(mut q, mut t, mut app, "a\r", mut found)
+            assert q.query == "#beta" && q.results.is_some()
+            feed(mut review, mut u, mut app, "\u{7}", mut found)
+            assert std.sys.Fs.read_text(o.path)?.contains("beta")
+            feed(mut p, mut s, mut app, ATTACH, mut none)
+            assert p.closed && p.chosen.is_some()
+        }
+    }
+}
+
+test "a letter whose last byte is 0x8A survives any split and starts nothing" {
+    provide { std.sys.MemFs } {
+        let id = drafts(["alpha", "beta"])?
+        let none: Option<fibril.Browser> = .None
+        for letter in ["\u{10a}", "\u{4e0a}", "\u{1f60a}"] {
+            let bytes = std.bytes.of_str(letter)
+            assert bytes[bytes.len()-1] == 0x8a
+            for at in 1..bytes.len() {
+                for late in [false, true] {
+                    let p = picker.State { active: true, source: fibril.selection("/db", id) }
+                    picker.filter_rows(mut p)
+                    let s = screen(p)
+                    let app = tui.TestApp.new<picker.Act>(80, 24)
+                    feed(mut p, mut s, mut app, DOWN, mut none)
+                    assert p.selection == .Selected
+                    feed_raw(mut p, mut s, mut app, bytes[..at], 1000000000, mut none)
+                    assert !p.closed && p.chosen.is_none()
+                    feed_raw(mut p, mut s, mut app, bytes[at..], if late { 1000000000 } else { 1000000 }, mut none)
+                    assert !p.closed && p.chosen.is_none()
+                    // Reads that arrive together keep the letter. A stalled one may lose it.
+                    if !late { assert p.query == letter && p.selection == .Suggested }
+                    feed(mut p, mut s, mut app, "z", mut none)
+                    assert !p.closed && p.query.ends_with("z") && s.field.text() == p.query
+                }
+            }
+        }
     }
 }

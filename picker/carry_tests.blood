@@ -213,7 +213,7 @@ test "accepting tags closes the notes that were open" {
 // Open as another program would, for one job.
 priv fn opened(args: [str], mut b: Option<fibril.Browser>) -> Option<State> needs { std.sys.Fs } {
     let p = State { folder: "/home" }
-    if configure(mut p, args) != .Some(3) { return .None }
+    if configure(mut p, args) != .Some(args.len()) { return .None }
     b = fibril.browser(args[0], [])
     if !start_job(mut p, mut b) { return .None }
     painted(mut p, true)
@@ -334,7 +334,7 @@ test "a job reviews the named file wherever it is, and keeps local edits on repl
 test "a job answers on standard output with a matching code" {
     provide { std.sys.MemFs, std.sys.Stdio.Capture } {
         for (reply, code) in [("cancelled", 2u8), ("unknown", 1), ("ok", 0), ("/home/fibril-tags-a.txt", 0)] {
-            assert finish(State { job: .Some(.Receive("/x")), reply: reply.clone() })? == code
+            assert finish(State { job: .Some(.Receive("/x", "")), reply: reply.clone() })? == code
         }
         assert std.sys.Stdio.Capture.stdout_text()? == "cancelled\nunknown\nok\n/home/fibril-tags-a.txt\n"
     }
@@ -362,5 +362,50 @@ test "a save that may not have finished is unknown until the file is reviewed ag
         assert (p.preview ?? "").contains("nothing new") && p.reply == "unknown"
         step(mut p, .Approve, mut b)
         assert p.closed && p.reply == "ok"
+    }
+}
+
+test "a file swapped before the picker first reads it is never offered for review" {
+    provide { std.sys.MemFs } {
+        for dir in ["/db", "/home"] { std.sys.Fs.make_dir_all(dir)? }
+        seed("create 0 file local - mine\ncreate-tag 1 0 home\n")?
+        let sent = arrives("fibril-tags-one.txt")?
+        let digest = std.enc.hex_32(std.hash.blake3(std.bytes.of_str(sent)))
+        // A valid tag file of the same size.
+        let other = sent.replace("radio/field", "radio/other")
+        assert other != sent && other.len() == sent.len()
+        let file = "/home/fibril-tags-one.txt"
+        let store = std.sys.Fs.read("/db/catalogue.fibril")?
+        let b: Option<fibril.Browser> = .None
+        for wrong in ["", digest[1..].clone(), "A${digest[1..]}", "${digest}0"] {
+            assert opened(["/db", "--receive", file.clone(), wrong.clone()], mut b).is_none()
+        }
+        std.sys.write_text(file, other)?
+        let args = ["/db", "--receive", file.clone(), digest.clone()]
+        let .Some(p) = opened(args, mut b) else { assert false; return }
+        for again in [true, false, true] {
+            assert p.preview.is_none() && p.file.is_none() && !p.closed
+            assert notice(p) is .Some((none, why)) && none == "Nothing was saved" && why.contains("not the file that was released")
+            step(mut p, if again { .Approve } else { .Accept }, mut b)
+        }
+        // Without a digest the same file can be reviewed by hand.
+        let .Some(manual) = opened(["/db", "--receive", file.clone()], mut b) else { assert false; return }
+        assert (manual.preview ?? "").contains("new tag radio/other\n")
+        // The released file is put back, then swapped again during its review.
+        std.sys.write_text(file, sent)?
+        step(mut p, .Accept, mut b)
+        assert (p.preview ?? "").contains("new tag radio/field\n")
+        std.sys.write_text(file, other)?
+        step(mut p, .Approve, mut b)
+        step(mut p, .Accept, mut b)
+        assert p.preview.is_none() && std.sys.Fs.read("/db/catalogue.fibril")? == store
+        std.sys.Fs.remove(file)?
+        step(mut p, .Accept, mut b)
+        assert p.preview.is_none() && !p.closed && p.reply == "cancelled"
+        std.sys.write_text(file, sent)?
+        step(mut p, .Accept, mut b)
+        assert std.sys.Fs.read("/db/catalogue.fibril")? == store
+        step(mut p, .Approve, mut b)
+        assert p.closed && p.reply == "ok" && std.sys.Fs.read("/db/catalogue.fibril")? != store
     }
 }

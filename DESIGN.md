@@ -11,7 +11,7 @@ ephemeral. Use [local storage](docs/cli.md#reopen-a-local-catalogue) to reopen o
 - [Catalogue](fibril/catalogue.blood) owns identities, aliases, assignments
   and path matching. [CLI](fibril/main.blood) owns previews, confirmation,
   cancellation and standard I/O. Handles are local to one catalogue.
-- [Exchange](fibril/exchange.blood) uses Circulation at `5fc434f` for
+- [Exchange](fibril/exchange.blood) uses Circulation at `969b4e2` for
   explicitly selected batches and deterministic replay. Live transport remains open.
 - [Verification](CLAIMS.md) covers eight finite models, seeded VM
   runs and process recovery. The longer random run sampled 512 histories.
@@ -21,7 +21,7 @@ ephemeral. Use [local storage](docs/cli.md#reopen-a-local-catalogue) to reopen o
 
 **Scoped search uses the published Avidity library.** Run `kitchen` to
 exercise all four steps through the [lexical call](fibril/ranker.blood).
-The dependency is pinned to `48a96e401df92e744a0f931175160291012e0e4a`.
+The dependency is pinned to `92f407c6b0ffe63fc4671b3097654d5c1caf0dd5`.
 Scoped requests and responses use Avidity's passage and hit types directly.
 Fibril checks the reason, IDs, ordering and scope before showing evidence.
 

@@ -63,7 +63,7 @@ token. The token repeats the failure, and passes once the fault is off. See
   bytes across same-length log replacement and retries. Selecting a lone
   assignment never implicitly exports its prerequisite or a source binding.
 - [Lexical ranking](fibril/ranker.blood) uses published Avidity revision
-  `48a96e401df92e744a0f931175160291012e0e4a`. The normal workflow covers
+  `92f407c6b0ffe63fc4671b3097654d5c1caf0dd5`. The normal workflow covers
   the kitchen trial, literal lexical fixtures and remote removal with the
   real API. Scripted replies exercise failures independently.
 
@@ -2390,7 +2390,7 @@ the first Ctrl shortcut of a run.
 ## Blood 0.0.27
 
 Checked on 2026-12-29 on beefmarchy, Linux x86-64, with invented notes, on the tree committed with
-this section. It uses Avidity `48a96e4`, Affinity `26dbdc8` and Circulation `5fc434f`. The release
+this section. It uses Avidity `92f407c`, Affinity `26dbdc8` and Circulation `969b4e2`. The release
 notes, `UPGRADE.md` and the signature changes for the packages Fibril uses were read in full.
 
 **Coag is gone.** It does not compile on 0.0.27, and its newest commit has the same fault. The
@@ -2401,6 +2401,13 @@ report it as Enter, which could start a search. [Tests](console/console_tests.bl
 Alt+Enter while a tag is selected, a search is typed and a tag file is under review. Nothing is
 attached, searched or written, and the right key still works afterwards. Counting Enter as one of those
 keys made the test fail. A paste split between reads, with attach keys inside it, stays text.
+
+**Single high bytes.** An old terminal can send Alt with a key as one byte, such as 0x8A for Alt with line feed.
+Blood ignores these bytes unless that mode is on, and Fibril leaves it off. A test sends the ones for line
+feed, Enter, Ctrl+S and Ctrl+G through the real decoder with the mode off and on. Nothing is attached,
+searched or written, and typing and the right keys work afterwards. Letters that end in 0x8A, such as Ċ, 上 and
+😊, arrive whole when split at any byte. If the rest comes a second late the letter may be lost, but
+nothing starts. Closing on an unknown byte, or attaching on Alt+Ctrl+S, made the first test fail.
 
 **Shortened passages.** A row could cut an accent from its letter and show "café" as "cafe". Fibril now cuts
 between whole characters. The [test](fibril/search_tests.blood) failed without the change.
@@ -2421,4 +2428,24 @@ trial does not compose text, so Marrow's own test is the evidence for that.
 **Not adopted.** Native alerts would add a second way to confirm. The text length limit belongs to the
 window library and nothing in Fibril limits typed text by characters. Neither improves a current task.
 
-**Gaps.** Blood Oath has no release for 0.0.27. The raw 8-bit form of Alt with line feed was not sent.
+**Gap.** Blood Oath has no release for 0.0.27.
+
+## A released file swapped before review
+
+Checked on 2026-12-29 with Blood 0.0.27, after `b0711d1`. Circulation can check a file before releasing it, but
+nothing tied the file the picker then opened to that check. Circulation showed one valid tag file replaced
+by another of the same size. `--receive FILE BLAKE3` now takes the approved digest and checks it on the
+bytes about to be reviewed, at every read.
+
+[Picker](picker/carry_tests.blood) and [file](fibril/share_tests.blood) tests check that
+
+- a swapped file of the same size is never shown, and approving does nothing,
+- putting the released file back allows a review, and swapping it again saves nothing,
+- a missing file, or a digest that is short, long or not lowercase hex, opens no review,
+- approval compares the whole file. Before, it compared a 48-bit code that also covers the catalogue,
+- without a digest, a file chosen by hand is reviewed as before.
+
+Ignoring the digest, or comparing only the code, made these tests fail. The desktop trial swaps a file too.
+
+**Limits.** The digest is only as good as its source. A caller that works it out from the released file just
+before opening the picker proves nothing. `fibril --receive` reads standard input and takes no digest, and `--accept` still checks the short code.

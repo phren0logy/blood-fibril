@@ -20,16 +20,16 @@ Lock {
       name: "avidity"
       url: "https://github.com/phren0logy/blood-avidity.git"
       version: "0.1.0"
-      commit: "48a96e401df92e744a0f931175160291012e0e4a"
-      hash: "blake3:dbe60719d77ef684cde6c9f8ce4cb7f5b7c69bf54e08e5ed2bae947a3fcc1775"
+      commit: "92f407c6b0ffe63fc4671b3097654d5c1caf0dd5"
+      hash: "blake3:804a5f7dbdbb52a7c089ef453427a47459d7285965a3be72750b3c743dbbec8e"
       path: "avidity"
     }
     LockedDep {
       name: "circulation"
       url: "https://github.com/phren0logy/blood-circulation.git"
       version: "0.1.0"
-      commit: "5fc434f30de7562d3e6a78b9efe1060c0b179870"
-      hash: "blake3:de7bb963ae68734806378d33435cee6bd11d3cba35f25fef2b8ae7a85f77e0d8"
+      commit: "969b4e2a019178e34cda0b82a0d0138ed9090801"
+      hash: "blake3:e5b7362759f8da267e4297eb605f7011d19d6440577c0f6369510bea003d51b3"
     }
     LockedDep {
       name: "color"

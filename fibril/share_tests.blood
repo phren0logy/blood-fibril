@@ -181,3 +181,28 @@ test "names from another device cannot disguise themselves in a review" {
         assert review.contains(r#"new tag ho\u{202e}me\u{001b}[2J"#) && !review.contains("\u{202e}")
     }
 }
+
+test "approval compares the whole file, not only its short code" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed } {
+        device("/desk", 1, ["create 0 file local - list", "create-tag 1 0 radio/field"])?
+        device("/laptop", 2, ["create 0 file local - mine"])?
+        let text = sent("/desk", "radio/field")?
+        let other = text.replace("radio/field", "radio/other")
+        std.sys.write_text("/laptop/one", text)?
+        std.sys.write_text("/laptop/two", other)?
+        let .Some(b) = browser("/laptop", []) else { assert false; return }
+        let .Ok(shown) = incoming(mut b, "/laptop/one") else { assert false; return }
+        let .Ok(second) = incoming(mut b, "/laptop/two") else { assert false; return }
+        let before = std.sys.Fs.read("/laptop/catalogue.fibril")?
+        // As if the swapped file had the same code.
+        std.sys.write_text("/laptop/one", other)?
+        let collided = shown.clone()
+        collided.code = second.code.clone()
+        let (outcome, said) = approve(mut b, collided)
+        assert outcome == .Refused && said.help.contains("the file changed")
+        assert std.sys.Fs.read("/laptop/catalogue.fibril")? == before
+        std.sys.write_text("/laptop/one", text)?
+        let (again, _) = approve(mut b, shown)
+        assert again == .Done && std.sys.Fs.read_text("/laptop/catalogue.fibril")?.contains("radio/field")
+    }
+}
