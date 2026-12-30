@@ -53,16 +53,7 @@ priv fn terminal_trial(binary: str) -> bool needs { std.sys.Env, std.sys.Fs, std
         start(t, binary, if mode == "browse" { dir } else { "$dir $id" })?
         if mode == "browse" {
             if !shows(t, "Find tagged items")? { return false }
-            keys(t, ["Enter"])?
-            if !shows(t, "Ctrl+S Carry tag")? { return false }
-            keys(t, ["C-s"])?
-            if !shows(t, "Ctrl+G Write this file")? { return false }
-            keys(t, ["Escape"])?
-            if !shows(t, "Ctrl+S Carry tag")? || carried_file(dir)?.is_some() { return false }
-            keys(t, ["C-s"])?
-            if !shows(t, "Ctrl+G Write this file")? { return false }
-            keys(t, ["C-g"])?
-            if !shows(t, "Tag file written")? || carried_file(dir)?.is_none() { return false }
+            if !carries(t)? { return false }
             keys(t, ["#café/Δ", "Enter"])?
             if !shows(t, "file · afé/Δ, café/Δ")? { return false }
             keys(t, ["C-l"])?
@@ -91,6 +82,21 @@ priv fn terminal_trial(binary: str) -> bool needs { std.sys.Env, std.sys.Fs, std
     if !multilingual(t, binary)? { return false }
     std.sys.Stdio.eprintln("ok: terminal multilingual search")
     session("get 0\nquit\n", dir)?.ends_with("[café/Δ]\nrev 5\n")
+}
+
+// Cancel once, then write the first listed tag to a file.
+priv fn carries(t: Tmux) -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero } {
+    keys(t, ["Enter"])?
+    if !shows(t, "Ctrl+S Carry tag")? { return false }
+    keys(t, ["C-s"])?
+    if !shows(t, "Ctrl+G Write this file")? { return false }
+    keys(t, ["Escape"])?
+    if !shows(t, "Ctrl+S Carry tag")? || carried_file(t.dir)?.is_some() { return false }
+    keys(t, ["C-s"])?
+    if !shows(t, "Ctrl+G Write this file")? { return false }
+    keys(t, ["C-g"])?
+    if !shows(t, "Tag file written")? || carried_file(t.dir)?.is_none() { return false }
+    true
 }
 
 // Folding shortens ẞ and the Kelvin sign and lengthens Ⱥ. The second and third
