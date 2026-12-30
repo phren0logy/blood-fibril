@@ -410,18 +410,22 @@ and [cancellation tests](../desktop/polling_tests.blood).
 
 ## What has been tested
 
-These were installed for testing on 2026-12-29. The command
-`fibril` and the picker are both from `eb8a709`.
+These test builds were installed on 2026-12-29. The command `fibril` and the picker come
+from the same commit on each machine.
 
-| Machine | Installed | Checked | Not checked |
-| --- | --- | --- | --- |
-| beefmarchy, Linux | CLI and picker | CLI. The picker passed the private desktop trial. | Your live desktop, a real GPU |
-| Strix, Linux | Two CLI copies and the picker | The same | The same, and opening it from Marrow |
-| Mac | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, refusal of bad arguments | Any window |
+| Machine | Commit | Installed | Checked | Not checked |
+| --- | --- | --- | --- | --- |
+| beefmarchy, Linux | `c086200` | CLI and picker | CLI. The picker passed the private desktop trial. | Your live desktop, a real GPU |
+| Mac | `c086200` | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, the terminal picker with a [swapped file](#from-another-program) | Any window |
+| Strix, Linux | `eb8a709` | Two CLI copies and the picker | CLI and the private desktop trial | Your live desktop, a real GPU, opening it from Marrow |
 
-Marrow reports that its paired check passed on beefmarchy with the earlier `d06b58d` files and its
-installed `7672404`, in a private window. It has not yet been repeated with `eb8a709`.
-`7672404` is on all three machines. The paired window check ran only on beefmarchy. It also reports that shared tag browsing
+Strix waits for Blood 0.0.27. Its older picker probably ignores
+[input methods](#build-and-use-the-window) and does not know the digest after `--receive`.
+
+Marrow reports that its paired check on beefmarchy with the installed `eb8a709` files and
+its own `31b2c47` passed for carrying a tag and retrying the editor, in a private window. Typing with an input
+method failed there. The `c086200` build fixes the cause, but Marrow has not yet reported on it.
+It also reports that shared tag browsing
 in Marrow `82ffb0f` passed in isolation with the `5cc4d22` command. Strix last passed with the picker from `1b91b8e`. One run there failed for an
 unknown reason and a second [passed](../CLAIMS.md#combined-search-across-a-tag-change--tested).
 On the Mac only the command was checked with Marrow. The picker window was not opened.
