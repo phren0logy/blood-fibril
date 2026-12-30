@@ -2153,3 +2153,24 @@ from an old list changes nothing.
 memory, saves two references, picks a tag for one and reads it back. It checks a missing
 folder, a second start, an old choice, an oversized request and a damaged file. The command's
 own tests and two-process drills still pass. It has not run inside Marrow or on a phone.
+
+**Installed.** On 2026-12-29 the `6144387` command replaced the test installs on all three
+machines, with backups. Each copy passed a disposable start, second start, registration
+and lookup. The Mac passed all 213 tests. The pickers were not replaced.
+
+| Machine | CLI |
+| --- | --- |
+| beefmarchy, Strix | `007e62a8d0a9` |
+| Mac | `d11942fba3e9` |
+
+## Over-long text stops before the model runs
+
+Blood 0.0.26, after `6144387`, with Affinity `6687516`. The [Blood scorer](lab/worker/main.blood)
+now measures the query and every distinct note before running the model on any of them.
+
+**Observed on beefmarchy.** Avidity's 1,846-byte request fits the size limit but has one
+token too many. The new scorer refused it with exit 4 and no output in 4.5 seconds, about
+what loading the model takes. The old one was still running when stopped at 15 seconds. A small
+search gave the same bytes from both. These are single runs on a busy machine. Affinity
+checks the refusal itself. The picker's handling of exit 4 is the
+[retry case](desktop/polling_tests.blood).

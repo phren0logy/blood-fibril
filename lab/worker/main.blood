@@ -75,15 +75,14 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs }
     let base = std.sys.Fs.read("$root/model.safetensors")?
     let model = affinity.LateCpu.load(move base, move dense, tokenizer)?
     provide { std.tasks.PoolTasks } {
-        let q = model.encode(.Query, lines[0])?
-        if q.metadata().truncated { return 4 }
-        let vectors: Vec<affinity.Embedding> = []
+        // Refuse an over-long text before the model runs on any of them.
+        let query = model.prepare_complete(.Query, lines[0])? ?? { return 4 }
         let docs = documents(passages)
-        for index in docs.first {
-            let e = model.encode(.Document, passages[index].text)?
-            if e.metadata().truncated { return 4 }
-            vectors.push(move e)
-        }
+        let inputs: Vec<affinity.CompleteInput> = []
+        for index in docs.first { inputs.push(model.prepare_complete(.Document, passages[index].text)? ?? { return 4 }) }
+        let q = model.encode_prepared(move query)?
+        let vectors: Vec<affinity.Embedding> = []
+        for input in move inputs { vectors.push(model.encode_prepared(move input)?) }
         let hits = rank(q, passages, docs, vectors)?
         for h in hits { std.sys.Stdio.write_out("${h.id} ${h.score}\n")? }
         0

@@ -17,7 +17,7 @@ Package {
             caps: [.Scheduler]
             source: .Git {
                 url: "https://github.com/phren0logy/blood-affinity.git"
-                rev: "7acff294a3ef06b8215fa3016859cc94ef1746b0"
+                rev: "6687516dfeaafeb1b9f8e8c37b5abb09a8bca931"
                 path: "affinity"
             }
         }
