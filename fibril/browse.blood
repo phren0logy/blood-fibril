@@ -6,7 +6,7 @@ pub struct Browser {
     catalogue: Catalogue
     search: Search = Search {}
     // Whether the last check could read the catalogue at all.
-    readable: bool = true
+    pub readable: bool = true
 }
 
 pub struct Results {

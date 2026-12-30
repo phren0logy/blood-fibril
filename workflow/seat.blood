@@ -151,7 +151,7 @@ priv fn desktop_trial(binary: str, trial: Trial, probe: str = "", online: str = 
     if !probe.is_empty() { return model_trial(host, binary, probe)? }
     if !attach_trial(host, binary, id)? || seat.try_wait()?.is_some() { return false }
     if !browse_trial(host, binary)? { return false }
-    if !carry_trial(host, binary)? { return false }
+    if !carry_trial(host, binary)? || !job_trial(host, binary)? { return false }
     if !first_key(host, binary, .Existing)? { return false }
     let seed_more = "alias 7 orange kitchen\n"
     for i in 0..8 { seed_more.push("create-tag ${8+i} 1 shelf/$i\n") }
@@ -350,6 +350,57 @@ priv fn carry_trial(host: Seat, binary: str) -> bool
     if !invoke(std.sys.Fs.read(path)?, ["--receive", other], 0)?.starts_with("nothing new\n") { return false }
     std.sys.Stdio.eprintln("ok: one tag cancelled, then written from one window and accepted in another")
     true
+}
+
+// Open for one job as Marrow does: carry a draft's tag, then review that file
+// from another folder and name in a second catalogue.
+priv fn job_trial(host: Seat, binary: str) -> bool
+    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
+    fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+    let root = "${host.dir}/job"
+    let (desk, laptop) = ("$root/desk", "$root/laptop")
+    for dir in [root.clone(), desk.clone(), laptop.clone()] { std.sys.Fs.create_dir(dir)? }
+    if status("--init", desk)? != .Code(0) || status("--init", laptop)? != .Code(0) { return false }
+    if !session("create 0 draft marrow demo one\ncreate-tag 1 0 radio/field\ncreate 2 file local - list\ncreate-tag 3 1 rations\nquit\n", desk)?.ends_with("rev 4\n") { return false }
+    let reply = api(desk, r#"{"version":1,"op":"lookup","app":"marrow","account":"demo","keys":["one"]}"#)?
+    let draft = reply.split("\"id\":\"")[1].split("\"")[0].clone()
+    let before = std.sys.Fs.read_text("$desk/catalogue.fibril")?
+    let escape: Vec<str> = ["-k", "Escape"]
+    let approve: Vec<str> = ["-M", "ctrl", "-k", "Return", "-m", "ctrl"]
+    if job(host, binary, [desk.clone(), "--carry", draft.clone()], escape)? != "2 cancelled\n" { std.sys.Stdio.eprintln("a cancelled job answered wrongly"); return false }
+    let answer = job(host, binary, [desk.clone(), "--carry", draft.clone()], approve)?
+    if !answer.starts_with("0 /") || !answer.ends_with(".txt\n") { std.sys.Stdio.eprintln("no file from the job, got $answer"); return false }
+    let written = answer[2..answer.len()-1].clone()
+    let text = std.sys.Fs.read_text(written)?
+    if text.contains("rations") || std.sys.Fs.read_text("$desk/catalogue.fibril")? != before { std.sys.Stdio.eprintln("the job carried too much, or changed the catalogue"); return false }
+    let released = "$root/released"
+    std.sys.write_text(released, text)?
+    let empty = std.sys.Fs.read_text("$laptop/catalogue.fibril")?
+    if job(host, binary, [laptop.clone(), "--receive", released.clone()], escape)? != "2 cancelled\n" || std.sys.Fs.read_text("$laptop/catalogue.fibril")? != empty { std.sys.Stdio.eprintln("a cancelled review changed the catalogue"); return false }
+    if job(host, binary, [laptop.clone(), "--receive", released.clone()], approve)? != "0 ok\n" { std.sys.Stdio.eprintln("the released file was not accepted"); return false }
+    if !invoke([], ["--share", laptop.clone(), "radio/field"], 0)?.starts_with("tag radio/field\ncode ") { return false }
+    if job(host, binary, [laptop.clone(), "--carry", draft], escape)? != "3 " { std.sys.Stdio.eprintln("a draft from another catalogue was opened"); return false }
+    std.sys.Stdio.eprintln("ok: one draft's tag carried and accepted, each in a window of its own")
+    true
+}
+
+// Run one job, pressing `keys` until it closes. The answer is its code and output.
+priv fn job(host: Seat, binary: str, move args: Vec<str>, keys: Vec<str>) -> str
+    needs { std.sys.Process, std.sys.Clock }
+    fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+    let app = std.sys.spawn_io(isolated(binary, host.dir, host.display, move args), std.sys.SpawnOptions.piped())?
+    defer std.sys.IoChild.abort(move app)
+    app.close_stdin()
+    for _ in 0..50 {
+        if app.wait_within(200000000)? is .Some(.Code(code)) {
+            let out = std.bytes.Bytes.new()
+            while app.read_stdout_within(mut out, 5000000000)? > 0 {}
+            return "$code ${out.to_str()?}"
+        }
+        // An approval counts only after the review was painted.
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", host.dir, host.display, keys.clone()))?
+    }
+    "still open"
 }
 
 priv fn carried_file(dir: str) -> Option<str> needs { std.sys.Fs } fails { std.sys.IoError } {

@@ -2353,6 +2353,21 @@ Marrow `7672404`. It did not cover tag files.
 | Strix | `60b507651f19` | `baac9d587eab` | All 228 tests, `install-check` before and after |
 | Mac | `f9023f909376` | `e1adbfd52db7`, `31bfc63684d8` | All 228 tests, `install-check`, a terminal round trip. No window |
 
-**Limits.** Tag files are always written to and read from the home folder. No Mac
+**One job at a time.** After `5c80939`, `--carry DRAFT_ID` opens on one draft's tags and
+`--receive FILE` on one named file. Tests in [the picker](picker/carry_tests.blood),
+[desktop](desktop/carry_tests.blood) and [terminal](console/console_tests.blood) check that only the draft's own
+tags are offered, that no draft ID, account or second tag is written, that leaving the window closes the
+review, and that a cancelled, changed or damaged file saves nothing. A save stopped before its last step answers `unknown`, not
+`cancelled`, until a fresh review is accepted. Offering every tag, or approving
+an unpainted review, made the picker tests fail. The desktop trial does both jobs in windows of their own.
+
+**Marrow, Fibril and Circulation.** On 2026-12-30 the picker wrote `radio/field` from an invented
+draft. Circulation `5e2a65a` released those 310 bytes, and the picker opened the released file where
+it was. Cancelling, changing a copy of the file and changing the catalogue saved nothing. After
+acceptance the tag was put on a local item and given an alias. Replay said "nothing new" and changed no
+bytes. All of it ran on beefmarchy in private windows. Circulation reports that a wrong label released no file.
+
+**Limits.** A picker without a named file reads only the home folder, and files are always
+written there. No Mac
 window was opened. The trial sends one shortcut at a time, because its key tool delivers only
 the first Ctrl shortcut of a run.

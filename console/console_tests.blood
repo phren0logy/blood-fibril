@@ -242,7 +242,7 @@ test "the terminal says nothing about further tags beside a tag file" {
         feed(mut p, mut s, mut app, "\u{7}", mut browser)
         app.now_ns += 1000000000
         feed(mut p, mut s, mut app, "\u{f}", mut browser)
-        assert app.contains("fibril-tags-") && app.contains("Files you moved here") && !app.contains("No further tags")
+        assert app.contains("fibril-tags-") && app.contains("From your other device") && !app.contains("No further tags")
         feed(mut p, mut s, mut app, "\r", mut browser)
         assert app.contains("Ctrl+G Accept these tags")
         app.now_ns += 1000000000
@@ -257,4 +257,24 @@ test "terminal escapes in catalogue names are shown, not sent" {
     let app = tui.TestApp.new<picker.Act>(80, 24)
     paint(p, mut s, mut app)
     assert app.contains(r"#a\u{001b}]0;title\u{0007}b") && !app.ansi_str().contains("]0;title\u{7}")
+}
+
+test "a job in the terminal has no search field and answers when it is done" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/home")?
+        let _ = drafts(["alpha"])?
+        std.sys.write_text("/home/letter", "not tags")?
+        let browser = fibril.browser("/db", [])
+        let p = picker.State { active: true, folder: "/home" }
+        assert picker.configure(mut p, ["/db", "--receive", "/home/letter"]) == .Some(3)
+        assert picker.start_job(mut p, mut browser)
+        let s = screen(p)
+        let app = tui.TestApp.new<picker.Act>(110, 26)
+        paint(p, mut s, mut app)
+        assert app.contains("Nothing was saved") && app.contains("Enter Review") && !app.contains("#tag, words")
+        feed(mut p, mut s, mut app, "alpha\u{f}\u{13}", mut browser)
+        assert app.contains("Nothing was saved") && p.query.is_empty() && !p.closed
+        feed(mut p, mut s, mut app, "\u{1b}[27u", mut browser)
+        assert p.closed && p.reply == "cancelled"
+    }
 }

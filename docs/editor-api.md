@@ -162,6 +162,9 @@ on failure (exit 1). Dismissal prints `cancelled` (exit 2). Invalid arguments
 also exit 2 without that reply. An unavailable draft or window exits 3.
 Treat missing replies after launch as uncertain.
 
+To carry a tag that a draft already has, open the picker with `--carry` and the same
+ID. See [the commands and their answers](picker.md#from-another-program).
+
 The [Marrow caller](https://github.com/phren0logy/blood-marrow/blob/a507205327d8747996253240dfdda8d3e6ac47c0/desktop/tagging.blood)
 keeps the saved profile and draft ID. The picker receives the store and
 registered reference. Never synthesize activation in the launcher. In the

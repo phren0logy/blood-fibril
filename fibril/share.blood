@@ -194,29 +194,50 @@ pub fn incoming(mut b: Browser, path: str) -> Result<TagFile, Results> needs { s
     }
 }
 
-// Do what the review said, or nothing.
-pub fn approve(mut b: Browser, f: TagFile) -> Results needs { std.sys.Fs } {
+// The tags on one draft, to choose the one to carry. The draft is only read.
+pub fn draft_tags(mut b: Browser, draft: str) -> Results needs { std.sys.Fs } {
     if !current(mut b) { return changed(b) }
-    let done = try {
+    let .Some(i) = draft_at(b, draft) else { return unwritten("the draft is no longer in the catalogue") }
+    let names = [b.catalogue.tags[t].name.clone() for t in b.catalogue.objects[i].tags]
+    names.sort()
+    if names.is_empty() { return Results { status: "This draft has no tags", help: "Add one first, then carry it." } }
+    Results { status: "Enter  Review a tag · nothing is written yet", rows: [Row { title: "#$name" } for name in names] }
+}
+
+pub fn has_draft(b: Browser, draft: str) -> bool { draft_at(b, draft).is_some() }
+
+priv fn draft_at(b: Browser, draft: str) -> Option<u64> {
+    let i = by_id(b.catalogue, draft)?
+    if b.catalogue.objects[i].kind == "draft" { .Some(i) } else { .None }
+}
+
+// What came of an approval. Unknown means a save may not have finished.
+@derive(Copy, Eq)
+pub enum Outcome { Done, Refused, Unknown }
+
+// Do what the review said, or nothing.
+pub fn approve(mut b: Browser, f: TagFile) -> (Outcome, Results) needs { std.sys.Fs } {
+    if !current(mut b) { return (.Refused, changed(b)) }
+    let done: Result<(Outcome, Results), Refusal> = try {
         if f.incoming {
             let saved = accept(std.path.join(b.dir, "catalogue.fibril"), tag_file(f.path), f.code)?
             // The notes were granted for the tags as they were.
             let same = current(mut b)
             match saved {
-                .Saved => Results { status: "Tags saved", help: if same { "Nothing here had to change." } else { "Search again to browse them. Any open notes are closed." } },
+                .Saved => (Outcome.Done, Results { status: "Tags saved", help: if same { "Nothing here had to change." } else { "Search again to browse them. Any open notes are closed." } }),
                 .Refused => fail Refusal { reason: "Your catalogue is unchanged" },
-                .Uncertain => Results { status: "The save may not have finished", help: "Open the file again to check." },
+                .Uncertain => (Outcome.Unknown, Results { status: "The save may not have finished", help: "Open the file again to check." }),
             }
         } else {
             let p = parcel(b.catalogue, [f.tag.clone()])?
             if code(p.text) != f.code { fail Refusal { reason: "the tag changed; review it again" } }
             write_new(f.path, p.text)?
-            Results { status: "Tag file written", help: "${tag_label(f.path)}\nMove it to your other device yourself, then review it there." }
+            (Outcome.Done, Results { status: "Tag file written", help: "${tag_label(f.path)}\nMove it to your other device yourself, then review it there." })
         }
     }
     match done {
         .Ok(said) => said,
-        .Err(refused) => if f.incoming { unsaved(refused.reason) } else { unwritten(refused.reason) },
+        .Err(refused) => (.Refused, if f.incoming { unsaved(refused.reason) } else { unwritten(refused.reason) }),
     }
 }
 

@@ -44,6 +44,9 @@ struct State {
     offered: Option<fibril.Method> = .None
     // Where tag files are written and found. Empty turns carrying off.
     folder: str = ""
+    job: Option<Job> = .None
+    // What a job answers when its window closes.
+    reply: str = "cancelled"
     errand: Errand = .None
     file: Option<fibril.TagFile> = .None
     // The review the last painted frame showed. Only that one can be approved.
@@ -156,6 +159,7 @@ fn painted(mut p: State, visible: bool) {
 // What Escape does now.
 fn escape(p: State) -> str {
     if p.source.is_some() { "Cancel" } else if p.running { "Stop" }
+    else if p.job.is_some() { if goes_back(p) { "Back" } else { "Close" } }
     else if p.preview.is_some() || p.listing || !p.trail.is_empty() || (p.results.is_some() && !p.query.is_empty()) { "Back" } else { "Close" }
 }
 
@@ -188,6 +192,8 @@ fn links(p: State) -> Vec<str> {
 // kinds are set up, start with the one that sends nothing.
 fn configure(mut p: State, args: [str]) -> Option<u64> {
     if args.len() == 1 { return .Some(1) }
+    if args.len() == 3 && args[1] == "--carry" { p.job = .Some(.Carry(args[2].clone())); return .Some(3) }
+    if args.len() == 3 && args[1] == "--receive" && args[2].starts_with("/") { p.job = .Some(.Receive(args[2].clone())); return .Some(3) }
     let i: u64 = 1
     while i < args.len() {
         if args[i] == "--notes" {
@@ -212,7 +218,11 @@ fn configure(mut p: State, args: [str]) -> Option<u64> {
 enum SelectionState { Suggested, Selected, Composing, Suspended }
 
 fn blur(mut p: State) {
-    if p.source.is_none() { clear_results(mut p); p.selection = .Suggested }
+    if p.source.is_none() {
+        clear_results(mut p)
+        p.selection = .Suggested
+        if p.job.is_some() { p.results = .Some(fibril.Results { status: "The review was closed", help: "You left this window. Review it again to continue." }) }
+    }
     else if p.active {
         p.active = false
         p.navigated = false
@@ -238,6 +248,7 @@ priv fn close_preview(mut p: State) {
 }
 
 fn search_input(mut p: State, move msg: Act) -> Effect {
+    if p.job.is_some() { return job_input(mut p, move msg) }
     match move msg {
         .Focus => { p.active = true; p.pending = true; return .Focus },
         .Changed(text) => { p.query = move text; p.trail.clear(); p.restore = .None; clear_results(mut p) },
@@ -273,9 +284,7 @@ fn search_input(mut p: State, move msg: Act) -> Effect {
             p.errand = .List
             p.pending = true
         },
-        .Approve => {
-            if p.file is .Some(f) && p.shown == f.code { p.errand = .Approve; p.pending = true }
-        },
+        .Approve => approve_shown(mut p),
         .Follow(i) => {
             let names = links(p)
             let .Some(r) = p.results else { return .None }
@@ -319,6 +328,10 @@ fn search_input(mut p: State, move msg: Act) -> Effect {
 // Attach the chosen tag once the window has closed. Only the result goes to
 // standard output. A search session has nothing to report.
 fn finish(p: State) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    if p.job.is_some() {
+        std.sys.Stdio.write_out("${p.reply}\n")?
+        return if p.reply == "cancelled" { 2 } else if p.reply == "unknown" { 1 } else { 0 }
+    }
     let .Some(source) = p.source else { return 0 }
     let .Some(i) = p.chosen else { std.sys.Stdio.write_out("cancelled\n")?; return 2 }
     let code = fibril.attach(source, i)
@@ -355,7 +368,7 @@ fn expire(mut p: State, mut browser: Option<fibril.Browser>) -> bool needs { std
 priv fn refuse(mut p: State, b: fibril.Browser) {
     clear_results(mut p)
     p.notes = fibril.has_notes(b)
-    p.results = .Some(fibril.changed(b))
+    tell(mut p, b, fibril.changed(b))
 }
 
 fn search_now(mut p: State, mut b: fibril.Browser) needs { std.sys.Fs } {

@@ -192,9 +192,41 @@ If the file or your tags change while you are looking, nothing is saved and you 
 again. Accepting closes any open notes, because the tags they were opened for have
 changed. The tag file is left where it is. Delete it when you are done.
 
+If you already know which file it is, open it directly. It can have any name and be in
+any folder, and the picker starts on its review:
+
+```sh
+./build/fibril-picker "$DIR" --receive /absolute/path/to/file
+```
+
 The file is not signed and there is no undo, so accept only files you moved yourself. The
 [command line](cli.md#carry-tags-to-another-device) reads the same files, and can carry
 several tags at once. The phone cannot do either yet.
+
+### From another program
+
+A program that keeps a [draft](editor-api.md) here can open the picker for one job.
+The window has no search field and closes when the job is done.
+
+| Command | Job |
+| --- | --- |
+| `fibril-picker DIR --carry DRAFT_ID` | Carry one tag of that draft. With one tag it starts on the review. With several it lists only those. |
+| `fibril-picker DIR --receive ABSOLUTE_FILE` | Review one tag file and accept it. |
+
+| Exit | Standard output | Meaning |
+| --- | --- | --- |
+| 0 | The new file's absolute path, or `ok` after `--receive` | Written, or accepted. `ok` also covers a file with nothing new. |
+| 2 | `cancelled` | Closed without writing or saving |
+| 1 | `unknown` | A save may not have finished. Review the file again. |
+| 3 | Nothing | The catalogue, draft or window could not be opened |
+
+Treat any other answer as unknown too. The draft ID only finds the tags. It never goes in
+the file. If you leave the window the review closes, and Enter opens it again. A path
+says where the file is, not that anyone received it.
+
+[Circulation](https://github.com/phren0logy/blood-circulation/blob/main/docs/paired-link.md#carry-a-marrow-or-fibril-file)
+can check the exact bytes on the way. Its approval and Fibril's review are separate, and
+you need both.
 
 ## In a terminal
 

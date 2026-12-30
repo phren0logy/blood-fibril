@@ -115,7 +115,7 @@ priv fn draw_foot(p: picker.State, c: Paint, mut v: ui.View<picker.Act>) {
         if p.active && p.notes && p.selection != .Composing { link(mut v, "revoke", "${modifier()}+R  Close notes", c, .Revoke) }
         link(mut v, "leave", "Esc  ${picker.escape(p)}", c, .Dismiss)
         // A narrow foot has no room for both this and closing notes.
-        if (v.width() >= 700.0 || !p.notes) && picker.carriable(p).is_some() && p.selection != .Composing { link(mut v, "carry", "${modifier()}+S  Carry tag", c, .Carry) }
+        if (v.width() >= 700.0 || !p.notes) && picker.carriable(p).is_some() && p.job.is_none() && p.selection != .Composing { link(mut v, "carry", "${modifier()}+S  Carry tag", c, .Carry) }
         // The same for opening one, which matters most when there are no tags yet.
         let wide = v.width() >= (if p.notes { 900.0 } else { 700.0 })
         if (wide || (!p.notes && picker.carriable(p).is_none())) && picker.receivable(p) && p.source.is_none() && p.active && p.selection != .Composing {
@@ -287,7 +287,7 @@ priv fn draw_search(p: picker.State, c: Paint, mut v: ui.View<picker.Act>) {
         v.row("where", ui.Box { justify: .Center }) { mut v =>
             if roomy { v.text("label", heading(p, c, count), pen(mut v, c.accent, STRONG, 11.0)) }
         }
-        if p.active {
+        if p.active && p.job.is_none() {
             v.canvas_static("glass", ui.Size.new(13.0, 13.0)) { mut ctx =>
                 let st = ui.canvas.StrokeStyle { ink: c.ink, width: 1.3 }
                 ctx.arc(pt(5.0, 5.0), 4.0, 0.0, 6.2831, st)
@@ -329,6 +329,7 @@ priv fn body_height(p: picker.State, height: f32) -> f32 { height - 80.0 - (if a
 
 priv fn heading(p: picker.State, c: Paint, count: u64) -> str {
     if p.file is .Some(f) { return if f.incoming { "ACCEPT TAGS" } else { "CARRY TAG" } }
+    if p.job is .Some(job) { return if job is .Carry { "CARRY TAG" } else { "ACCEPT TAGS" } }
     if p.listing { return "TAG FILES" }
     if p.preview.is_some() { return "PASSAGE" }
     if count == 0 { return "TAGS AND PASSAGES" }
@@ -362,6 +363,7 @@ priv fn draw_model(p: picker.State, c: Paint, mut v: ui.View<picker.Act>) {
 // What plain Enter does now, if anything.
 priv fn action(p: picker.State) -> str {
     if p.preview.is_some() { return "" }
+    if p.job.is_some() { return "REVIEW" }
     let .Some(r) = p.results else { return "SEARCH" }
     if r.rows.is_empty() { return "SEARCH" }
     if p.query.trim().is_empty() { "OPEN" } else if p.cursor < r.passages { "READ" } else { "" }
@@ -486,7 +488,7 @@ priv fn draw_press(p: picker.State, c: Paint, mut v: ui.View<picker.Act>) {
     v.col("aside", ui.Box { w: .Fixed(side), h: .Fill, gap: 12.0, style: fill(mut v, c.panel) }.with_pad_all(14.0)) { mut v =>
         meter(mut v, c, side - 28.0, 29.0)
         let names = picker.links(p)
-        v.text("about", if p.listing { "FILES YOU MOVED HERE" } else if names.is_empty() { "NO FURTHER TAGS" } else { "GO TO TAG" }, pen(mut v, c.dim, MONO, 10.0))
+        v.text("about", if p.listing { "FROM YOUR OTHER DEVICE" } else if p.file.is_some() { "ONLY THIS TAG IS CARRIED" } else if names.is_empty() { "NO FURTHER TAGS" } else { "GO TO TAG" }, pen(mut v, c.dim, MONO, 10.0))
         for i in 0..names.len() {
             v.row("tag$i", ui.Box { gap: 8.0 }.with_pad_xy(3.0, 6.0)) { mut v =>
                 v.text("slot", "${i + 1}", pen(mut v, c.accent, STRONG, 12.0))

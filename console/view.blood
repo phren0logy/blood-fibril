@@ -35,7 +35,7 @@ priv fn draw(p: picker.State, mut s: Screen, mut v: tui.View<picker.Act>) {
             v.text("Esc  Close", tui.TextOptions { foreground: c.quiet })
             return
         }
-        let heading = if p.source is .Some(src) { "Add a tag to saved draft #${src.handle}" } else { "Find tagged items and passages" }
+        let heading = if p.source is .Some(src) { "Add a tag to saved draft #${src.handle}" } else if p.job is .Some(job) { if job is .Carry { "Carry a tag to another device" } else { "Review a tag file" } } else { "Find tagged items and passages" }
         v.row(tui.Box { gap: 2 }) { mut v =>
             v.text(picker.layout_name(c.mode), tui.TextOptions { foreground: c.mark, bold: true })
             v.text(heading, tui.TextOptions { foreground: c.ink, bold: true, underline: c.mode == .Press })
@@ -43,7 +43,7 @@ priv fn draw(p: picker.State, mut s: Screen, mut v: tui.View<picker.Act>) {
         let hint = if p.source.is_some() { "Tag name or alias" } else { "#tag, words, or #tag words" }
         let room = s.cols - pad.to_u16() * 2
         s.field.sync_scroll(room - 2, 1)
-        tui.text_input(mut v, "query", mut s.field, hint, tui.TextInputOptions { foreground: c.ink, background: c.field, placeholder_color: c.quiet, padding: tui.Insets.x(1) })
+        if p.job.is_none() { tui.text_input(mut v, "query", mut s.field, hint, tui.TextInputOptions { foreground: c.ink, background: c.field, placeholder_color: c.quiet, padding: tui.Insets.x(1) }) }
         if p.source is .Some(src) { draw_choices(p, src, c, mut v) } else { draw_search(p, mut s, c, room, mut v) }
         v.spacer(.Fill, .Fill)
         let look = if p.look.unsaved { "Layout not saved  ·  Ctrl+L Layout" } else { "Ctrl+L Layout  ·  F2 Use for all" }
@@ -109,7 +109,7 @@ priv fn draw_search(p: picker.State, mut s: Screen, c: Pens, room: u16, mut v: t
         return
     }
     if picker.notice(p) is .Some((title, help)) {
-        draw_notice(title, help, "Enter Search${if picker.receivable(p) { "  ·  Ctrl+O Tag files" } else { "" }}  ·  Esc ${picker.escape(p)}", c, mut v)
+        draw_notice(title, help, "Enter ${if p.job.is_some() { "Review" } else { "Search" }}${if picker.receivable(p) { "  ·  Ctrl+O Tag files" } else { "" }}  ·  Esc ${picker.escape(p)}", c, mut v)
         return
     }
     let side = mapped(p, s)
@@ -119,7 +119,7 @@ priv fn draw_search(p: picker.State, mut s: Screen, c: Pens, room: u16, mut v: t
         let width = if half { room - room / 2 - 3 } else if side { room - 37 } else if c.mode == .Press && room > 72 { 72 } else { room }
         let last = lines(text, width.to_u64()) - 1
         if s.line > last { s.line = last }
-        v.text(if p.file is .Some(f) { "Ctrl+G ${picker.approval(f)}  ·  ↑ ↓ Scroll  ·  Esc Back" } else { "↑ ↓ Scroll  ·  Esc Back to results" }, mark)
+        v.text(if p.file is .Some(f) { "Ctrl+G ${picker.approval(f)}  ·  ↑ ↓ Scroll  ·  Esc ${picker.escape(p)}" } else { "↑ ↓ Scroll  ·  Esc Back to results" }, mark)
         v.spacer(.Fill, tui.Sizing.fixed(1))
         v.row(tui.Box { width: .Fill, height: .Fill, gap: 3, clip: true }) { mut v =>
             // Relay keeps the list beside the passage. It moves only after Esc.
@@ -141,7 +141,7 @@ priv fn draw_search(p: picker.State, mut s: Screen, c: Pens, room: u16, mut v: t
     }
     v.spacer(.Fill, tui.Sizing.fixed(1))
     let rank = if p.cursor < r.passages { "  ·  ${r.rows[p.cursor].rank}" } else { "" }
-    v.text("${p.cursor + 1} / ${r.rows.len()}$rank  ·  ↑ ↓ Move  ·  PgUp/PgDn Jump${if picker.carriable(p).is_some() { "  ·  Ctrl+S Carry tag" } else { "" }}${if picker.receivable(p) { "  ·  Ctrl+O Tag files" } else { "" }}  ·  Esc ${picker.escape(p)}", quiet)
+    v.text("${p.cursor + 1} / ${r.rows.len()}$rank  ·  ↑ ↓ Move  ·  PgUp/PgDn Jump${if p.job.is_some() { "  ·  Enter Review" } else if picker.carriable(p).is_some() { "  ·  Ctrl+S Carry tag" } else { "" }}${if picker.receivable(p) { "  ·  Ctrl+O Tag files" } else { "" }}  ·  Esc ${picker.escape(p)}", quiet)
 }
 
 priv fn lines(text: str, width: u64) -> u32 {
@@ -169,7 +169,7 @@ priv fn draw_map(p: picker.State, c: Pens, mut v: tui.View<picker.Act>) {
     let names = picker.links(p)
     let count = names.len()
     v.col(tui.Box { width: tui.Sizing.fixed(34), background: c.field, padding: tui.Insets.xy(1, 0), clip: true }) { mut v =>
-        if count == 0 { v.text(if p.listing { "Files you moved here" } else { "No further tags from here" }, tui.TextOptions { foreground: c.quiet }); return }
+        if count == 0 { v.text(if p.listing { "From your other device" } else if p.file.is_some() { "Only this tag is carried" } else { "No further tags from here" }, tui.TextOptions { foreground: c.quiet }); return }
         for i in 0..count {
             v.row(tui.Box { gap: 1 }) { mut v =>
                 v.text(if i + 1 == count { "└─" } else { "├─" }, tui.TextOptions { foreground: c.mark })
