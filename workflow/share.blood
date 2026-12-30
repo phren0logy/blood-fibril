@@ -27,7 +27,40 @@ priv fn share_drill() -> bool needs { std.sys.Fs, std.sys.Env, std.sys.Process }
     // One tag, one ID on both sides.
     let tag = r#"{"version":1,"op":"resolve_tag","name":"harbor"}"#
     let mine = tag_part(api(desk, tag)?)
-    mine.is_some() && mine == tag_part(api(phone, tag)?)
+    if mine.is_none() || mine != tag_part(api(phone, tag)?) { return false }
+    carried_change(desk, phone)?
+}
+
+// An editor on the second device is showing its drafts by tag when a carried
+// merge and rename arrive. Its old view is refused and a new one is its own.
+priv fn carried_change(desk: str, phone: str) -> bool needs { std.sys.Process } fails { std.sys.IoError } {
+    let draft = first_id(api(phone, r#"{"version":1,"op":"register","revision":1,"app":"marrow","account":"profile","key":"3"}"#)?) ?? { return false }
+    let old = tag_id(api(phone, r#"{"version":1,"op":"resolve_tag","name":"harbor"}"#)?) ?? { return false }
+    let assign = "{\"version\":1,\"op\":\"assign\",\"revision\":2,\"id\":\"$draft\",\"tag\":\"$old\"}"
+    // The first device's draft uses the same app and account, so only a leak could find it.
+    let look = r#"{"version":1,"op":"lookup","app":"marrow","account":"profile","keys":["note-7","3"]}"#
+    let none = r#"{"id":"","kind":"draft","tags":[]}"#
+    if api(phone, assign)?.is_empty() || api(phone, look)? != batch_reply(3, [none.clone(), tagged(draft, old, "harbor")]) { return false }
+    if session("create-tag 3 0 sea\nmerge 4 harbor sea\nrename 5 sea ocean\nquit\n", desk)?.is_empty() { return false }
+    let .Some(sent) = after_code(invoke([], ["--share", desk.clone(), "ocean"], 0)?) else { return false }
+    let file = invoke([], ["--send", desk.clone(), sent, "ocean"], 0)?
+    let review = invoke(std.bytes.of_str(file), ["--receive", phone.clone()], 0)?
+    if !review.starts_with("harbor becomes ocean (also harbor, sea)\nitem #0 changes from [harbor] to [ocean]\ncode ") { return false }
+    let .Some(approved) = after_code(review) else { return false }
+    if invoke(std.bytes.of_str(file), ["--accept", phone.clone(), approved], 0)? != "saved\n" { return false }
+    let now = tag_id(api(phone, r#"{"version":1,"op":"resolve_tag","name":"ocean"}"#)?) ?? { return false }
+    let remove = "{\"version\":1,\"op\":\"remove\",\"revision\":3,\"id\":\"$draft\",\"tag\":\"$old\"}"
+    now != old && api(phone, remove, 1)? == error_reply("stale", 6) &&
+        api(phone, remove.replace("\"revision\":3", "\"revision\":6"), 1)? == error_reply("retired_tag", 6) &&
+        api(phone, look)? == batch_reply(6, [none, tagged(draft, now, "ocean")])
+}
+
+priv fn tagged(id: str, tag: str, name: str) -> str {
+    "{\"id\":\"$id\",\"kind\":\"draft\",\"tags\":[{\"id\":\"$tag\",\"name\":\"$name\"}]}"
+}
+
+priv fn tag_id(raw: str) -> str fails { std.json.Bad } {
+    std.json.Cursor.new(raw).field("tag")?.field("id")?.as_str()?
 }
 
 priv fn after_code(review: str) -> Option<str> {

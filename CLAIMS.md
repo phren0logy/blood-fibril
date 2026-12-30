@@ -2193,6 +2193,14 @@ sending everything about a tag, accepting any code, dropping the clock limit, an
 items. The merge rules underneath are the ones in [Exchange](fibril/exchange_tests.blood).
 These are examples, not a proof. The file is not signed, and there is no undo.
 
+**An editor with an old view.** The drill also carries a merge and rename while an editor
+holds a lookup from before. Its next edit is refused as `stale`, and the merged tag's old ID
+as `retired_tag`. A new lookup shows its own draft under the new tag. The other
+device's draft, saved under the same app and account, is not there. Marrow opens a note
+from its Same tag view only at an unchanged revision, and its
+[own tests](https://github.com/phren0logy/blood-marrow/blob/55ecce1/desktop/shared_boundary_tests.blood)
+cover that. The two halves have not been run as one.
+
 **Between two machines.** On 2026-12-29 the installed `3722582` command carried an invented
 tag from beefmarchy to the Mac. The Mac renamed it and sent it back. Both ended with the
 same ID and name. The Mac's draft, its other tag and the assignment stayed behind. A wrong
