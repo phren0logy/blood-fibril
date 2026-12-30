@@ -427,7 +427,7 @@ from the same commit on each machine.
 | Strix, Linux | `c086200` | Two CLI copies and the picker | CLI, the private desktop trial and, in a terminal picker built for the check, a [swapped file](#from-another-program) | Your live desktop, a real GPU, opening it from Marrow |
 
 Marrow reports that its paired check on beefmarchy passed with the installed `c086200` files and
-its own `278bfe0`, in a private window. That includes [typing with an input method](../CLAIMS.md#blood-0027),
+its own `aa09650`, in a private window. That includes opening a released tag file with its digest. It also includes [typing with an input method](../CLAIMS.md#blood-0027),
 which failed with `eb8a709`.
 It also reports that shared tag browsing
 in Marrow `82ffb0f` passed in isolation with the `5cc4d22` command. Strix last passed with the picker from `1b91b8e`. One run there failed for an
