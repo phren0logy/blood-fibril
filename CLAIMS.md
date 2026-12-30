@@ -2343,15 +2343,20 @@ tag there and a rename back in the terminal picker. A file swapped, or a catalog
 review saved nothing. That run also found "No further tags from here" beside a tag file. That is
 [fixed](console/console_tests.blood) after `d06b58d`, in the terminal picker only.
 
-**Installed.** On 2026-12-29 the `d06b58d` command and picker replaced `d7163a6`, with backups.
-Marrow reports that its paired check passed on beefmarchy with the installed `d06b58d` files and
-Marrow `7672404`. It did not cover tag files.
+**Installed.** On 2026-12-29 the `eb8a709` command and picker replaced the earlier test builds on all
+three machines, with backups. All 238 tests and `install-check` passed on each. Each machine carried
+tags made on the draft and on another item, or ran the test that does, and found no item ID.
 
 | Machine | CLI | Picker | Checked |
 | --- | --- | --- | --- |
-| beefmarchy | `60b507651f19` | `d6f101a6ef7c` | `install-check`, then the desktop trial on the installed file |
-| Strix | `60b507651f19` | `baac9d587eab` | All 228 tests, `install-check` before and after |
-| Mac | `f9023f909376` | `e1adbfd52db7`, `31bfc63684d8` | All 228 tests, `install-check`, a terminal round trip. No window |
+| beefmarchy | `3dbe23240437` | `31c7524b968e` | `verify`, then the desktop trial on the installed file |
+| Strix | `3dbe23240437` | `e86f8a221a77` | `install-check` before and after. The same ID check found the IDs in files from `7499e3d` |
+| Mac | `576a63ce6d45` | `d0e724781645`, `7c8e4fc7fd34` | Both jobs in the terminal, launchers through `contained`. No window |
+
+**Going back.** Strix and the Mac both found that once `eb8a709` creates a tag in a store, earlier versions
+exit 4 on it and change nothing. The versions also refuse each other's tag files. The message says the
+file is damaged, which is misleading. Marrow's paired check passed with the installed `d06b58d` files and, with
+`7499e3d`, in a private session. It has not yet been repeated with `eb8a709`.
 
 **One job at a time.** After `5c80939`, `--carry DRAFT_ID` opens on one draft's tags and
 `--receive FILE` on one named file. Tests in [the picker](picker/carry_tests.blood),
