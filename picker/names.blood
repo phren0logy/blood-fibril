@@ -7,12 +7,19 @@ fn choice_label(p: State, source: fibril.Selection, row: u64) -> str {
     for alias in tag.aliases {
         if alias.starts_with(p.query) { return "$label  ·  alias ${fibril.tag_label(alias)}" }
     }
-    let part = std.text.lower(p.query)
-    if std.text.lower(tag.name).contains(part) { return label }
+    let part = folded(p.query)
+    if folded(tag.name).contains(part) { return label }
     for alias in tag.aliases {
-        if std.text.lower(alias).contains(part) { return "$label  ·  alias ${fibril.tag_label(alias)}" }
+        if folded(alias).contains(part) { return "$label  ·  alias ${fibril.tag_label(alias)}" }
     }
     label
+}
+
+// For comparing names without regard to case, in any script.
+fn folded(text: str) -> str {
+    let out = ""
+    for c in std.text.chars(text) { std.text.push_char(mut out, std.text.fold_char(c)) }
+    out
 }
 
 // One row on one line. A passage starts with its own words after the heading.

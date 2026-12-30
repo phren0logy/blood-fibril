@@ -64,6 +64,21 @@ test "a name typed from its middle is offered but still has to be selected" {
     }
 }
 
+// Greek writes a final sigma differently, and lowercasing keeps the two apart.
+test "a name in capitals is found by its lowercase spelling with a final sigma" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        let id = draft()?
+        seed_more("create 1 file local - seed\ncreate-tag 2 1 ΟΔΟΣ\ncreate-tag 3 1 paths\nalias 4 paths ΔΡΟΜΟΣ")?
+        let p = State { source: fibril.selection("/db", id), active: true }
+        let .Some(source) = p.source.clone() else { assert false; return }
+        for (query, label) in [("οδος", "ΟΔΟΣ"), ("δρομος", "paths  ·  alias ΔΡΟΜΟΣ")] {
+            let _ = act(mut p, .Changed(query.clone()))
+            assert [choice_label(p, source, i) for i in 0..p.matches.len()] == [label.clone()]
+        }
+    }
+}
+
 test "a narrower search leaves nothing of the wider one behind" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all("/db")?

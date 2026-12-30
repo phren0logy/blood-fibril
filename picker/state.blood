@@ -56,7 +56,7 @@ priv fn begins(tag: fibril.Choice, text: str) -> bool {
 }
 
 priv fn holds(tag: fibril.Choice, part: str) -> bool {
-    std.text.lower(tag.name).contains(part) || tag.aliases.any { alias => std.text.lower(alias).contains(part) }
+    folded(tag.name).contains(part) || tag.aliases.any { alias => folded(alias).contains(part) }
 }
 
 fn filter_rows(mut p: State) {
@@ -69,7 +69,7 @@ fn filter_rows(mut p: State) {
     let exact: Option<u64> = .None
     // With no name that starts this way, offer names that contain it.
     let prefix = source.choices.any { tag => begins(tag, p.query) }
-    let part = std.text.lower(p.query)
+    let part = folded(p.query)
     for i in 0..source.choices.len() {
         let tag = source.choices[i]
         if tag.name == p.query { exact = .Some(p.matches.len()) }

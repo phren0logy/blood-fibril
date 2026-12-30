@@ -2239,11 +2239,22 @@ again. It has to be typed and reviewed again, and the preview had already printe
 full. Changing a tag before recording the edit makes the tests fail. No real catalogue gets near this limit. A
 [tag file](fibril/share.blood) that could cause it is refused.
 
-**Installed.** On 2026-12-29 the `d9c3ed5` command replaced `3722582` on all three machines,
-with backups. The Mac passed all 220 tests. The pickers were not replaced, and Strix has
-not tried its picker with this command.
+**Installed.** On 2026-12-29 the `b2c72d1` command replaced `d9c3ed5` on all three machines,
+with backups. On each, a wrong code and a taken name were refused with the older file
+unchanged, and a new file was private. The Mac passed all 220 tests. A USB stick, a full
+disk and an interrupted `--send` were not tried. The pickers were not replaced, and Strix
+has not tried its picker with this command.
 
 | Machine | CLI |
 | --- | --- |
-| beefmarchy, Strix | `72130ed51bdd` |
-| Mac | `2c8952a3cbbe` |
+| beefmarchy, Strix | `da176432ea96` |
+| Mac | `b2714e897000` |
+
+## Tag names in capitals, in Greek too
+
+Blood 0.0.26, after `b2c72d1`. When no tag starts with what you typed, the picker offers
+names that contain it, ignoring case. It compared lowercase forms, so `οδος` did not find
+`ΟΔΟΣ`: Greek writes a final sigma differently. It now compares
+[folded names](picker/names.blood). [A test](picker/notice_tests.blood) covers a name and
+an alias, and fails with the old comparison. Letters that fold to two, such as `ß` and
+`ss`, still do not match. The installed pickers do not have this yet.
