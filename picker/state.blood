@@ -6,7 +6,7 @@ const LINKS: u64 = 6
 // `Pick` selects a displayed row by touch. `Follow` opens a displayed tag link.
 enum Act {
     Focus, Changed(str), Up, Down, Previous, Next, First, Last, Pick(u64), Accept, Apply, Dismiss, Revoke,
-    Semantic, Method, Layout, LayoutAll, Follow(u64)
+    Semantic, Method, Layout, LayoutAll, Follow(u64), Carry, Write
 }
 
 // What the screen must do after an act.
@@ -42,6 +42,13 @@ struct State {
     // The method the last painted frame offered. An online search waits for a
     // frame that names its host.
     offered: Option<fibril.Method> = .None
+    // Where a tag file would go. Empty turns carrying off.
+    outbox: str = ""
+    carry: Option<str> = .None
+    outgoing: Option<fibril.Outgoing> = .None
+    // The file the last painted frame described. Only that one can be written.
+    shown: str = ""
+    write: bool = false
     look: Look = Look {}
     relayout: Option<Relayout> = .None
     trail: Vec<Step> = []
@@ -139,6 +146,23 @@ fn task(p: State) -> Task {
     if p.source.is_some() { .Choose } else if p.preview.is_some() { .Read } else { .Browse }
 }
 
+// Call after each painted frame with whether it showed the search itself.
+fn painted(mut p: State, visible: bool) {
+    p.offered = if visible { .Some(p.method) } else { .None }
+    p.shown = if visible && p.outgoing is .Some(o) { o.path.clone() } else { "" }
+}
+
+// The highlighted tag, if it can be carried to another device now.
+fn carriable(p: State) -> Option<str> {
+    if p.outbox.is_empty() || p.running || p.preview.is_some() || !p.query.trim().is_empty() { return .None }
+    let .Some(r) = p.results else { return .None }
+    if p.cursor < r.rows.len() && r.rows[p.cursor].title.starts_with("#") { .Some(r.rows[p.cursor].title[1..].clone()) } else { .None }
+}
+
+fn outgoing_text(o: fibril.Outgoing) -> str {
+    "Nothing is written yet. The file would hold:\n\n${o.review}\n\nIt would be a new file that only you can read:\n${fibril.tag_label(o.path)}\n\nNo files, drafts, notes, other tags or list of what you tagged go in it. You move it to your other device yourself."
+}
+
 // What Escape does now.
 fn escape(p: State) -> str {
     if p.source.is_some() { "Cancel" } else if p.running { "Stop" }
@@ -211,9 +235,16 @@ fn blur(mut p: State) {
 fn clear_results(mut p: State) {
     p.running = false
     p.results = .None
-    p.preview = .None
+    close_preview(mut p)
     p.cursor = 0
     if p.selection != .Composing { p.selection = .Suggested }
+}
+
+priv fn close_preview(mut p: State) {
+    p.preview = .None
+    p.outgoing = .None
+    p.carry = .None
+    p.write = false
 }
 
 fn search_input(mut p: State, move msg: Act) -> Effect {
@@ -229,7 +260,7 @@ fn search_input(mut p: State, move msg: Act) -> Effect {
         },
         .Dismiss => {
             if p.running { clear_results(mut p); return .None }
-            if p.preview.is_some() { p.preview = .None }
+            if p.preview.is_some() { close_preview(mut p) }
             else if (try p.trail.pop()) is .Ok(step) {
                 clear_results(mut p)
                 p.query = step.query.clone()
@@ -238,6 +269,13 @@ fn search_input(mut p: State, move msg: Act) -> Effect {
             }
             else if p.results.is_some() && !p.query.is_empty() { clear_results(mut p) }
             else { p.closed = true; return .Quit }
+        },
+        .Carry => {
+            p.carry = carriable(p)
+            if p.carry.is_some() { p.pending = true }
+        },
+        .Write => {
+            if p.outgoing is .Some(o) && p.shown == o.path { p.write = true; p.pending = true }
         },
         .Follow(i) => {
             let names = links(p)
@@ -255,7 +293,8 @@ fn search_input(mut p: State, move msg: Act) -> Effect {
             }
         },
         .Semantic => {
-            if !p.running && (if p.method == .Local { !p.worker.is_empty() } else { p.service.is_some() && p.offered == .Some(p.method) }) { clear_results(mut p); p.serial += 1; p.running = true }
+            // The key can arrive before the frame that gives it to the tag file.
+            if !p.running && p.outgoing.is_none() && (if p.method == .Local { !p.worker.is_empty() } else { p.service.is_some() && p.offered == .Some(p.method) }) { clear_results(mut p); p.serial += 1; p.running = true }
         },
         .Accept => {
             if p.running || (p.results is .Some(empty) && empty.rows.is_empty()) { clear_results(mut p) }
@@ -323,6 +362,20 @@ fn search_now(mut p: State, mut b: fibril.Browser) needs { std.sys.Fs } {
         p.revoke = false
         p.notes = false
         p.results = .Some(fibril.Results { status: "Notes are closed", help: "You can still browse tags. Reopen to search notes." })
+        return
+    }
+    if std.mem.take(mut p.carry) is .Some(tag) {
+        match fibril.outgoing(mut b, p.outbox, tag) {
+            .Ok(o) => { p.preview = .Some(outgoing_text(o)); p.outgoing = .Some(move o) },
+            .Err(refused) => { clear_results(mut p); p.notes = fibril.has_notes(b); p.results = .Some(move refused) },
+        }
+        return
+    }
+    if p.write {
+        let .Some(o) = std.mem.take(mut p.outgoing) else { return }
+        clear_results(mut p)
+        p.results = .Some(fibril.write_outgoing(mut b, o))
+        p.notes = fibril.has_notes(b)
         return
     }
     if p.results.is_some() {

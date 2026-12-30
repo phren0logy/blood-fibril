@@ -151,6 +151,37 @@ priv fn write_new(path: str, text: str) needs { std.sys.Fs } fails { Refusal } {
     }
 }
 
+// One tag picked on a screen. The screen shows `review` and `path`, and only a
+// separate approval of exactly that writes the file.
+pub struct Outgoing { pub review: str, pub path: str, tag: str, code: str }
+
+pub fn outgoing(mut b: Browser, folder: str, tag: str) -> Result<Outgoing, Results> needs { std.sys.Fs } {
+    if !current(mut b) { return .Err(changed(b)) }
+    if !directory(folder) { return .Err(unwritten("Fibril has no folder to write to")) }
+    match try parcel(b.catalogue, [tag.clone()]) {
+        .Ok(p) => {
+            let code = code(p.text)
+            .Ok(Outgoing { review: p.review.clone(), path: std.path.join(folder, "fibril-tags-$code.txt"), tag: tag.clone(), code })
+        },
+        .Err(refused) => .Err(unwritten(refused.reason)),
+    }
+}
+
+pub fn write_outgoing(mut b: Browser, o: Outgoing) -> Results needs { std.sys.Fs } {
+    if !current(mut b) { return changed(b) }
+    let done = try {
+        let p = parcel(b.catalogue, [o.tag.clone()])?
+        if code(p.text) != o.code { fail Refusal { reason: "the tag changed; review it again" } }
+        write_new(o.path, p.text)?
+    }
+    match done {
+        .Ok(_) => Results { status: "Tag file written", help: "${tag_label(o.path)}\nMove it to your other device yourself, then review it there." },
+        .Err(refused) => unwritten(refused.reason),
+    }
+}
+
+priv fn unwritten(reason: str) -> Results { Results { status: "No file was written", help: reason.clone() } }
+
 // Replies go to stdout. Refusals go to stderr with nothing on stdout.
 priv fn carry(args: Vec<str>) -> u8 needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError } {
     let path = std.path.join(args[1], "catalogue.fibril")

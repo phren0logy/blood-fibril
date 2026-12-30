@@ -2297,3 +2297,39 @@ output. With networking removed the reply was the same.
 
 **Limits.** This is one small request. Text over the limit, the Blood worker and the picker
 with this worker were not tried there. The installed picker is not set up to use it.
+
+## A tag file from the picker
+
+Blood 0.0.26, after `647245b`. In the tag list, Ctrl+S reviews the highlighted tag and a
+second key writes its file. The [functions](fibril/share.blood) are the ones behind `--share`
+and `--send`. Nothing is sent. The phone has nowhere to write, so the key does nothing there.
+
+**Rules and tests.** [Tests](picker/carry_tests.blood) check that
+
+- cancelling writes nothing and returns to the same list,
+- the write key does nothing until a painted frame has shown that exact review and path,
+- a changed catalogue closes the review, with or without a key, and the new review has a
+  new code and file name,
+- an earlier approval cannot write after a change, even if the screen missed it,
+- the file leaves out another tag, the draft and its account, and never replaces a file.
+
+A [desktop test](desktop/carry_tests.blood) repeats the early key in three layouts at two sizes.
+It found a fault: with a model set up, both keys in one burst started a model search in
+place of the review. That is fixed. A [terminal test](console/console_tests.blood) does the
+same with an online service set up, and holds the key after writing.
+
+**Controls.** Removing the painted-frame rule, the code check, the catalogue check before
+writing or the idle check each made these tests fail.
+
+**Real windows.** The [desktop trial](workflow/seat.blood) cancels once, writes a file from
+the window, checks that only the owner can read it and accepts it in a second catalogue. The
+[terminal trial](workflow/terminal.blood) cancels and writes. Three pointer layouts passed.
+Screens were read at 920 by 520 and 540 by 420.
+
+**Circulation.** Its release of an invented tag file from `647245b` was reviewed and accepted on
+2026-12-29 with the command. After a local edit the old code was refused. A fresh review said
+"nothing new", and accepting it kept the edit and changed no bytes.
+
+**Limits.** The picker cannot receive a file yet. The file always goes to the home folder. No Mac
+window was opened. The trial sends one shortcut at a time, because its key tool delivers only
+the first Ctrl shortcut of a run.

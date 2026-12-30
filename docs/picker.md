@@ -7,6 +7,7 @@ Fibril is a local catalogue of tags. Choose the task you need.
 | --- | --- | --- |
 | Tag a saved draft | [Attach a tag](#attach-a-tag-to-a-saved-draft) | One tag on that draft, after you confirm it |
 | Look through tags and allowed notes | [Browse](#browse-without-writing) | Nothing in the catalogue |
+| Take a tag to another device | [Carry a tag](#carry-a-tag-to-another-device) | One new file, after you confirm it |
 | Do either without a window | [In a terminal](#in-a-terminal) | The same as above |
 | Search with a model or an online service | [Choose a search method](#choose-a-search-method) | Nothing in the catalogue. Text may leave the picker. |
 
@@ -42,6 +43,7 @@ beside the picker, run `patchelf --set-rpath '$ORIGIN/lib' build/fibril-picker`.
 | Close all notes in a browse window | Ctrl+R | Command+R |
 | Run the chosen model or online search in a configured browse window | Ctrl+Enter | Command+Return |
 | Change between local, online and both, when both are set up | Ctrl+T | Command+T |
+| Review the highlighted tag for [another device](#carry-a-tag-to-another-device), then write its file | Ctrl+S, then Ctrl+Enter | Command+S, then Command+Return |
 | Move this task to its next [layout](#layouts) | Ctrl+L | Command+L |
 | Use this layout for every task | Ctrl+Shift+L | Command+Shift+L |
 | Open a numbered tag link | Ctrl+1 to Ctrl+6 | Command+1 to Command+6 |
@@ -71,7 +73,8 @@ tag, and Escape returns to the row you left, or says that it is no longer
 listed. Layouts cannot change while an input method is composing.
 
 The choice is saved in `layouts.json` beside the catalogue, with an empty
-`.layouts.json.lock`. These are the only files browse mode writes. They hold
+`.layouts.json.lock`. Apart from a tag file you confirm, these are the only files
+browse mode writes. They hold
 three layout names and never replicate. If the file cannot be read or saved,
 the new layout still shows, the window says **LAYOUT NOT SAVED**, and the file
 is left alone. Press Ctrl+L to try again.
@@ -148,12 +151,36 @@ After a changed note, search again to use the others. After a changed catalogue,
 search again to browse the new tags. All notes stay closed until you reopen.
 Revoke all note access with Ctrl+R or Command+R, even during composition.
 Reopen and choose files again to renew access. Browse mode writes nothing
-to the catalogue or standard output.
+to the catalogue or standard output. It writes a [tag file](#carry-a-tag-to-another-device)
+only when you confirm one.
 
 When nothing is listed, every picker says why and what to do next: no tags yet,
 no match, a tag nothing has, no notes open, changed tags or notes, or a failed
 search. The draft picker also says that the draft stays saved. If a picker cannot
 open the catalogue, draft or a note, it exits with code 3 and says so on standard error.
+
+## Carry a tag to another device
+
+Each device has its own catalogue. The picker can put one tag in a file for your
+other device. You move the file yourself: nothing is sent.
+
+1. Browse with an empty search field, so the tags are listed. Highlight one.
+2. Press Ctrl+S or Command+S. The picker shows what the file would hold, including
+   earlier names and aliases, and its full path. **Nothing is written yet.** Escape
+   goes back.
+3. Press Ctrl+Enter or Command+Return, or click **WRITE FILE**.
+
+The file goes in your home folder with a name such as `fibril-tags-83697ffb25e8.txt`.
+Only you can read it. It holds that tag and nothing else: no files, drafts, notes, other
+tags or list of what you tagged. A tag under it, such as `home/kitchen` under `home`, is a
+separate tag and does not go along. The catalogue does not change.
+
+An existing file is never replaced. If your tags change while you are looking, the
+review closes and you start again. The same happens if you leave the window.
+
+The picker cannot open a tag file yet. On the other device, [review and accept it from
+the command line](cli.md#carry-tags-to-another-device) with `--receive` and `--accept`.
+The phone cannot do either yet.
 
 ## In a terminal
 
@@ -171,6 +198,7 @@ blood build console.main --opt 1 -o build/fibril-tui
 | Search by words, open a tag or preview a passage | Enter |
 | Run the chosen model or online search | Ctrl+G |
 | Change between local, online and both | Ctrl+T |
+| Review the highlighted tag for another device, then write its file | Ctrl+S, then Ctrl+G |
 | Close all notes | Ctrl+R |
 | Next layout, or use this one for every task | Ctrl+L, F2 |
 | Open a numbered tag link in Sonar | Alt+1 to Alt+6 |
@@ -294,8 +322,9 @@ Within a request the worker encodes byte-identical document inputs once.
 Each passage keeps its ID and source range. Query encoding stays separate.
 No embedding is reused across requests.
 The picker passes only `HOME` and `BLOOD_THREADS=4` to the
-worker. The ONNX worker always uses four threads. Original Markdown spelling and byte
-ranges are preserved. Oversize requests and
+worker. The ONNX worker always uses four threads. It receives your question without
+the tag, and each passage as one line. Fibril keeps the original Markdown and byte
+ranges for the results. Oversize requests and
 truncated encodings fail as a whole. Use Enter to search by words, including
 while the worker is busy or after a failed model request. The picker stops
 the worker after 180 seconds and discards partial results. A valid request

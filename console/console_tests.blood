@@ -26,7 +26,7 @@ priv fn feed(mut p: picker.State, mut s: Screen, mut app: tui.TestApp<picker.Act
     s.cols = app.rt.cols
     s.rows = app.rt.rows
     paint(p, mut s, mut app)
-    p.offered = if fits(s) { .Some(p.method) } else { .None }
+    picker.painted(mut p, fits(s))
     app.tick(1000000000)
     for ev in app.feed_bytes(std.bytes.of_str(bytes)) {
         if p.closed { break }
@@ -199,6 +199,31 @@ test "a wide terminal follows a tag link and returns, and a small one refuses" {
         feed(mut p, mut s, mut app, "\u{1b}[27u", mut browser)
         assert p.preview.is_none() && p.results.is_some()
         assert std.sys.Fs.read("/db/catalogue.fibril")? == store
+    }
+}
+
+test "a tag file is written from the terminal only after its review shows" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/home")?
+        let _ = drafts(["alpha", "beta"])?
+        let browser = fibril.browser("/db", [])
+        let service = picker.Service { worker: "/o", format: "rerank", url: "https://rank.example/v2/rerank", model: "m1", host: "rank.example" }
+        let p = picker.State { active: true, outbox: "/home", method: .Online, service: .Some(move service) }
+        let s = screen(p)
+        let app = tui.TestApp.new<picker.Act>(80, 24)
+        feed(mut p, mut s, mut app, "\r$DOWN", mut browser)
+        assert app.contains("Ctrl+S Carry tag")
+        // Both keys in one read: the review was not on screen yet.
+        feed(mut p, mut s, mut app, "\u{13}\u{7}", mut browser)
+        assert app.contains("tag beta") && app.contains("Ctrl+G Write this file") && !app.contains("rank.example") && !p.running
+        let .Some(o) = p.outgoing.clone() else { assert false; return }
+        assert !std.sys.Fs.exists(o.path)?
+        app.now_ns += 1000000000
+        feed(mut p, mut s, mut app, "\u{7}", mut browser)
+        assert app.contains("Tag file written") && std.sys.Fs.read_text(o.path)?.contains("beta")
+        // The same key held down must not go on to start an online search.
+        feed(mut p, mut s, mut app, "\u{1b}[103;5:2u", mut browser)
+        assert !p.running && p.serial == 0
     }
 }
 

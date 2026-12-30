@@ -94,7 +94,7 @@ priv fn draw_choices(p: picker.State, source: fibril.Selection, c: Pens, mut v: 
 priv fn draw_search(p: picker.State, mut s: Screen, c: Pens, room: u16, mut v: tui.View<picker.Act>) {
     let quiet = tui.TextOptions { foreground: c.quiet, wrap: true, width: .Fill }
     let mark = tui.TextOptions { foreground: c.mark, bold: true, wrap: true, width: .Fill }
-    if !p.worker.is_empty() || p.service.is_some() {
+    if p.outgoing.is_none() && (!p.worker.is_empty() || p.service.is_some()) {
         let name = match p.method { .Local => "Local", .Online => "Online", .Hybrid => "Local + online" }
         if p.running { v.text("$name search…  Esc Cancel", mark); return }
         let title = if p.method == .Local { "Local model" } else { name }
@@ -119,7 +119,7 @@ priv fn draw_search(p: picker.State, mut s: Screen, c: Pens, room: u16, mut v: t
         let width = if half { room - room / 2 - 3 } else if side { room - 37 } else if c.mode == .Press && room > 72 { 72 } else { room }
         let last = lines(text, width.to_u64()) - 1
         if s.line > last { s.line = last }
-        v.text("↑ ↓ Scroll  ·  Esc Back to results", mark)
+        v.text(if p.outgoing.is_some() { "Ctrl+G Write this file  ·  ↑ ↓ Scroll  ·  Esc Back" } else { "↑ ↓ Scroll  ·  Esc Back to results" }, mark)
         v.spacer(.Fill, tui.Sizing.fixed(1))
         v.row(tui.Box { width: .Fill, height: .Fill, gap: 3, clip: true }) { mut v =>
             // Relay keeps the list beside the passage. It moves only after Esc.
@@ -141,7 +141,7 @@ priv fn draw_search(p: picker.State, mut s: Screen, c: Pens, room: u16, mut v: t
     }
     v.spacer(.Fill, tui.Sizing.fixed(1))
     let rank = if p.cursor < r.passages { "  ·  ${r.rows[p.cursor].rank}" } else { "" }
-    v.text("${p.cursor + 1} / ${r.rows.len()}$rank  ·  ↑ ↓ Move  ·  PgUp/PgDn Jump  ·  Esc ${picker.escape(p)}", quiet)
+    v.text("${p.cursor + 1} / ${r.rows.len()}$rank  ·  ↑ ↓ Move  ·  PgUp/PgDn Jump${if picker.carriable(p).is_some() { "  ·  Ctrl+S Carry tag" } else { "" }}  ·  Esc ${picker.escape(p)}", quiet)
 }
 
 priv fn lines(text: str, width: u64) -> u32 {

@@ -177,7 +177,8 @@ file yourself. There is no networking and nothing is sent on its own. This is
 experimental, so use disposable catalogues.
 
 On the first device, name the tags. The review lists everything the file would
-contain, **including names a tag no longer uses**.
+contain, **including names a tag no longer uses**. The [desktop and terminal
+pickers](picker.md#carry-a-tag-to-another-device) can write this file too, one tag at a time.
 
 ```text
 $ ./build/fibril --share "$store" sea

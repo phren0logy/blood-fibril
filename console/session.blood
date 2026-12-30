@@ -42,7 +42,7 @@ priv fn frame(mut p: picker.State, mut s: Screen, mut rt: tui.Runtime<picker.Act
     let _ = rt.render(now) { mut v => draw(p, mut s, mut v) }
     if !rt.flush(mut h) { return false }
     // What this painted frame offered to run.
-    p.offered = if fits(s) { .Some(p.method) } else { .None }
+    picker.painted(mut p, fits(s))
     let wait: u64 = if p.running { 16000000 } else { 250000000 }
     rt.compact_rx()
     let scratch: [u8; 4096] = [0; 4096]

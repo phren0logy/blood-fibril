@@ -117,7 +117,7 @@ retrying. Never replay the whole session. See
   [check the same draft first](docs/editor-api.md#recovery-and-privacy) and retry
   only the tag.
 - **[Carry tags to another device](docs/cli.md#carry-tags-to-another-device).**
-  Name the tags, review them, and move one file yourself. The other device shows
+  Name the tags, or pick one in the picker. Review them, and move one file yourself. The other device shows
   what would change before you accept. Nothing is sent on its own.
 
 ### Search methods

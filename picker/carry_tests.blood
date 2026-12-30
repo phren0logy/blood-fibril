@@ -1,0 +1,106 @@
+namespace picker
+
+priv fn carrying(query: str = "") -> State { State { active: true, outbox: "/home", query: query.clone(), pending: true } }
+
+// What a screen does: settle the act, then paint.
+priv fn step(mut p: State, move msg: Act, mut b: Option<fibril.Browser>) needs { std.sys.Fs } {
+    let _ = act(mut p, move msg)
+    assert settle(mut p, mut b)
+    painted(mut p, true)
+}
+
+test "one chosen tag is written only after its review is on screen, and can be cancelled" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.Fs.make_dir_all("/home")?
+        seed("create 0 draft marrow profile note-7\ncreate-tag 1 0 radio/field\ncreate-tag 2 0 rations\nrename 3 radio/field radio/kit\n")?
+        let store = std.sys.Fs.read("/db/catalogue.fibril")?
+        let b = fibril.browser("/db", [])
+        let p = carrying()
+        assert settle(mut p, mut b)
+        assert carriable(p) == .Some("radio/kit")
+        step(mut p, .Carry, mut b)
+        let .Some(o) = p.outgoing.clone() else { assert false; return }
+        assert (p.preview ?? "").contains("tag radio/field\nradio/field is renamed radio/kit\n") && (p.preview ?? "").contains(o.path)
+        assert !(p.preview ?? "").contains("rations") && !(p.preview ?? "").contains("note-7")
+        // Escape goes back to the same list and nothing exists yet.
+        step(mut p, .Dismiss, mut b)
+        assert p.outgoing.is_none() && p.preview.is_none() && !p.closed && carriable(p) == .Some("radio/kit")
+        step(mut p, .Write, mut b)
+        assert !std.sys.Fs.exists(o.path)?
+        // Both keys can arrive before the review is painted.
+        let _ = act(mut p, .Carry)
+        assert settle(mut p, mut b) && p.outgoing.is_some()
+        let _ = act(mut p, .Write)
+        assert settle(mut p, mut b) && p.outgoing.is_some() && !std.sys.Fs.exists(o.path)?
+        painted(mut p, true)
+        step(mut p, .Write, mut b)
+        assert notice(p) is .Some((done, help)) && done == "Tag file written" && help.contains(o.path)
+        let file = std.sys.Fs.read_text(o.path)?
+        assert file.contains("radio/kit") && !file.contains("rations") && !file.contains("note-7") && !file.contains("marrow")
+        // A second write of the same review leaves the first file alone.
+        step(mut p, .Accept, mut b)
+        step(mut p, .Carry, mut b)
+        step(mut p, .Write, mut b)
+        assert notice(p) is .Some((again, _)) && again == "No file was written"
+        assert std.sys.Fs.read_text(o.path)? == file && std.sys.Fs.read("/db/catalogue.fibril")? == store
+    }
+}
+
+test "a changed catalogue closes the review and needs a fresh one" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.Fs.make_dir_all("/home")?
+        seed("create 0 file local - one\ncreate-tag 1 0 radio/field\n")?
+        let b = fibril.browser("/db", [])
+        let p = carrying()
+        assert settle(mut p, mut b)
+        step(mut p, .Carry, mut b)
+        let .Some(old) = p.outgoing.clone() else { assert false; return }
+        seed_more("alias 2 radio/field walkie\n")?
+        // The approval arrives before the screen has noticed.
+        step(mut p, .Write, mut b)
+        assert !std.sys.Fs.exists(old.path)? && p.outgoing.is_none()
+        assert notice(p) is .Some((stale, _)) && stale == "Tags or notes changed"
+        step(mut p, .Write, mut b)
+        step(mut p, .Accept, mut b)
+        step(mut p, .Carry, mut b)
+        let .Some(now) = p.outgoing.clone() else { assert false; return }
+        assert now.path != old.path && now.review == "tag radio/field\nradio/field is also called walkie"
+        // An older approval cannot be used with the newer catalogue.
+        let .Some(session) = std.mem.take(mut b) else { assert false; return }
+        let refused = fibril.write_outgoing(mut session, old)
+        assert refused.status == "No file was written" && refused.help.contains("review it again")
+        b = .Some(move session)
+        step(mut p, .Write, mut b)
+        assert std.sys.Fs.read_text(now.path)?.contains("walkie") && !std.sys.Fs.exists(old.path)?
+        // While waiting, the review goes away without a key.
+        step(mut p, .Accept, mut b)
+        step(mut p, .Carry, mut b)
+        assert p.outgoing.is_some()
+        seed_more("alias 3 radio/field cb\n")?
+        assert expire(mut p, mut b) && p.outgoing.is_none() && p.preview.is_none()
+    }
+}
+
+test "only a listed tag can be carried, and only with somewhere to write" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/db")?
+        std.sys.Fs.make_dir_all("/home")?
+        seed("create 0 file local - one\ncreate-tag 1 0 radio\n")?
+        let b = fibril.browser("/db", [])
+        let p = carrying("#radio")
+        assert settle(mut p, mut b)
+        step(mut p, .Carry, mut b)
+        assert p.outgoing.is_none() && p.results.is_some()
+        let off = State { active: true, pending: true }
+        assert settle(mut off, mut b)
+        step(mut off, .Carry, mut b)
+        assert off.outgoing.is_none() && off.results.is_some()
+        let lost = carrying()
+        lost.outbox = "/gone"
+        assert settle(mut lost, mut b)
+        step(mut lost, .Carry, mut b)
+        assert notice(lost) is .Some((none, _)) && none == "No file was written"
+    }
+}

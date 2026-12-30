@@ -8,8 +8,9 @@ question and the permitted passages.
 
 Use the [ONNX worker](#onnx-worker) for searching. Keep the
 [Blood worker](#blood-worker) as the reference its scores are checked against.
-Both read the same request and print the same reply, so either can be passed to
-the picker's `--worker`. The later sections record past trials and debugging
+Both read the same request and print a reply in the same format, so either can be
+passed to the picker's `--worker`. Scores differ slightly, and close results can
+change places. The later sections record past trials and debugging
 steps. You do not need them to search.
 
 ## ONNX worker
@@ -38,12 +39,13 @@ catches damage and mix-ups. It does not protect against a program that can
 already change your files.
 
 It refuses a repeated passage ID, a reserved model token or text with nothing
-to score, and exits 4 if text is too long. Messages never quote notes. See the
+to score. It exits 4 if the question or a note has too many tokens for the model, and
+2 if the whole request is over 4096 bytes. Messages never quote notes. See the
 [measurements](../CLAIMS.md#faster-local-worker-on-9d131e8-plus-this-change--observed).
 
 ## Blood worker
 
-The [worker manifest](worker/package.blood) pins Affinity 7acff29 and
+The [worker manifest](worker/package.blood) pins Affinity 6687516 and
 Avidity 425325b. Run these with current Blood from this directory.
 
 ```sh
