@@ -1691,8 +1691,7 @@ with a peak of 643 MB. An empty request, a repeated ID, a changed tokenizer byte
 and missing files were each refused with no output.
 
 **Limits.** The builds made with the script were only run without model files, and
-no compiler update was tried. On Strix, Linux x86-64, the worker is untested. Two
-attempts on 2026-12-29 stopped before starting because the machine was busy. No
+no compiler update was tried. Strix was tried [later](#local-worker-on-strix-at-6cc2cc4--observed). No
 test runs the model, so `cargo test` cannot show that the program links or
 scores. Scores depend on the processor, so do not compare them between
 machines. The worker reuses the score of repeated text, so the tie does not test
@@ -2262,4 +2261,34 @@ names that contain it, ignoring case. It compared lowercase forms, so `οδος`
 `ΟΔΟΣ`: Greek writes a final sigma differently. It now compares
 [folded names](picker/names.blood). [A test](picker/notice_tests.blood) covers a name and
 an alias, and fails with the old comparison. Letters that fold to two, such as `ß` and
-`ss`, still do not match. The installed pickers do not have this yet.
+`ss`, still do not match.
+
+**Installed.** On 2026-12-29 the picker from `6cc2cc4` replaced `ba5efc6`, with backups.
+
+| Machine | Picker | Checked |
+| --- | --- | --- |
+| beefmarchy | `c277563624fb` | `install-check`, three pointer layouts, then the private desktop trial on the installed file |
+| Mac | `156ccbbaad07`, `6224e170a321` | All 221 tests, `install-check`, launchers in a sandbox. No window |
+
+`install-check` needs a graphics driver. On beefmarchy without a software one supplied, the
+old and new pickers both opened no window. Nobody typed Greek into a real picker window.
+
+## Local worker on Strix at 6cc2cc4 — observed
+
+A separate session built the ONNX worker with the documented commands on an AMD Ryzen AI
+MAX+ 395, Linux x86-64, Rust 1.100.1. The three model files matched their pinned hashes and
+all 8 tests passed. One invented request with four passages ran five times.
+
+| | Strix | beefmarchy |
+| --- | --- | --- |
+| p1 and p4, the same text | 6.669673773561586 | 6.669019761599538 |
+| p2 | 6.262300112772035 | 6.260704679073588 |
+| p3 | 6.201503272589219 | 6.199080265258772 |
+
+The five replies were identical and in the same order as beefmarchy's. They took 2.26 to
+2.85 seconds at low priority on a busy machine, with a peak of 572 MiB. An empty request, a
+repeated ID, a missing model and a changed tokenizer byte were each refused with no
+output. With networking removed the reply was the same.
+
+**Limits.** This is one small request. Text over the limit, the Blood worker and the picker
+with this worker were not tried there. The installed picker is not set up to use it.
