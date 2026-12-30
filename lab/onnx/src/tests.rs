@@ -113,4 +113,8 @@ fn pinned_tokenizer_keeps_markers_punctuation_and_normalization() {
     let long = "1".repeat(1024);
     assert_eq!(tokenize(&tokens, Role::Query, &long).unwrap_err(), TooLong);
     assert_eq!(tokenize(&tokens, Role::Query, &long[1..]).unwrap().0.len(), 1024);
+    // Affinity's case. A note one token over the limit is refused, not cut.
+    let note = format!("move {}2222222 1", "\u{1D160}".repeat(454));
+    assert_eq!(tokenize(&tokens, Role::Document, &note).unwrap_err(), TooLong);
+    assert_eq!(tokenize(&tokens, Role::Document, &note[..note.len() - 1]).unwrap().0.len(), 4096);
 }

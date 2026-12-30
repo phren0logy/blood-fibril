@@ -2175,6 +2175,11 @@ search gave the same bytes from both. These are single runs on a busy machine. A
 checks the refusal itself. The picker's handling of exit 4 is the
 [retry case](desktop/polling_tests.blood).
 
+**The ONNX worker at the exact limit.** With Affinity's two cases, a question of 1,025 tokens
+and a note of 4,097 exit 4 with no output. Both are accepted without the last digit.
+[A test](lab/onnx/src/tests.rs) now covers the note as well as the question. It uses the
+real tokenizer and no model.
+
 ## Tags carried between two devices
 
 Blood 0.0.26, after `fe3362c`, with Circulation `b86ec99`. The command can
