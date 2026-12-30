@@ -307,7 +307,7 @@ and [cancellation tests](../desktop/polling_tests.blood).
 ## What has been tested
 
 These were installed for testing on 2026-12-29. The command
-`fibril` and the picker are both from `ba5efc6`.
+`fibril` is from `5cc4d22`. The picker is from `ba5efc6`.
 
 | Machine | Installed | Checked | Not checked |
 | --- | --- | --- | --- |
@@ -315,8 +315,9 @@ These were installed for testing on 2026-12-29. The command
 | Strix, Linux | Two CLI copies and the picker | The same | The same, and opening it from Marrow |
 | Mac | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, refusal of bad arguments | Any window |
 
-Marrow reports that its paired check passed on beefmarchy with these files and a
-candidate Marrow build. Strix last passed with the picker from `1b91b8e`. One run there failed for an
+Marrow reports that its paired check passed on beefmarchy with this picker, the
+`ba5efc6` command and a candidate Marrow build. It also reports that shared tag browsing
+in Marrow `82ffb0f` passed in isolation with the `5cc4d22` command. Strix last passed with the picker from `1b91b8e`. One run there failed for an
 unknown reason and a second [passed](../CLAIMS.md#combined-search-across-a-tag-change--tested).
 On the Mac only the command was checked with Marrow. The picker window was not opened.
 There is no phone app to install. The Linux tests did not

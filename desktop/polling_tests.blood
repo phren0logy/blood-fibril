@@ -41,8 +41,14 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
     let browser = fibril.browser(dir, grants)
     let p = picker.State { active: true, worker: "$dir/worker", query: "#home sink" }
     assert p.worker_ns == 180000000000
-    // The probe sleeps for 900 ms after it starts.
-    if case is .Expire { p.worker_ns = 300000000 }
+    if case is .Expire {
+        // A new program can take a second to start for the first time on a Mac.
+        // Start it once, so the limit falls inside the probe's 900 ms sleep. This
+        // HOME makes it refuse at once.
+        let first: Option<std.sys.Output> = try std.sys.Process.run(std.sys.command("$dir/worker"))
+        assert first.is_none()
+        p.worker_ns = 450000000
+    }
     let sh = ui.Window.headless(.Dark)
     defer sh.close()
     let scene = ui.Scene.new<picker.Act>(540.0, 520.0)

@@ -112,6 +112,21 @@ repositories and in `lab`. Fix real dead code, unused dependencies and
 duplication. Split a function only when it does separate jobs, never to lower
 a number. Do not silence findings in bulk. Record what remains and why in CLAIMS.
 
+## Intro film
+
+The user wants the film at the top of the README kept up to date as important
+features land. At each milestone and before release, compare it with what Fibril
+does now. Make a new one when an important feature belongs in it or it has become
+misleading, and not otherwise.
+
+- Tell one short story a newcomer can follow without sound. Capture real screens
+  in a private session with invented notes, and check every caption against them.
+- Animate with Bloodshot. Publish `docs/media/fibril.mp4` with original music, a
+  silent looping `fibril.webp` and a still `fibril.png` for reduced motion. Update
+  the alt text, length and size in the README.
+- Check playback before pushing, then check that GitHub serves the same bytes.
+  Report the README and MP4 links. Keep the editable source outside the repository.
+
 ## Test installs
 
 The user wants each verified build installed for testing on every machine that

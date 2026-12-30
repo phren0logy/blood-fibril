@@ -119,6 +119,6 @@ priv fn verify() -> u8 needs { std.sys.Process, std.sys.Env, std.sys.Stdio, std.
         std.sys.Stdio.eprintln("failed editor registration or lost reply reconciliation")
         return 1
     }
-    std.sys.Stdio.eprintln("ok: editor retry, stale edit, metadata readback and invalid request")
+    std.sys.Stdio.eprintln("ok: editor retry, stale edit, metadata readback, invalid request and a change between lookup batches")
     0
 }

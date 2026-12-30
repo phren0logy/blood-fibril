@@ -2100,3 +2100,42 @@ expected two passages and scores from the notes alone, and they match. A note ou
 tag and a tagged note that is not open both match the words, and neither appears. Giving
 the first of them the tag makes the test fail. This covers one search and one kind of
 failure. The probe's failed, stopped and timed out replies are separate cases.
+
+**Installed.** On 2026-12-29 the `5cc4d22` command replaced the test installs on all three
+machines, for [`lookup`](#looking-up-an-apps-own-drafts). Each copy passed a disposable
+lookup, and the old files were backed up. The pickers were not replaced.
+
+| Machine | CLI |
+| --- | --- |
+| beefmarchy, Strix | `e3ab08a19e36` |
+| Mac | `6dbd3dda9f25` |
+
+**Found on the Mac.** The time limit test failed there from `999117b` to `1f05ca4`, when a
+newly built program took about 1.1 seconds to start for the first time, longer than the
+test's limit. Later that day a first start took 0.17 seconds and the old test passed. With
+a 1.1 second first start added on purpose, the old test failed 3 of 3 runs and the new one,
+which starts the worker once before timing it, passed 5 of 5. This was a fault in the test,
+not in the time limit. All 211 tests then passed on the Mac.
+
+## A change between two lookups
+
+Blood 0.0.26, after `1f05ca4`. Marrow asks about 256 drafts at a time, one process each.
+**Rule.** If tags change between two of those lookups, their revisions differ. Starting
+again gives one revision for both, with the same draft IDs.
+
+**Evidence.** The editor [drill](workflow/editor.blood) puts an unregistered draft last in
+the first batch and tags a draft in each batch before the second. It compares four whole
+replies, and the store file is unchanged by lookups. Limiting a reply to 255 drafts makes
+it fail. This covers Fibril's replies. Marrow's refusal to join two revisions has a unit
+test there, and its real caller across two batches is Marrow's to check.
+
+## One byte over the model limit
+
+Same revision. **Rule.** A request over 4,096 bytes starts no worker, clears the open
+passage and leaves word search as it was.
+
+**Evidence.** A [picker test](desktop/worker_tests.blood) runs the search path at 4,096,
+4,097 and 4,098 bytes. Cut at the limit, the second would lose its last newline and the
+third half of an é. Only the first starts the worker. After each, searching by words gives
+the same two passages at their exact places. Raising the limit by one byte makes the test
+fail. Avidity chose the case and checked the word order separately. No model ran.

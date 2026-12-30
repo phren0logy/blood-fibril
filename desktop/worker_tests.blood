@@ -91,3 +91,48 @@ test "model scope change is visible and distinct from unsupported input and work
         assert displays(p, "The search failed")
     }
 }
+
+test "a search one byte over the model limit starts nothing and leaves word search intact" {
+    provide { std.sys.MemFs, std.sys.SystemProcess, std.sys.SystemEnv, ui.WindowHost } {
+        std.sys.Fs.make_dir_all("/db")?
+        assert picker_cli("--init", "")? == ""
+        let _ = picker_cli("--store", "create 0 file local - a\ncreate-tag 1 0 home\nquit\n")?
+        // The request is n + 34 bytes. Cut at 4096, the second loses its last
+        // newline and the third half of its last letter.
+        for n in [4062u64, 4063, 4064] {
+            let long = "move ${"x".repeat(n)}"
+            std.sys.write_text("/db/a.md", "$long\n\nmove café")?
+            let browser = fibril.browser("/db", ["/db", "0", "a.md"])
+            // cat returns the request, which is not a list of scores.
+            let p = picker.State { active: true, worker: "/bin/cat", query: "#home move café" }
+            let sh = ui.Window.headless(.Dark)
+            defer sh.close()
+            let scene = ui.Scene.new<picker.Act>(540.0, 520.0)
+            present_picker(p, mut sh, mut scene)
+            let enter = key_event(ui.engine.EV_KEY, 13)
+            route_batch(mut p, mut sh, mut scene, [enter], mut browser)
+            route_batch(mut p, mut sh, mut scene, [enter], mut browser)
+            assert (p.preview ?? "").ends_with("move café")
+            scene.invalidate()
+            present_picker(p, mut sh, mut scene)
+            route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 13, 1)], mut browser)
+            assert p.running
+            let turns = 0u64
+            picker.run_model(mut p, mut browser) { mut _p, mut _browser =>
+                turns += 1
+                true
+            }
+            assert !p.running && p.preview.is_none()
+            let fits = n == 4062
+            assert (turns > 0) == fits
+            assert displays(p, if fits { "The reply could not be used" } else { "That tag has too much text to send" })
+            scene.invalidate()
+            present_picker(p, mut sh, mut scene)
+            route_batch(mut p, mut sh, mut scene, [enter], mut browser)
+            let found = p.results ?? fibril.Results { status: "none" }
+            assert found.passages == 2 && found.rows.len() == 2
+            assert found.rows[0].rank == "2 words match" && found.rows[0].place == "a.md [${n + 7}..${n + 17}]"
+            assert found.rows[1].rank == "1 word matches" && found.rows[1].place == "a.md [0..${n + 5}]"
+        }
+    }
+}
