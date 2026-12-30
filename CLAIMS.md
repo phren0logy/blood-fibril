@@ -2087,3 +2087,16 @@ Eight malformed requests are refused without repeating their content. The two-pr
 [drill](workflow/editor.blood) checks the exact reply and that the store file is unchanged.
 Removing the account check, or putting results in the wrong place, fails the test. These
 are examples, not a proof. The caller is still trusted with the whole store.
+
+## Word search after the scorer fails
+
+Blood 0.0.26, after `752a7bd`. **Rule.** When the optional scorer fails, searching by
+words gives the same passages, in the same order, as before it ran.
+
+**Evidence.** The [failure case](desktop/polling_tests.blood) now runs the real
+[scorer](lab/worker/main.blood) without its model files, so it stops before scoring. It
+compares every row's item, place, text and rank before and after. Avidity worked out the
+expected two passages and scores from the notes alone, and they match. A note outside the
+tag and a tagged note that is not open both match the words, and neither appears. Giving
+the first of them the tag makes the test fail. This covers one search and one kind of
+failure. The probe's failed, stopped and timed out replies are separate cases.

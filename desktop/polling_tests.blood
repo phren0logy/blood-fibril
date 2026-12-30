@@ -18,8 +18,9 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
     let dir = tmp.join(".fibril-seat.test")?
     std.sys.Fs.make_dir_all(dir)?
     let build = std.sys.command("blood")
+    // The failure case runs the real scorer in a HOME without its model.
     // Cases run in parallel. A store each keeps their build locks apart.
-    build.args = ["--db", tmp.join("build-store")?, "build", "--dev", "probe.main", "-o", "$dir/worker"]
+    build.args = ["--db", tmp.join("build-store")?, "build", "--dev", if case is .Fail { "worker.main" } else { "probe.main" }, "-o", "$dir/worker"]
     build.cwd = "lab"
     // The test report names only `Nonzero`, so let the build explain itself.
     build.stderr = .Inherit
@@ -29,7 +30,15 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
     std.sys.write_text("$dir/a.md", if case is .Retry || mode == "partial" { "move sink\n\nblue door" } else { "move sink" })?
     assert picker_cli("--init", "", dir)? == ""
     let _ = picker_cli("--store", "create 0 file local - a\ncreate-tag 1 0 home\nquit\n", dir)?
-    let browser = fibril.browser(dir, [dir.clone(), "0", "a.md"])
+    let grants: Vec<str> = [dir.clone(), "0", "a.md"]
+    if case is .Fail {
+        // b matches both words. c is open but not tagged home. d is tagged but not open.
+        for (name, text) in [("a", "blue sink"), ("b", "move the sink"), ("c", "move sink SHED"), ("d", "move sink LOCKED")] { std.sys.write_text("$dir/$name.md", text)? }
+        let more = "create 2 file local - b\ncreate 3 file local - c\ncreate 4 file local - d\nassign 5 1 home\nassign 6 3 home\ncreate-tag 7 2 shed\nquit\n"
+        assert picker_cli("--store", more, dir)?.ends_with("rev 8\n")
+        for part in ["1", "b.md", "2", "c.md"] { grants.push(part.clone()) }
+    }
+    let browser = fibril.browser(dir, grants)
     let p = picker.State { active: true, worker: "$dir/worker", query: "#home sink" }
     assert p.worker_ns == 180000000000
     // The probe sleeps for 900 ms after it starts.
@@ -38,12 +47,20 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
     defer sh.close()
     let scene = ui.Scene.new<picker.Act>(540.0, 520.0)
     present_picker(p, mut sh, mut scene)
+    let before: Vec<fibril.Row> = []
     if case is .Fail {
+        p.query = "#home move sink"
         // Start from an open passage. The failed search must not leave it.
         let enter = key_event(ui.engine.EV_KEY, 13)
         route_batch(mut p, mut sh, mut scene, [enter], mut browser)
         route_batch(mut p, mut sh, mut scene, [enter], mut browser)
-        assert (p.preview ?? "").ends_with("move sink")
+        assert (p.preview ?? "").ends_with("move the sink")
+        if p.results is .Some(r) { before = r.rows.clone() }
+        // Two passages, best first, then the tagged item whose note is not open.
+        assert before.len() == 3
+        assert before[0].place == "b.md [0..13]" && before[1].place == "a.md [0..9]" && before[2].place == ""
+        assert before[0].rank == "2 words match" && before[1].rank == "1 word matches"
+        assert before[0].item == .Some(1) && before[1].item == .Some(0) && before[2].item == .Some(3)
         scene.invalidate()
         present_picker(p, mut sh, mut scene)
     }
@@ -135,7 +152,16 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
             }
             route_batch(mut p, mut sh, mut scene, [enter], mut browser)
             let found = p.results ?? fibril.Results { status: "none" }
-            assert found.passages == 1 && !found.status.contains("MaxSim")
+            if case is .Fail {
+                assert found.passages == 2 && found.rows.len() == 3
+                for i in 0..3 {
+                    assert found.rows[i].place == before[i].place && found.rows[i].item == before[i].item
+                    assert found.rows[i].text == before[i].text && found.rows[i].rank == before[i].rank
+                }
+                let shown = std.text.join(texts(p), "\n")
+                assert !shown.contains("SHED") && !shown.contains("LOCKED")
+            } else { assert found.passages == 1 }
+            assert !found.status.contains("MaxSim")
         },
     }
 }
