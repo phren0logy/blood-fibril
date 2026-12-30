@@ -2,14 +2,16 @@
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/fibril.png">
-  <img src="docs/media/fibril.webp" width="960" alt="A tour of Fibril with an invented radio checklist. Attach the tag radio/field to a saved draft, then search for that tag and the words spare batteries. The checklist and the draft appear together. Read the matching passage, then close the notes. The same search still lists both tagged items, but no text from the checklist.">
+  <img src="docs/media/fibril.webp" width="960" alt="A tour of Fibril with an invented radio checklist. Attach the tag radio/field to a saved draft, then search for that tag and the words spare batteries. The checklist and the draft appear together. Read the matching passage, then close the notes. The same search still lists both tagged items, but no text from the checklist. Then two terminals carry the tag from a desk to a laptop. The desk lists what the file will hold, the person moves the file, and the laptop shows the change before accepting it. Notes, drafts, what was tagged and a second tag, rations, stay on the desk.">
 </picture>
 
 One tag finds a radio checklist and a saved draft. Close the notes and both keep
-their tag, but the checklist's text is hidden. These are real screens with
-invented notes.
+their tag, but the checklist's text is hidden. Then you carry the tag to another
+device in a file you move yourself, [from the command line](docs/cli.md#carry-tags-to-another-device).
+These are real screens with invented notes. Two catalogues on one computer stand
+in for the desk and the laptop.
 
-[Download the tour with sound (MP4, 21 seconds, 4.8 MB)](docs/media/fibril.mp4?raw=true)
+[Download the tour with sound (MP4, 31 seconds, 6.6 MB)](docs/media/fibril.mp4?raw=true)
 
 Fibril is a local catalogue of tags. Tag a file, a web address or a saved
 draft, then find everything under that tag in one place. The entry stays

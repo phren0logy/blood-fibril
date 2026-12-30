@@ -184,11 +184,16 @@ $ ./build/fibril --share "$store" sea
 tag harbor
 harbor is renamed sea
 code 4be1d0c2a97f
-$ ./build/fibril --send "$store" 4be1d0c2a97f sea > tags.txt
+$ ./build/fibril --send "$store" 4be1d0c2a97f tags.txt sea
+wrote tags.txt
 ```
 
-Move `tags.txt` any way you like. On the second device, review what would
-change there, then accept it. `$store` is now that device's own catalogue.
+`--send` writes a new file only you can read. It never replaces a file, and a refusal
+writes nothing. If the name is taken, choose another. Some USB sticks cannot hold
+a file made this way, so write it on your own disk and copy it over.
+
+Move `tags.txt` any way you like. Check that the copy is private too. On the
+second device, review what would change there, then accept it. `$store` is now that device's own catalogue.
 
 ```text
 $ ./build/fibril --receive "$store" < tags.txt

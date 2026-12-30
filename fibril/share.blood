@@ -133,8 +133,25 @@ priv fn accept(path: str, text: str, approved: str) -> Publication needs { std.s
     publish(path, r.after)
 }
 
-// Reviews and files go to stdout. Refusals go to stderr with nothing on stdout,
-// so a redirected file is never half written by a refusal.
+// The complete file appears under its name or not at all, readable only by its
+// owner. A shell redirect would empty an older file before Fibril could refuse.
+priv fn write_new(path: str, text: str) needs { std.sys.Fs } fails { Refusal } {
+    let staged = std.sys.AtomicFile.create(path, 384) ?? { fail Refusal { reason: "cannot create a file there" } }
+    let (temp, fd) = std.sys.AtomicFile.into_parts(move staged)
+    defer { std.sys.Fs.remove_os(temp) ?? {} }
+    let written = try {
+        std.sys.Fs.write_all(fd, std.bytes.of_str(text))?
+        std.sys.Fs.sync(fd, .Stable)?
+    }
+    let closed = try std.sys.Fs.close(move fd)
+    if written is .Err(_) || closed is .Err(_) { fail Refusal { reason: "the file could not be written" } }
+    std.sys.Fs.link_os(temp, std.path.OsPath.from_str(path)) catch {
+        std.sys.IoError { kind: .Exists, .. } => fail Refusal { reason: "that file already exists; choose a new name" },
+        std.sys.IoError { .. } => fail Refusal { reason: "cannot create a file there; try a folder on this computer's own disk" },
+    }
+}
+
+// Replies go to stdout. Refusals go to stderr with nothing on stdout.
 priv fn carry(args: Vec<str>) -> u8 needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError } {
     let path = std.path.join(args[1], "catalogue.fibril")
     let sending = args[0] == "--share" || args[0] == "--send"
@@ -149,10 +166,10 @@ priv fn carry(args: Vec<str>) -> u8 needs { std.sys.Stdio, std.sys.Fs } fails { 
         } else {
             let .Some(c) = open_store(path) else { fail Refusal { reason: "missing or damaged catalogue" } }
             if sending {
-                let skip: u64 = if args[0] == "--send" { 3 } else { 2 }
+                let skip: u64 = if args[0] == "--send" { 4 } else { 2 }
                 let p = parcel(c, [args[i].clone() for i in skip..args.len()])?
                 if skip == 2 { "${p.review}\ncode ${code(p.text)}" }
-                else if args[2] == code(p.text) { p.text[..p.text.len()-1].clone() }
+                else if args[2] == code(p.text) { write_new(args[3], p.text)?; "wrote ${tag_label(args[3])}" }
                 else { fail Refusal { reason: "these tags changed or the code is wrong; review them again with --share" } }
             } else {
                 let r = received(c, text)?

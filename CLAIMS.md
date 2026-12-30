@@ -2168,8 +2168,8 @@ and lookup. The Mac passed all 213 tests. The pickers were not replaced.
 Blood 0.0.26, after `6144387`, with Affinity `6687516`. The [Blood scorer](lab/worker/main.blood)
 now measures the query and every distinct note before running the model on any of them.
 
-**Observed on beefmarchy.** Avidity's 1,846-byte request fits the size limit but has one
-token too many. The new scorer refused it with exit 4 and no output in 4.5 seconds, about
+**Observed on beefmarchy.** Avidity's 1,846-byte request fits the size limit but
+exceeds the document token limit. The new scorer refused it with exit 4 and no output in 4.5 seconds, about
 what loading the model takes. The old one was still running when stopped at 15 seconds. A small
 search gave the same bytes from both. These are single runs on a busy machine. Affinity
 checks the refusal itself. The picker's handling of exit 4 is the
@@ -2193,6 +2193,14 @@ sending everything about a tag, accepting any code, dropping the clock limit, an
 items. The merge rules underneath are the ones in [Exchange](fibril/exchange_tests.blood).
 These are examples, not a proof. The file is not signed, and there is no undo.
 
+**Writing the file.** `--send` first printed the file, and the guide redirected it. A shell
+empties an existing file before Fibril can refuse a wrong code. Now `--send` writes the
+file itself, readable only by its owner, and never over an existing name. In the tests an
+older file survives both a wrong and a right code, and a wrong code or missing folder
+creates nothing. The drill repeats the older-file check on a real disk and checks the
+permissions. It needs a disk with hard links, so some USB
+sticks are refused. Write the file locally, then copy it.
+
 **An editor with an old view.** The drill also carries a merge and rename while an editor
 holds a lookup from before. Its next edit is refused as `stale`, and the merged tag's old ID
 as `retired_tag`. A new lookup shows its own draft under the new tag. The other
@@ -2204,7 +2212,8 @@ cover that. The two halves have not been run as one.
 **Between two machines.** On 2026-12-29 the installed `3722582` command carried an invented
 tag from beefmarchy to the Mac. The Mac renamed it and sent it back. Both ended with the
 same ID and name. The Mac's draft, its other tag and the assignment stayed behind. A wrong
-code changed nothing. Strix ran the same steps between two of its own catalogues.
+code changed nothing. That version printed the file for the shell to save. Strix ran the
+same steps between two of its own catalogues.
 
 **Installed.** That command is on all three machines, with backups. The Mac passed all
 218 tests. The pickers were not replaced.

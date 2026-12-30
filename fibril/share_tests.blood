@@ -30,7 +30,10 @@ priv fn code_of(review: str) -> str {
 
 priv fn sent(from: str, tag: str) -> str needs { std.sys.Fs, std.sys.Random }
     fails { std.sys.IoError, std.os.Errno, StoreFailure, std.Malformed } {
-    run("--send $from ${code_of(run("--share $from $tag")?)} $tag")?
+    assert run("--send $from ${code_of(run("--share $from $tag")?)} /file $tag")? == "wrote /file\n"
+    let text = std.sys.Fs.read_text("/file")?
+    std.sys.Fs.remove("/file")?
+    text
 }
 
 priv fn carried(from: str, to: str, tag: str) -> str needs { std.sys.Fs, std.sys.Random }
@@ -49,7 +52,7 @@ test "a carried file gives two devices the same tag and leaves everything else b
         let review = run("--share /desk water")?
         // The old name travels, so the review has to show it.
         assert review.starts_with("tag harbor\nharbor is renamed sea\nsea is also called water\ncode ")
-        let file = run("--send /desk ${code_of(review)} water")?
+        let file = sent("/desk", "water")?
         for word in ["private", "marrow", "profile", "note", "create\\\""] { assert !file.contains(word) }
         let before = std.sys.Fs.read("/phone/catalogue.fibril")?
         let offer = run("--receive /phone", file)?
@@ -93,11 +96,18 @@ test "a changed file, tag or catalogue needs a new review and changes nothing" {
         device("/a", 11, ["create 0 file local - one", "create-tag 1 0 home"])?
         device("/b", 22, ["create 0 file local - two"])?
         let shown = code_of(run("--share /a home")?)
-        let file = run("--send /a $shown home")?
+        assert run("--send /a $shown /tags.txt home")? == "wrote /tags.txt\n"
+        let file = std.sys.Fs.read_text("/tags.txt")?
+        // An older file stays whole, whether the code is right or wrong.
+        assert run("--send /a $shown /tags.txt home", "", 5)? == "that file already exists; choose a new name\n"
+        assert run("--send /a 000000000000 /tags.txt home", "", 5)?.contains("review them again")
+        assert run("--send /a 000000000000 /new.txt home", "", 5)?.contains("review them again")
+        assert std.sys.Fs.read_text("/tags.txt")? == file && !std.sys.Fs.exists("/new.txt")?
+        assert run("--send /a $shown /missing/tags.txt home", "", 5)? == "cannot create a file there\n"
         let approved = code_of(run("--receive /b", file)?)
         let a = store("/a")
         assert command(mut a, "rename 2 home secret") == "ok" && publish("/a/catalogue.fibril", a) == .Saved
-        assert run("--send /a $shown secret", "", 5)?.contains("review them again")
+        assert run("--send /a $shown /late.txt secret", "", 5)?.contains("review them again")
         let newer = sent("/a", "secret")?
         let before = std.sys.Fs.read("/b/catalogue.fibril")?
         assert run("--accept /b $approved", newer, 5)?.contains("review it again")

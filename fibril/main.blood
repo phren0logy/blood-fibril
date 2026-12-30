@@ -154,14 +154,14 @@ pub fn run_cli() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Random, std.sy
     }
     let carried = match args[0] {
         "--share" => args.len() > 2,
-        "--send" => args.len() > 3,
+        "--send" => args.len() > 4,
         "--receive" => args.len() == 2,
         "--accept" => args.len() == 3,
         _ => false,
     }
     if carried && directory(args[1]) { return carry(args)? }
     if args.len() != 2 || (args[0] != "--init" && args[0] != "--store") || !directory(args[1]) {
-        std.sys.Stdio.eprintln("usage: fibril [--init DIR | --store DIR | --api DIR | --share DIR TAG... | --send DIR CODE TAG... | --receive DIR | --accept DIR CODE] (existing absolute directory without symbolic links)")
+        std.sys.Stdio.eprintln("usage: fibril [--init DIR | --store DIR | --api DIR | --share DIR TAG... | --send DIR CODE NEW_FILE TAG... | --receive DIR | --accept DIR CODE] (existing absolute directory without symbolic links)")
         return 2
     }
     let path = std.path.join(args[1], "catalogue.fibril")
