@@ -35,6 +35,22 @@ and the picker cannot open a window, although the build reported success. If it
 says `not found`, the picker will not start. To use a copy in a `lib` folder
 beside the picker, run `patchelf --set-rpath '$ORIGIN/lib' build/fibril-picker`.
 
+To type with an input method, such as one for Japanese, the build also needs the
+`text-input-v3` files. Blood UI leaves the feature out without a warning if they are
+missing. Make them once, in a folder on the C include path. `/usr/local/include` is the
+usual one and needs administrator rights:
+
+```sh
+P=/usr/share/wayland-protocols/unstable/text-input/text-input-unstable-v3.xml
+D=/usr/local/include/third_party
+mkdir -p "$D"
+wayland-scanner client-header "$P" "$D/text-input-unstable-v3-client-protocol.h"
+wayland-scanner private-code "$P" "$D/text-input-unstable-v3-protocol.c"
+```
+
+Build again, then run `grep -c zwp_text_input_manager_v3 build/fibril-picker`. It must
+not print 0. `install-check` refuses a picker without it.
+
 | Action | Linux | macOS |
 | --- | --- | --- |
 | Start or resume in the picker | Ctrl+K | Command+K |
@@ -258,7 +274,7 @@ blood build console.main --opt 1 -o build/fibril-tui
 | Back, or cancel at once | Escape, Ctrl+C |
 
 Many terminals cannot tell Ctrl+Enter from Enter, so attaching and sending have
-keys of their own. Ctrl+Enter and Ctrl+Shift+L also work where the terminal
+keys of their own. A terminal that sends Ctrl+J or Alt+Enter instead does nothing here. Ctrl+Enter and Ctrl+Shift+L also work where the terminal
 reports them. There is no Ctrl+K step: a terminal has no new window to lose the
 first key to. Otherwise the rules are the same. A suggested tag (○) must be
 selected (●) with Down before Ctrl+S attaches it, and the full name shows beside
@@ -421,8 +437,8 @@ Before replacing an installed picker, build `build/fibril` as in the
 `blood run workflow.main -- install-check "$PWD/build/fibril-picker" "$INSTALLED"`
 outside any build sandbox. `INSTALLED` is the absolute path of the file it would replace.
 The check copies the new picker to a disposable folder laid out like the installed one.
-It fails if the picker cannot find its library there and, on Linux, runs the
-`desktop` trial. The installed file is not touched. On a Mac no window is
+It fails if the picker cannot find its library there. On Linux it also refuses a picker
+built without input method support, and runs the `desktop` trial. The installed file is not touched. On a Mac no window is
 opened, so it checks only that the picker starts.
 
 On a Mac, check launchers with

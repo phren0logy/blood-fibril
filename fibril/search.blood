@@ -242,7 +242,13 @@ priv fn one_line(text: str) -> str { text.replace("\r\n", " ").replace("\n", " "
 priv fn summary(text: str, limit: u64) -> str {
     let body = one_line(text)
     if body.len() <= limit { return body }
-    "${body[..body.floor_char_boundary(limit)]}…"
+    let end = body.floor_char_boundary(limit)
+    // Keep an accent with its letter. "café" must not be shown as "cafe".
+    if end > 0 {
+        let last = std.text.prev_grapheme(body, end)
+        if std.text.next_grapheme(body, last) > end { end = last }
+    }
+    "${body[..end]}…"
 }
 
 priv fn show_hit(s: Search, c: Catalogue, number: u64) -> str fails { Refusal } {

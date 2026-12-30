@@ -45,14 +45,12 @@ history. The verification workflow explicitly runs VM seeds 42 through 49
 in addition to the normal test suite. Reproduce a case with
 `blood test -k "seeded catalogue histories" --engine vm --seed 42`.
 
-[Coag](fibril/campaign_tests.blood) uses suite `fibril-history-v2`, seed 42,
-one worker, 16 commands and 12 scope events per trial. Each normal verification runs 16
-disposable trials. The extended campaign ran 512 accepted trials with zero
-drift on Blood 0.0.26. It reached all 72 defined slots (42 catalogue and
-30 scope starts and adjacent pairs). This measures choices in generated input.
-It says nothing about instruction coverage or longer-history exhaustiveness.
-A separate injected removal defect must replay with the same failure ID
-and action string. Strict replay checks reject 27 or 29 draws. See the [campaign instructions](README.md#verification).
+The [longer histories](fibril/histories_tests.blood) make 16 catalogue edits and 12 scope
+events per case. The normal suite runs a few. `blood run workflow.main -- campaign` runs 512
+from seed 42. All passed on Blood 0.0.27. This samples generated input and says nothing about
+every longer history. With the lost-removal fault switched on, the test fails and prints a
+token. The token repeats the failure, and passes once the fault is off. See
+[how to use it](README.md#verification).
 
 ## Observed behavior
 
@@ -65,7 +63,7 @@ and action string. Strict replay checks reject 27 or 29 draws. See the [campaign
   bytes across same-length log replacement and retries. Selecting a lone
   assignment never implicitly exports its prerequisite or a source binding.
 - [Lexical ranking](fibril/ranker.blood) uses published Avidity revision
-  `54189915e4a2747a6aef8a4a38c6ed2e92765b65`. The normal workflow covers
+  `48a96e401df92e744a0f931175160291012e0e4a`. The normal workflow covers
   the kitchen trial, literal lexical fixtures and remote removal with the
   real API. Scripted replies exercise failures independently.
 
@@ -110,7 +108,8 @@ On 71d2b10 plus this change, [the Oath workflow](workflow/oath.blood) proved
 and replayed the [revision equality rule](fibril/revision.blood) for every pair
 of 32-bit revisions, with none excluded and no added axioms. It used Blood Oath
 0.7.4 on Linux x86-64 (beefmarchy), with embedded Blood 0.0.26 at `5e39bf1`,
-the commit of the 0.0.26 release, BIR v32 and model `oath-bir-v4`.
+the commit of the 0.0.26 release, BIR v32 and model `oath-bir-v4`. **Gap:** Oath has no
+release for Blood 0.0.27, so the proof has not been repeated on it.
 [Catalogue edits](fibril/catalogue.blood) and the
 [editor service](fibril/editor.blood) both call this function.
 
@@ -1843,7 +1842,7 @@ Bandage 0.2.3 on Blood 0.0.26, run in the root and in `lab` on 2026-12-29 from
 | Functions over complexity 25 | 22 | 17 |
 
 - `coag.fit` and `coag.report` were listed only to allow file access inside
-  `coag.campaign`. Two grants in `workspace.blood` now say that. The lock is unchanged.
+  `coag.campaign`. Coag has since been [removed](#blood-0027).
 - The desktop and terminal pickers share `picker.finish`. Both color helpers gave
   way to `ui.Color.from_rgb`.
 - Reading front matter, collecting passages, catalogue edits, editor writes and
@@ -2355,8 +2354,8 @@ tags made on the draft and on another item, or ran the test that does, and found
 
 **Going back.** Strix and the Mac both found that once `eb8a709` creates a tag in a store, earlier versions
 exit 4 on it and change nothing. The versions also refuse each other's tag files. The message says the
-file is damaged, which is misleading. Marrow's paired check passed with the installed `d06b58d` files and, with
-`7499e3d`, in a private session. It has not yet been repeated with `eb8a709`.
+file is damaged, which is misleading. Marrow's paired check with the installed `eb8a709` files passed for carrying a tag,
+keeping item IDs out and retrying the editor. It failed for composed text. The [cause](#blood-0027) was the build.
 
 **One job at a time.** After `5c80939`, `--carry DRAFT_ID` opens on one draft's tags and
 `--receive FILE` on one named file. Tests in [the picker](picker/carry_tests.blood),
@@ -2387,3 +2386,39 @@ left before the clock is full, a new tag is refused and nothing is saved.
 written there. No Mac
 window was opened. The trial sends one shortcut at a time, because its key tool delivers only
 the first Ctrl shortcut of a run.
+
+## Blood 0.0.27
+
+Checked on 2026-12-29 on beefmarchy, Linux x86-64, with invented notes, on the tree committed with
+this section. It uses Avidity `48a96e4`, Affinity `26dbdc8` and Circulation `5fc434f`. The release
+notes, `UPGRADE.md` and the signature changes for the packages Fibril uses were read in full.
+
+**Coag is gone.** It does not compile on 0.0.27, and its newest commit has the same fault. The
+[longer histories](#sampled-evidence) now use Blood's own seeded tests.
+
+**Line feed is not Enter.** Terminals can send it for Ctrl+J, and some send it for Ctrl+Enter. Blood used to
+report it as Enter, which could start a search. [Tests](console/console_tests.blood) send line feed, Ctrl+J and
+Alt+Enter while a tag is selected, a search is typed and a tag file is under review. Nothing is
+attached, searched or written, and the right key still works afterwards. Counting Enter as one of those
+keys made the test fail. A paste split between reads, with attach keys inside it, stays text.
+
+**Shortened passages.** A row could cut an accent from its letter and show "café" as "cafe". Fibril now cuts
+between whole characters. The [test](fibril/search_tests.blood) failed without the change.
+
+**Input methods.** Marrow found that the installed Linux picker ignored composed text. The build
+had no `text-input-v3` files, and Blood UI leaves the feature out silently. `install-check` now
+refuses such a picker, and refused the installed one. The new build has it and passed the check. The desktop
+trial does not compose text, so Marrow's own test is the evidence for that.
+
+| Changed in 0.0.27 | In Fibril |
+| --- | --- |
+| Redirects no longer repeat a key to another host | Fibril follows none. [Tested](online/main_tests.blood) |
+| TLS is chosen by the program | Chosen once, in the [online worker](online/main.blood). One real Cohere request worked |
+| Borders inset scrolling lists | Fibril uses no such list. The desktop trial and three pointer layouts passed |
+| Mouse pixel origin in terminals | The terminal picker takes no mouse input |
+| Message size limits for agent servers, static files, telemetry, YAML, SQLite | Not used |
+
+**Not adopted.** Native alerts would add a second way to confirm. The text length limit belongs to the
+window library and nothing in Fibril limits typed text by characters. Neither improves a current task.
+
+**Gaps.** Blood Oath has no release for 0.0.27. The raw 8-bit form of Alt with line feed was not sent.

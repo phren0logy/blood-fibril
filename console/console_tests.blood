@@ -298,3 +298,66 @@ test "a draft with two tags offers only those in the terminal" {
         assert app.contains("#alpha") && app.contains("#beta") && app.contains("Choose one tag to carry")
     }
 }
+
+// Line feed is Ctrl+J, not Enter. Some terminals send it, or Alt, for Ctrl+Enter.
+priv const NOT_ENTER: [str; 6] = ["\n", "\u{1b}\n", "\u{1b}\r", "\u{1b}[106;5u", "\u{1b}[13;3u", "\u{1b}[13;7u"]
+
+test "line feed, Ctrl+J and Alt+Enter never attach, search or write a file" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/home")?
+        let id = drafts(["alpha", "beta"])?
+        let store = std.sys.Fs.read("/db/catalogue.fibril")?
+        let app = tui.TestApp.new<picker.Act>(80, 24)
+        let none: Option<fibril.Browser> = .None
+        let p = picker.State { active: true, source: fibril.selection("/db", id) }
+        picker.filter_rows(mut p)
+        let s = screen(p)
+        feed(mut p, mut s, mut app, "be$DOWN", mut none)
+        let found = fibril.browser("/db", [])
+        let q = picker.State { active: true, query: "#beta", folder: "/home" }
+        let t = screen(q)
+        let review = picker.State { active: true, folder: "/home" }
+        let u = screen(review)
+        feed(mut review, mut u, mut app, "\r$DOWN", mut found)
+        feed(mut review, mut u, mut app, "\u{13}", mut found)
+        let .Some(o) = review.file.clone() else { assert false; return }
+        for key in NOT_ENTER {
+            feed(mut p, mut s, mut app, key, mut none)
+            assert !p.closed && p.chosen.is_none() && p.selection == .Selected && p.query == "be"
+            feed(mut q, mut t, mut app, key, mut found)
+            assert !q.closed && !q.running && q.results.is_none() && q.query == "#beta"
+            app.now_ns += 1000000000
+            feed(mut review, mut u, mut app, key, mut found)
+            assert !review.closed && review.file.is_some() && !std.sys.Fs.exists(o.path)?
+        }
+        assert std.sys.Fs.read("/db/catalogue.fibril")? == store
+        // The keys meant for each step still work afterwards.
+        feed(mut q, mut t, mut app, "\r", mut found)
+        assert q.results.is_some()
+        app.now_ns += 1000000000
+        feed(mut review, mut u, mut app, "\u{7}", mut found)
+        assert std.sys.Fs.read_text(o.path)?.contains("beta")
+        feed(mut p, mut s, mut app, ATTACH, mut none)
+        assert p.closed && p.chosen.is_some()
+    }
+}
+
+test "a paste split between reads stays text until it ends" {
+    provide { std.sys.MemFs } {
+        let id = drafts(["alpha", "beta"])?
+        let none: Option<fibril.Browser> = .None
+        let p = picker.State { active: true, source: fibril.selection("/db", id) }
+        picker.filter_rows(mut p)
+        let s = screen(p)
+        let app = tui.TestApp.new<picker.Act>(80, 24)
+        feed(mut p, mut s, mut app, DOWN, mut none)
+        for part in ["\u{1b}[20", "0~al\n", ATTACH, "\u{1b}[13;", "5u\r\u{1b}[2", "01~"] {
+            feed(mut p, mut s, mut app, part, mut none)
+            assert !p.closed && p.chosen.is_none()
+        }
+        assert p.selection == .Suggested && p.query.starts_with("al") && s.field.text() == p.query
+        // Typing works again after the paste ends.
+        feed(mut p, mut s, mut app, "z", mut none)
+        assert p.query.ends_with("z") && !p.closed
+    }
+}

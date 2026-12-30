@@ -12,7 +12,8 @@ The fixture sent no typed input or keymap and required no attached buffer.
 It establishes a gap in host callbacks. It cannot show that a character
 was dropped or how often a compositor uses this sequence. A separate
 private Sway trial delivered leave and cancelled safely. This issue applies
-to the Linux Wayland host. It provides no evidence about macOS.
+to the Linux Wayland host. It provides no evidence about macOS. Blood 0.0.27
+ships the same `wayland_linux.c`, so the finding still applies and was not run again.
 
 ## Host sequence to check
 

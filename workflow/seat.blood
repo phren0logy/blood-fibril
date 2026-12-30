@@ -355,7 +355,7 @@ priv fn carry_trial(host: Seat, binary: str) -> bool
 // Open for one job as Marrow does: carry a draft's tag, then review that file
 // from another folder and name in a second catalogue.
 priv fn job_trial(host: Seat, binary: str) -> bool
-    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio }
     fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
     let root = "${host.dir}/job"
     let (desk, laptop) = ("$root/desk", "$root/laptop")

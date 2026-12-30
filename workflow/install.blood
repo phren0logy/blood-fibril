@@ -6,6 +6,10 @@ namespace workflow
 // of that cannot start once installed.
 priv const SUPPLIED: str = "/usr/local/lib/libwgpu_native.so"
 
+// Blood UI builds without this protocol when its headers are missing, and says
+// nothing. Such a picker cannot take text composed with an input method.
+priv fn composes(picker: [u8]) -> bool { std.bytes.rfind(picker, std.bytes.of_str("zwp_text_input_manager_v3")).is_some() }
+
 // Builds a disposable copy of the target's folder. The picker looks for its library
 // relative to itself, in `lib` beside it or beside its folder.
 priv fn stage(root: str, candidate: str, target: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
@@ -94,6 +98,10 @@ priv fn install_check(candidate: str, target: str) -> bool
         std.sys.Stdio.eprintln("$SUPPLIED would hide a missing library. Run this outside the build sandbox.")
         return false
     }
+    if !std.os.macos() && !composes(std.sys.Fs.read(candidate)?) {
+        std.sys.Stdio.eprintln("the picker was built without text-input-v3 and cannot compose text. See docs/picker.md.")
+        return false
+    }
     let temp = std.r#test.TempDir.with_prefix("fibril-stage")?
     defer std.r#test.TempDir.close_quiet(move temp)
     let staged = stage(temp.path(), candidate, target)?
@@ -135,4 +143,9 @@ test "a staged picker needs the target's own library and its usage text" {
         std.sys.write_text(candidate, "#!/bin/sh\nexit 2\n")?
         assert !starts(isolated(candidate, temp.path(), "", []))?
     }
+}
+
+test "a picker built without the input method protocol is refused" {
+    assert composes(std.bytes.of_str("..zwp_text_input_manager_v3.."))
+    assert !composes(std.bytes.of_str("..zwp_text_input_manager_v2..")) && !composes([])
 }

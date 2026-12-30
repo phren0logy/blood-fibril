@@ -280,3 +280,12 @@ test "letters whose folded form has another byte length keep original previews a
         }
     }
 }
+
+test "a shortened passage never separates an accent or joined symbol from its base" {
+    let accent = "cafe\u{301} by the door"
+    assert summary(accent, 4) == "caf…" && summary(accent, 5) == "caf…" && summary(accent, 6) == "cafe\u{301}…"
+    let family = "ab\u{1f469}\u{200d}\u{1f467} sign"
+    for limit in 2..13 { assert summary(family, limit) == "ab…" }
+    assert summary(family, 13) == "ab\u{1f469}\u{200d}\u{1f467}…"
+    assert summary("plain text", 5) == "plain…" && summary("short", 5) == "short"
+}

@@ -195,6 +195,7 @@ priv fn editor_call(dir: str, raw: str) -> Reply needs { std.sys.Fs } {
 /// the `fibril` command. The app keeps the catalogue in its own private folder.
 pub fn ask(dir: str, request: str) -> str needs { std.sys.Fs } { std.json.encode(editor_call(dir, request)) }
 
+@derive(Copy)
 pub enum Created { Created, Exists, Busy, Refused, Uncertain }
 
 /// Start an empty catalogue in an existing private folder. Never replaces one.

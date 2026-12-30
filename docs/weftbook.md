@@ -6,7 +6,7 @@ Markdown subset. The installed Blood compiler supplies the language and tools.
 
 Reviewed on 2026-12-28 against
 [Weftbook](https://github.com/phren0logy/weftbook) `b0c6064c14b4818dc93c0b4a5410d8f5e20a59bb`
-and this Fibril revision with Blood 0.0.26. The Weftbook repository requires
+and this Fibril revision with Blood 0.0.26. On 2026-12-29 the reader tests also passed on 0.0.27. The Weftbook repository requires
 access, so the rules Fibril needs are stated here.
 
 | Pinned source | Applies to Fibril |

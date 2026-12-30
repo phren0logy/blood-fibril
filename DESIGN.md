@@ -11,17 +11,17 @@ ephemeral. Use [local storage](docs/cli.md#reopen-a-local-catalogue) to reopen o
 - [Catalogue](fibril/catalogue.blood) owns identities, aliases, assignments
   and path matching. [CLI](fibril/main.blood) owns previews, confirmation,
   cancellation and standard I/O. Handles are local to one catalogue.
-- [Exchange](fibril/exchange.blood) uses Circulation at `8490103` for
+- [Exchange](fibril/exchange.blood) uses Circulation at `5fc434f` for
   explicitly selected batches and deterministic replay. Live transport remains open.
 - [Verification](CLAIMS.md) covers eight finite models, seeded VM
-  runs and process recovery. The extended Coag run sampled 512 histories.
-  Blood Oath 0.7.4 proves the revision equality rule on Blood 0.0.26
-  and nothing wider. Blood also warns about loop vectorization in Clang 23.1.5.
+  runs and process recovery. The longer random run sampled 512 histories.
+  Blood Oath 0.7.4 proved the revision equality rule on Blood 0.0.26
+  and nothing wider. It has no release for 0.0.27 yet. Blood also warns about loop vectorization in Clang 23.1.5.
   Use Clang 23.1.8 or newer when available.
 
 **Scoped search uses the published Avidity library.** Run `kitchen` to
 exercise all four steps through the [lexical call](fibril/ranker.blood).
-The dependency is pinned to `54189915e4a2747a6aef8a4a38c6ed2e92765b65`.
+The dependency is pinned to `48a96e401df92e744a0f931175160291012e0e4a`.
 Scoped requests and responses use Avidity's passage and hit types directly.
 Fibril checks the reason, IDs, ordering and scope before showing evidence.
 
@@ -434,8 +434,8 @@ Write named regressions with independent expected results. Use Blood
 `verify` on small operation sequences to check assignment uniqueness and
 unchanged state after rejected edits. Use Blood Oath for supported contracts
 with a compatible compiler, replay proofs and check negative examples. Use
-Coag for longer campaigns against disposable stores. Reduce failures to
-named tests that run without the campaign tooling.
+Blood's seeded tests for longer random histories. Reduce failures to
+named tests with a fixed history.
 
 Run from the repository root before handing off work.
 

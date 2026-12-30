@@ -1,16 +1,15 @@
 namespace workflow
 
-priv fn run(move args: Vec<str>, mode: str = "") needs { std.sys.Process, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero } {
+priv fn run(move args: Vec<str>) needs { std.sys.Process, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero } {
     std.sys.Stdio.eprintln("blood ${std.text.join(args, " ")}")
     let cmd = std.sys.command("blood")
     cmd.args = move args
     cmd.stdout = .Inherit
     cmd.stderr = .Inherit
     let env: Vec<str> = ["BLOOD_NO_VERDICT_CACHE=1"]
-    if !mode.is_empty() { env.push("FIBRIL_COAG=$mode") }
     for entry in std.sys.Env.vars_bytes() {
         let key = entry.key.to_str() ?? { continue }
-        if key == "BLOOD_NO_VERDICT_CACHE" || key == "FIBRIL_COAG" { continue }
+        if key == "BLOOD_NO_VERDICT_CACHE" { continue }
         let value = entry.value.to_str() ?? { continue }
         env.push("$key=$value")
     }
@@ -44,8 +43,8 @@ pub fn main() -> u8 needs { std.sys.Unix, std.sys.Net, std.sys.Clock, std.sys.Pr
         ("verify", 1) => return verify()?,
         ("oath", 1) => return oath()?,
         ("contained", n) if n >= 3 => return run_contained(args[1], args[2], [a.clone() for a in args.items.slice(3, n)])?,
-        ("campaign", 1) => campaign("persist")?,
-        ("replay", 2) if args[1] != "persist" && !args[1].is_empty() => campaign(args[1])?,
+        ("campaign", 1) => { run(["test", "--tag", "histories", "--seeds", "42:512"])?; true },
+        ("replay", 2) if args[1].starts_with("bt1_") => { run(["test", "--replay", args[1].clone()])?; true },
         ("weftbook", 3) => weftbook(args[1], args[2])?,
         ("received", 2) => received(args[1])?,
         ("terminal", 2) => terminal_trial(args[1])?,
@@ -64,11 +63,6 @@ pub fn main() -> u8 needs { std.sys.Unix, std.sys.Net, std.sys.Clock, std.sys.Pr
 priv fn usage() -> u8 needs { std.sys.Stdio } {
     std.sys.Stdio.eprintln("usage: blood run workflow.main -- verify | weftbook ABSOLUTE_VAULT before|watch|after|proposal | received ABSOLUTE_FIXTURE_PATH | campaign | replay TOKEN | oath | desktop ABSOLUTE_PICKER_PATH | install-check ABSOLUTE_NEW_PICKER ABSOLUTE_INSTALLED_PICKER | contained DISPOSABLE_HOME ABSOLUTE_PROGRAM [ARGUMENTS] | desktop-model ABSOLUTE_PICKER_PATH ABSOLUTE_PROBE_PATH | desktop-online ABSOLUTE_PICKER_PATH ABSOLUTE_WORKER_PATH ABSOLUTE_PROBE_PATH | desktop-pointer ABSOLUTE_PICKER_PATH [Relay|Sonar|Press] | hotplug ABSOLUTE_PICKER_PATH | terminal ABSOLUTE_TUI_PATH")
     2
-}
-
-priv fn campaign(token: str) -> bool needs { std.sys.Process, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero } {
-    run(["test", "--tag", "campaign", "--show-output"], token)?
-    true
 }
 
 priv fn hotplug(binary: str) -> bool needs { std.sys.Unix, std.sys.Net, std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {

@@ -163,11 +163,10 @@ Record each machine's result or blocker in
 ## Additional checks by risk
 
 - Use seeded VM tests for generated histories and schedules. Run
-  `blood run workflow.main -- campaign` for longer Coag campaigns and
-  `blood run workflow.main -- replay TOKEN` for strict serial replay.
-  Save the failing invariant, revision, compiler, seed, token and action
-  string. Minimize the case and preserve it as a named Blood regression.
-  Use a fresh corpus and suite version when the input model changes.
+  `blood run workflow.main -- campaign` for 512 longer histories and
+  `blood run workflow.main -- replay TOKEN` to repeat a failure.
+  Save the failing invariant, revision, compiler and token. Minimize the
+  case and preserve it as a named Blood regression.
 - For storage work, inject deterministic faults with MemFs or SimFs and
   exercise real locks, process interruption and restart on disposable data.
   Process termination and simulations cannot establish power-loss safety.

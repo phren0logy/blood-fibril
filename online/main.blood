@@ -57,7 +57,7 @@ pub fn main() -> u8 {
         let policy = http.ClientFetchConfig { allow_http: here, allow_private_ips: here }
         let raw = std.sys.Stdio.read_all_bytes(4096) ?? { return 2 }
         let input = raw.to_str() ?? { return 2 }
-        provide { http.DnsLookup, http.ClientFetch(policy) } {
+        provide { http.DnsLookup, tls.Unaudited, http.ClientFetch(policy) } {
             let to = Target { format, url: args[1].clone(), model: args[2].clone(), key: std.sys.Env.var("FIBRIL_ONLINE_KEY") ?? "" }
             match try search(to, input) {
                 .Ok(rows) => { std.sys.Stdio.write_out(rows) ?? { return 3 }; 0 },

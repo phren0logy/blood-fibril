@@ -41,7 +41,7 @@ You need Blood and the Clang C compiler, version 16 or later, to build Fibril,
 but not to run the finished program. Follow Blood's
 [setup steps](https://github.com/anomalyco/blood#get-started) and check
 `blood --version`. Use the newest [release](https://github.com/anomalyco/blood/releases),
-including prereleases. This version was tested with Blood 0.0.26. The first
+including prereleases. This version was tested with Blood 0.0.27. The first
 `blood` command downloads the packages Fibril uses. Each step runs only if the
 one before it worked, so a change reported by `git diff` stops the build.
 
@@ -178,24 +178,19 @@ and what remains open.
 
 | Command | Scope |
 | --- | --- |
-| `blood run workflow.main -- verify` | Everything needed before a change is finished: locked downloads, checks, all tests, small proofs, a short Coag random test run, style, builds, and recovery tests of the real programs |
-| `blood run workflow.main -- campaign` | 512 random edit histories from seed 42, one at a time, with local records |
-| `blood run workflow.main -- replay TOKEN` | Repeats one recorded history exactly |
+| `blood run workflow.main -- verify` | Everything needed before a change is finished: locked downloads, checks, all tests, small proofs, random edit histories, style, builds, and recovery tests of the real programs |
+| `blood run workflow.main -- campaign` | 512 longer random edit histories, from seed 42 |
+| `blood run workflow.main -- replay TOKEN` | Repeats one failed history exactly |
 | `blood run workflow.main -- oath` | A separate proof of the revision rule, with a deliberately wrong version that must fail |
 
-[Coag](https://github.com/elcoosp/coag) is a tool that generates and replays
-test histories. The longer campaign stores disposable data in
-`.coag/fibril-history-v2/`. Keep the seed, token, failure identity, action string,
-source revision, compiler and lock together. Replay before shrinking a failure.
-Add a named regression using the shortest version and independently expected
-results. Use a new suite name and corpus after changing the model or action
-encoding. For a passing example, run
-`blood run workflow.main -- replay bt1_17_fibril-history-v2_42_z28`.
+When a random history fails, Blood prints a token that starts with `bt1_`. Put it in
+quotes, because it contains spaces. Replay it before changing anything, then add a named
+test with the shortest version and an answer worked out independently.
 
 The optional Oath command needs [Blood Oath](https://github.com/komplexkonjugat/blood-oath),
 a proof checker, on your path. Use [version 0.7.4](https://github.com/komplexkonjugat/blood-oath/releases/tag/v0.7.4),
 which contains Blood 0.0.26. The command fails if your installed Blood is another
-version. It proves [one comparison](CLAIMS.md#revision-rule--proved-by-blood-oath),
+version, so it cannot run with 0.0.27 until Oath catches up. It proves [one comparison](CLAIMS.md#revision-rule--proved-by-blood-oath),
 runs separately and uses a disposable folder.
 
 See [the design](DESIGN.md) for storage assumptions and open work.

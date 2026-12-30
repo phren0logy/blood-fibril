@@ -1,10 +1,7 @@
 Workspace {
     members: ["fibril", "workflow", "cli", "picker", "console", "desktop", "mobile", "online"]
     grants: [
-        Grant { via: ["http", "schedule"], caps: [.Clock] }
-        Grant { via: ["http", "tls"], caps: [.Fs] }
-        Grant { via: ["http", "tls.io"], caps: [.Fs, .Net] }
-        Grant { via: ["coag.campaign", "coag.fit"], caps: [.Fs] }
-        Grant { via: ["coag.campaign", "coag.report"], caps: [.Fs] }
+        Grant { source: .Blood, via: ["http", "schedule"], caps: [.Clock] }
+        Grant { source: .Blood, via: ["http", "tls.io"], caps: [.Fs, .Net] }
     ]
 }
