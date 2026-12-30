@@ -2268,10 +2268,15 @@ an alias, and fails with the old comparison. Letters that fold to two, such as `
 | Machine | Picker | Checked |
 | --- | --- | --- |
 | beefmarchy | `c277563624fb` | `install-check`, three pointer layouts, then the private desktop trial on the installed file |
+| Strix | `ce2c127d5f5d` | All 221 tests, `install-check` before and after |
 | Mac | `156ccbbaad07`, `6224e170a321` | All 221 tests, `install-check`, launchers in a sandbox. No window |
 
 `install-check` needs a graphics driver. On beefmarchy without a software one supplied, the
-old and new pickers both opened no window. Nobody typed Greek into a real picker window.
+old and new pickers both opened no window.
+
+On Strix, `οδος` was typed into the picker in a private headless display. The new one
+attached `ΟΔΟΣ` to a disposable draft, before and after installing. The old one attached
+nothing. No live desktop, real GPU or Mac window was used.
 
 ## Local worker on Strix at 6cc2cc4 — observed
 
