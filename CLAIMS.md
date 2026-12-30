@@ -2023,8 +2023,7 @@ and in terminals of 60 and 40 columns.
 worker prints valid scores and then fails. None of them appear. A different search then
 succeeds, a late reply for the first is ignored and the right passage opens.
 
-**Limits.** Below 20 shared bytes, a very narrow terminal can still cut two different rows
-alike. The worker is the lab probe. No phone layout was viewed.
+**Limits.** The terminal's shortened rows are covered in the next section. The worker is the lab probe. No phone layout was viewed.
 
 The full workflow and the private desktop, one pointer layout, terminal, model and
 online trials passed. Bandage reported nothing new in either workspace.
@@ -2042,3 +2041,32 @@ read each other's disposable stores. Old files were backed up.
 Avidity repeated the row checks on `ba5efc6` with its pinned revision, without a window.
 Marrow reports that its paired check passed on beefmarchy with these files and a
 candidate Marrow build, `e6ca323f1d8b`. It has not reported one for Strix or the Mac.
+
+## Shortened rows in the terminal
+
+Blood 0.0.26, after `3528e66`. The terminal picker cuts long rows in the middle, so
+passages of one section that share fewer than 20 bytes could look the same. Avidity
+reproduced this at 44 by 18, above the smallest supported size of 40 by 18. Desktop and
+phone rows wrap, so they were not affected.
+
+**Rule.** Two passages of one item on the same page never show the same row at a supported
+size.
+When a cut would make them match, each [row](console/rows.blood) starts where the words
+differ and ends with its range. This is worked out for every frame.
+
+**Evidence.** One [test](console/rows_tests.blood) draws three such passages at every
+width from 120 down to 40 columns in all three layouts, and beside an open passage. The
+selected row still opens its own passage, and closing the notes clears the words and
+ranges. A [second test](console/rows_tests.blood) checks a list of eight across two pages.
+Avidity's [test](console/wide_tests.blood) uses wide characters and offsets above
+100,000. Both fail when rows use their plain names. These are chosen examples, not a proof.
+Rows of different items may share words. Their item numbers tell them apart.
+
+**Partial model output.** Affinity extended the [stop test](desktop/polling_tests.blood) so
+the worker has printed one whole score and part of the next before Escape, closing or
+expiry. No score appears, the worker never finishes and its process is gone. Affinity's
+controls, one detaching the worker and one waiting longer, each fail at the matching check.
+
+**Checks.** The full workflow and the private terminal trial passed. Bandage reported
+nothing new in either workspace. The optimized command line build is identical to the
+installed one, and no desktop code changed, so no machine needed a new install.

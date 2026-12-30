@@ -190,7 +190,8 @@ seconds without that key before it can send again.
 The picture goes to the terminal and only the result goes to standard output,
 so `result=$(./build/fibril-tui "$DIR" "$DRAFT_ID")` works. Without a terminal it
 exits with code 3. It asks for at least 40 columns by 18 rows, and the tag
-links need 100 by 20.
+links need 100 by 20. Long rows are shortened in the middle. If that makes two passages
+look the same, each starts at the words that differ and ends with its range.
 
 ## Choose a search method
 

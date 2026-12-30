@@ -24,9 +24,9 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
     // The test report names only `Nonzero`, so let the build explain itself.
     build.stderr = .Inherit
     let _ = std.sys.Process.run(build)?
-    let mode = match case { .Finish => "finish", .Edit => "revoke", .Escape | .Close | .Expire => "cancel", .Fail | .Retry => "fail" }
+    let mode = match case { .Finish => "finish", .Edit => "revoke", .Escape | .Close | .Expire => "partial", .Fail | .Retry => "fail" }
     std.sys.write_text("$dir/mode", mode)?
-    std.sys.write_text("$dir/a.md", if case is .Retry { "move sink\n\nblue door" } else { "move sink" })?
+    std.sys.write_text("$dir/a.md", if case is .Retry || mode == "partial" { "move sink\n\nblue door" } else { "move sink" })?
     assert picker_cli("--init", "", dir)? == ""
     let _ = picker_cli("--store", "create 0 file local - a\ncreate-tag 1 0 home\nquit\n", dir)?
     let browser = fibril.browser(dir, [dir.clone(), "0", "a.md"])
@@ -69,6 +69,10 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
             }
             !(case is .Close && acted > 0)
         }
+    }
+    // The probe signals only after one whole score and part of the next.
+    if mode == "partial" {
+        assert acted > 0 && !std.sys.Fs.exists("$dir/partial.finished")?
     }
     // A live child is listed on Linux. A reaped one is gone.
     if std.os.linux() && acted > 0 {

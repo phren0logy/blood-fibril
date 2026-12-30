@@ -124,7 +124,7 @@ priv fn draw_search(p: picker.State, mut s: Screen, c: Pens, room: u16, mut v: t
         v.row(tui.Box { width: .Fill, height: .Fill, gap: 3, clip: true }) { mut v =>
             // Relay keeps the list beside the passage. It moves only after Esc.
             if half {
-                v.col(tui.Box { width: tui.Sizing.fixed(room / 2) }) { mut v => draw_results(p, r, c, mut v) }
+                v.col(tui.Box { width: tui.Sizing.fixed(room / 2) }) { mut v => draw_results(p, r, c, room / 2, mut v) }
             }
             v.scroll("passage", tui.Scroll { width: tui.Sizing.fixed(width), height: .Fill, offset_y: s.line }) { mut v =>
                 v.text_untrusted(text, tui.TextOptions { foreground: c.ink, wrap: true, width: .Fill })
@@ -136,7 +136,7 @@ priv fn draw_search(p: picker.State, mut s: Screen, c: Pens, room: u16, mut v: t
     v.text(r.status, mark)
     v.spacer(.Fill, tui.Sizing.fixed(1))
     v.row(tui.Box { width: .Fill, gap: 3 }) { mut v =>
-        v.col(tui.Box { width: .Fill }) { mut v => draw_results(p, r, c, mut v) }
+        v.col(tui.Box { width: .Fill }) { mut v => draw_results(p, r, c, if side { room - 37 } else { room }, mut v) }
         if side { draw_map(p, c, mut v) }
     }
     v.spacer(.Fill, tui.Sizing.fixed(1))
@@ -156,12 +156,12 @@ priv fn lines(text: str, width: u64) -> u32 {
     if count == 0 { 1 } else { count }
 }
 
-priv fn draw_results(p: picker.State, r: fibril.Results, c: Pens, mut v: tui.View<picker.Act>) {
+priv fn draw_results(p: picker.State, r: fibril.Results, c: Pens, width: u16, mut v: tui.View<picker.Act>) {
     let start = p.cursor / picker.PAGE * picker.PAGE
-    for i in start..start+picker.PAGE {
-        if i >= r.rows.len() { break }
-        draw_row(p, i, "●", picker.row_id(r.rows[i]), picker.row_label(r.rows[i]), c, mut v)
-    }
+    let page = r.rows[start..std.num.min(start + picker.PAGE, r.rows.len())]
+    // draw_row gives its label what the padding, mark and number leave.
+    let labels = row_labels(page, width.to_u64() - 14, v.width_method)
+    for i in 0..page.len() { draw_row(p, start + i, "●", picker.row_id(page[i]), labels[i], c, mut v) }
 }
 
 // Where the highlighted row leads. Only names already in the catalogue appear.
