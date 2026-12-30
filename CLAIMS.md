@@ -2221,3 +2221,12 @@ still fits can be saved and read back. An approved edit that is refused cannot b
 again. It has to be typed and reviewed again, and the preview had already printed it in
 full. Changing a tag before recording the edit makes the tests fail. No real catalogue gets near this limit. A
 [tag file](fibril/share.blood) that could cause it is refused.
+
+**Installed.** On 2026-12-29 the `d9c3ed5` command replaced `3722582` on all three machines,
+with backups. The Mac passed all 220 tests. The pickers were not replaced, and Strix has
+not tried its picker with this command.
+
+| Machine | CLI |
+| --- | --- |
+| beefmarchy, Strix | `72130ed51bdd` |
+| Mac | `2c8952a3cbbe` |

@@ -307,7 +307,7 @@ and [cancellation tests](../desktop/polling_tests.blood).
 ## What has been tested
 
 These were installed for testing on 2026-12-29. The command
-`fibril` is from `3722582`. The picker is from `ba5efc6`.
+`fibril` is from `d9c3ed5`. The picker is from `ba5efc6`.
 
 | Machine | Installed | Checked | Not checked |
 | --- | --- | --- | --- |
