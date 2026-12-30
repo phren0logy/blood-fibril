@@ -160,10 +160,10 @@ test "partial delivery cannot claim the local writer or smuggle a binding" {
     assert partial.is_some()
     if partial is .Some(x) { assert deliver(mut c, x).is_none() }
     let replica = circulation.Replica.new(50)
-    replica.append(DOCUMENT, std.json.encode(Operation { id: "50:1", verb: "create", kind: "file" }))
+    replica.append(DOCUMENT, std.json.encode(Operation { id: "50:1", verb: "create", kind: "file" }))?
     replica.append(DOCUMENT, std.json.encode(Operation {
         id: "50:2", verb: "create", kind: "file", name: "local-only"
-    }))
+    }))?
     let batch = try replica.selected([true, true])
     assert batch.is_ok()
     if batch is .Ok(x) { assert deliver(mut c, x).is_none() }

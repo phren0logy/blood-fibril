@@ -109,7 +109,8 @@ for existing tags. An unchanged membership leaves the revision unchanged.
   New registrations and all tag edits require the current store revision
   (an unsigned 32-bit integer).
 - A past or future edit revision returns `stale`. An exact revision at the
-  unsigned maximum returns `revision_exhausted`. Stop editing that store.
+  unsigned maximum returns `revision_exhausted`. So does a full clock
+  in the operation log. Nothing changes. Stop editing that store.
   Even an unrelated change invalidates the selection.
 - `write_failed` means replacement was refused before publication.
   `read_back` means replacement occurred but durability is uncertain.

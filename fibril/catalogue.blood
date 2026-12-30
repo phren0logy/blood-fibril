@@ -94,32 +94,35 @@ priv fn lookup_binding(c: Catalogue, key: ExternalKey) -> Option<u64> {
 }
 
 // Both callers check their revision and resolve an existing binding first.
-priv fn register(mut c: Catalogue, move key: ExternalKey) -> u64 {
+priv fn register(mut c: Catalogue, move key: ExternalKey) -> u64 fails { Refusal } {
     let id = c.objects.len()
     let uid = next_id(c)
-    record(mut c, Operation { id: uid.clone(), verb: "create", kind: key.kind.clone() })
+    record(mut c, Operation { id: uid.clone(), verb: "create", kind: key.kind.clone() })?
     c.objects.push(Object { id: move uid, kind: key.kind.clone(), binding: .Some(move key) })
     id
 }
 
 priv enum TagTarget { Existing(u64), New(str) }
 
-priv fn membership(mut c: Catalogue, i: u64, target: TagTarget, add: bool) -> bool {
-    let change = Operation { id: next_id(c), verb: if add { "assign" } else { "remove" } }
-    let t = match target {
-        .Existing(slot) => slot,
+priv fn membership(mut c: Catalogue, i: u64, target: TagTarget, add: bool) -> bool fails { Refusal } {
+    let change = Operation { id: next_id(c), verb: if add { "assign" } else { "remove" }, object: c.objects[i].id.clone() }
+    let slot = match target {
+        .Existing(t) => {
+            if c.objects[i].tags.contains(t) == add { return false }
+            change.tag = c.tags[t].ids[0].clone()
+            record(mut c, change)?
+            t
+        },
         .New(name) => {
             if !add { return false }
             change.name = name.clone()
+            change.tag = change.id.clone()
+            record(mut c, change)?
             c.tags.push(Tag { ids: [change.id.clone()], name: name.clone() })
             c.tags.len() - 1
         },
     }
-    change.object = c.objects[i].id.clone()
-    change.tag = c.tags[t].ids[0].clone()
-    if !change_pair(mut c.objects[i], t, add) { return false }
-    record(mut c, move change)
-    true
+    change_pair(mut c.objects[i], slot, add)
 }
 
 // Each complete command freezes the target and revision together. Validate
@@ -149,7 +152,7 @@ priv fn create(mut c: Catalogue, args: Vec<str>) -> str fails { Refusal } {
         key: args[5].clone()
     }
     if lookup_binding(c, key) is .Some(i) { return "existing #$i" }
-    let id = register(mut c, move key)
+    let id = register(mut c, move key)?
     "created #$id"
 }
 
@@ -161,6 +164,7 @@ priv fn retag(mut c: Catalogue, op: str, target: str, name: str) -> str fails { 
         let .Some(survivor) = resolve(c, name) else { fail Refusal { reason: "error: unknown survivor" } }
         if t == survivor { return "unchanged" }
         change.survivor = c.tags[survivor].ids[0].clone()
+        record(mut c, change)?
         merge_tags(mut c, t, survivor)
     } else {
         if resolve(c, name) is .Some(other) {
@@ -168,9 +172,9 @@ priv fn retag(mut c: Catalogue, op: str, target: str, name: str) -> str fails { 
             if op == "alias" || c.tags[t].name == name { return "unchanged" }
         }
         change.name = name.clone()
+        record(mut c, change)?
         spell(mut c, t, name, op == "rename")
     }
-    record(mut c, move change)
     "ok"
 }
 
@@ -187,5 +191,5 @@ priv fn tag_object(mut c: Catalogue, op: str, object: str, name: str) -> str fai
             .New(name.clone())
         },
     }
-    if membership(mut c, i, target, op != "remove") { "ok" } else { "unchanged" }
+    if membership(mut c, i, target, op != "remove")? { "ok" } else { "unchanged" }
 }

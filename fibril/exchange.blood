@@ -30,8 +30,9 @@ priv fn next_id(c: Catalogue) -> str {
     "${c.journal.replica.writer_id()}:${c.revision + 1}"
 }
 
-priv fn record(mut c: Catalogue, move change: Operation) {
-    c.journal.replica.append(DOCUMENT, std.json.encode(change))
+// Record first, then change the tags, so a refusal leaves both as they were.
+priv fn record(mut c: Catalogue, change: Operation) fails { Refusal } {
+    c.journal.replica.append(DOCUMENT, std.json.encode(change)) ?? { fail Refusal { reason: "revision_exhausted" } }
     c.revision += 1
 }
 

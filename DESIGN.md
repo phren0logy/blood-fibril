@@ -11,7 +11,7 @@ ephemeral. Use [local storage](docs/cli.md#reopen-a-local-catalogue) to reopen o
 - [Catalogue](fibril/catalogue.blood) owns identities, aliases, assignments
   and path matching. [CLI](fibril/main.blood) owns previews, confirmation,
   cancellation and standard I/O. Handles are local to one catalogue.
-- [Exchange](fibril/exchange.blood) uses Circulation at `b86ec99` for
+- [Exchange](fibril/exchange.blood) uses Circulation at `8490103` for
   explicitly selected batches and deterministic replay. Live transport remains open.
 - [Verification](CLAIMS.md) covers eight finite models, seeded VM
   runs and process recovery. The extended Coag run sampled 512 histories.

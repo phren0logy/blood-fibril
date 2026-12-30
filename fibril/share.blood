@@ -23,7 +23,7 @@ priv fn parcel(c: Catalogue, names: Vec<str>) -> Parcel fails { Refusal } {
     for name in names { slots.push(resolve(c, name) ?? { fail Refusal { reason: "unknown tag ${tag_label(name)}" } }) }
     let .Some(ops) = history(c) else { fail Refusal { reason: "unreadable history" } }
     let ids: Vec<str> = []
-    let first: Map<str, str> = Map.new()
+    let called: Map<str, str> = Map.new()
     let lines: Vec<str> = []
     for op in ops {
         if !about_tags(op) { continue }
@@ -31,14 +31,15 @@ priv fn parcel(c: Catalogue, names: Vec<str>) -> Parcel fails { Refusal } {
         if !slots.contains(t) { continue }
         ids.push(op.id.clone())
         let name = tag_label(op.name)
-        if op.verb == "assign" { first.insert(op.id.clone(), name.clone()) }
-        let old = first.get(op.tag) ?? op.tag.clone()
+        if op.verb == "assign" { called.insert(op.id.clone(), name.clone()) }
+        let old = called.get(op.tag) ?? op.tag.clone()
         lines.push(match op.verb {
             "assign" => "tag $name",
             "alias" => "$old is also called $name",
             "rename" => "$old is renamed $name",
-            _ => "$old is merged into ${first.get(op.survivor) ?? op.survivor.clone()}",
+            _ => "$old is merged into ${called.get(op.survivor) ?? op.survivor.clone()}",
         })
+        if op.verb == "rename" { called.insert(op.tag.clone(), move name) }
     }
     let .Some(batch) = select_ops(c, ids) else { fail Refusal { reason: "unreadable history" } }
     let copy = circulation.Replica.new(0)

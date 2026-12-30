@@ -165,7 +165,7 @@ priv fn editor_register(mut c: Catalogue, req: EditorRequest) -> u64 fails { Ref
     // A retry of a committed registration is a lookup, even with the old revision.
     if lookup_binding(c, key) is .Some(i) { return i }
     writable(c, req)?
-    register(mut c, move key)
+    register(mut c, move key)?
 }
 
 priv fn editor_object(mut c: Catalogue, req: EditorRequest) -> u64 fails { Refusal } {
@@ -174,12 +174,12 @@ priv fn editor_object(mut c: Catalogue, req: EditorRequest) -> u64 fails { Refus
     writable(c, req)?
     if req.op == "create_tag" {
         if resolve(c, req.name).is_some() { fail Refusal { reason: "name_taken" } }
-        let _ = membership(mut c, i, .New(req.name.clone()), true)
+        let _ = membership(mut c, i, .New(req.name.clone()), true)?
         return i
     }
     let .Some(t) = tag_id(c, req.tag) else { fail Refusal { reason: "unknown_tag" } }
     if c.tags[t].retired.contains(req.tag) { fail Refusal { reason: "retired_tag" } }
-    let _ = membership(mut c, i, .Existing(t), req.op == "assign")
+    let _ = membership(mut c, i, .Existing(t), req.op == "assign")?
     i
 }
 

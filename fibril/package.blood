@@ -8,5 +8,5 @@ Package {
         Dep { name: "coag.campaign", caps: [.Fs, .Clock, .Env, .Scheduler], source: .Git { url: "https://github.com/elcoosp/coag.git", rev: "de60d4c096b4d5224091556265917881773c158a", path: "campaign" } }
         Dep { name: "coag.corpus", caps: [.Fs], source: .Git { url: "https://github.com/elcoosp/coag.git", rev: "de60d4c096b4d5224091556265917881773c158a", path: "corpus" } }
     ]
-    deps: [Dep { name: "circulation", source: .Git { url: "https://github.com/phren0logy/blood-circulation.git", rev: "b86ec998d9ac41a7dd94657a63dd83b40b455048" } }, Dep { name: "avidity", source: .Git { url: "https://github.com/phren0logy/blood-avidity.git", rev: "54189915e4a2747a6aef8a4a38c6ed2e92765b65", path: "avidity" } }]
+    deps: [Dep { name: "circulation", source: .Git { url: "https://github.com/phren0logy/blood-circulation.git", rev: "8490103e237381ca772c859871d30b8ebffe31e6" } }, Dep { name: "avidity", source: .Git { url: "https://github.com/phren0logy/blood-avidity.git", rev: "54189915e4a2747a6aef8a4a38c6ed2e92765b65", path: "avidity" } }]
 }

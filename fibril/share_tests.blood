@@ -48,7 +48,7 @@ test "a carried file gives two devices the same tag and leaves everything else b
         device("/phone", 22, ["create 0 draft marrow profile-b note-1", "create-tag 1 0 local"])?
         let review = run("--share /desk water")?
         // The old name travels, so the review has to show it.
-        assert review.starts_with("tag harbor\nharbor is renamed sea\nharbor is also called water\ncode ")
+        assert review.starts_with("tag harbor\nharbor is renamed sea\nsea is also called water\ncode ")
         let file = run("--send /desk ${code_of(review)} water")?
         for word in ["private", "marrow", "profile", "note", "create\\\""] { assert !file.contains(word) }
         let before = std.sys.Fs.read("/phone/catalogue.fibril")?

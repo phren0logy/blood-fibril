@@ -2191,5 +2191,33 @@ device, or have a clock high enough to block its later saves. The
 [drill](workflow/share.blood) uses one process per step. Four changes each made a test fail:
 sending everything about a tag, accepting any code, dropping the clock limit, and accepting
 items. The merge rules underneath are the ones in [Exchange](fibril/exchange_tests.blood).
-These are examples, not a proof. The file is not signed. It has not been carried between
-two real machines, and there is no undo.
+These are examples, not a proof. The file is not signed, and there is no undo.
+
+**Between two machines.** On 2026-12-29 the installed `3722582` command carried an invented
+tag from beefmarchy to the Mac. The Mac renamed it and sent it back. Both ended with the
+same ID and name. The Mac's draft, its other tag and the assignment stayed behind. A wrong
+code changed nothing. Strix ran the same steps between two of its own catalogues.
+
+**Installed.** That command is on all three machines, with backups. The Mac passed all
+218 tests. The pickers were not replaced.
+
+| Machine | CLI |
+| --- | --- |
+| beefmarchy, Strix | `e7d71480f89f` |
+| Mac | `a456270d0aff` |
+
+## A full clock refuses the edit
+
+Blood 0.0.26, after `3722582`, with Circulation `8490103`. Circulation orders edits with a
+64-bit clock. Before that revision, the last possible edit left a file that could not be
+opened again.
+
+**Rule.** When the clock is full, every edit is refused with `revision_exhausted`. The
+revision, items, tags and saved file stay as they were.
+
+**Evidence.** [Tests](fibril/clock_tests.blood) set the clock by hand and try six kinds of
+edit, at the limit and one tick before it, and three through the editor API. The one that
+still fits can be saved and read back. An approved edit that is refused cannot be confirmed
+again. It has to be typed and reviewed again, and the preview had already printed it in
+full. Changing a tag before recording the edit makes the tests fail. No real catalogue gets near this limit. A
+[tag file](fibril/share.blood) that could cause it is refused.
