@@ -14,6 +14,15 @@ evidence. Update this page at each handoff and remove what is finished.
 - `c086200` is [installed for testing](docs/picker.md#what-has-been-tested) on beefmarchy, Strix and
   the Mac. The general release is on hold until the user lifts it.
 
+## Restart after the shutdown of beefmarchy
+
+Work stopped cleanly on 2026-12-29. Nothing is half done, no build or install is running, and no
+helper is active on Strix or the Mac.
+
+1. Run `git fetch` and `git status`. `main` should match `origin/main`.
+2. Follow [Before the next change](#before-the-next-change). Nothing needs reinstalling.
+3. The first Linux picker build is slower, because its temporary build cache is lost.
+
 ## Finished most recently
 
 - **Blood 0.0.27.** Its silent changes were [checked](CLAIMS.md#blood-0027). Coag did not
