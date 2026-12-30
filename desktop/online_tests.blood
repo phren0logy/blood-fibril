@@ -174,8 +174,8 @@ test "picker search sends text to the named server only when every earlier step 
                         edited = (try std.sys.write_text("$dir/secret-path.md", "sink move")) is .Ok(_)
                     }
                     if case == .Retagged && !edited && (try std.sys.Fs.exists("$dir/revoke.started")) is .Ok(true) {
-                        let reply: Option<str> = try picker_cli("--store", "create-tag 2 0 late\nquit\n", dir)
-                        edited = (reply ?? "").ends_with("rev 3\n")
+                        let reply: Option<str> = try picker_cli("--store", "create-tag 3 0 late\nquit\n", dir)
+                        edited = (reply ?? "").ends_with("rev 5\n")
                     }
                     if (case == .Escaped || case == .Revoked) && !stopped && (try std.sys.Fs.exists("$dir/cancel.started")) is .Ok(true) {
                         stopped = true

@@ -63,7 +63,7 @@ create 0 file local - contractor-42
 preview create-tag 1 0 home/kitchen
 confirm
 find home
-preview remove 2 0 home/kitchen
+preview remove 3 0 home/kitchen
 cancel
 get 0
 quit

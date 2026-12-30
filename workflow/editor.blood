@@ -27,7 +27,7 @@ priv fn batch_drill(dir: str, other: str, tag: str) -> bool needs { std.sys.Fs, 
     let ids: Vec<str> = []
     for i in 0u64..2 {
         let key = 255 + 2 * i
-        let raw = api(dir, "{\"version\":1,\"op\":\"register\",\"revision\":${2 + i},\"app\":\"marrow\",\"account\":\"batches\",\"key\":\"$key\"}")?
+        let raw = api(dir, "{\"version\":1,\"op\":\"register\",\"revision\":${3 + i},\"app\":\"marrow\",\"account\":\"batches\",\"key\":\"$key\"}")?
         ids.push(first_id(raw) ?? { return false })
     }
     if ids[0] == ids[1] || ids.contains(other) { return false }
@@ -39,20 +39,20 @@ priv fn batch_drill(dir: str, other: str, tag: str) -> bool needs { std.sys.Fs, 
     let first = head.clone()
     first.push(plain[0].clone())
     first.push(none.clone())
-    if batch(dir, 1, 256)? != batch_reply(4, first) { return false }
+    if batch(dir, 1, 256)? != batch_reply(5, first) { return false }
     // Another program tags both drafts between the batches. The second reply
     // shows a new revision, so the caller cannot join it to the first.
     for i in 0u64..2 {
-        let _ = api(dir, "{\"version\":1,\"op\":\"assign\",\"revision\":${4 + i},\"id\":\"${ids[i]}\",\"tag\":\"$tag\"}")?
+        let _ = api(dir, "{\"version\":1,\"op\":\"assign\",\"revision\":${5 + i},\"id\":\"${ids[i]}\",\"tag\":\"$tag\"}")?
     }
     let store = std.sys.Fs.read("$dir/catalogue.fibril")?
-    if batch(dir, 257, 2)? != batch_reply(6, [tagged[1].clone(), none.clone()]) { return false }
+    if batch(dir, 257, 2)? != batch_reply(7, [tagged[1].clone(), none.clone()]) { return false }
     // Starting again reads both batches at one revision, with the same IDs.
     let again = move head
     again.push(tagged[0].clone())
     again.push(none.clone())
-    if batch(dir, 1, 256)? != batch_reply(6, again) { return false }
-    if batch(dir, 257, 2)? != batch_reply(6, [tagged[1].clone(), none]) { return false }
+    if batch(dir, 1, 256)? != batch_reply(7, again) { return false }
+    if batch(dir, 257, 2)? != batch_reply(7, [tagged[1].clone(), none]) { return false }
     std.sys.Fs.read("$dir/catalogue.fibril")? == store
 }
 
@@ -69,13 +69,13 @@ priv fn editor_drill() -> bool needs { std.sys.Fs, std.sys.Env, std.sys.Process 
         return false
     }
     let create = "{\"version\":1,\"op\":\"create_tag\",\"revision\":1,\"id\":\"$id\",\"name\":\"project\"}"
-    if api(dir, create)?.is_empty() || api(dir, create, 1)? != error_reply("stale", 2) { return false }
+    if api(dir, create)?.is_empty() || api(dir, create, 1)? != error_reply("stale", 3) { return false }
     if api(dir, r#"{"version":1,"op":"get","body":"private"}"#, 1)? != error_reply("invalid_request", 0) { return false }
     let read = api(dir, "{\"version\":1,\"op\":\"get\",\"id\":\"$id\"}")?
     let tag = id.replace(":1", ":2")
     let store = std.sys.Fs.read("$dir/catalogue.fibril")?
     let found = api(dir, r#"{"version":1,"op":"lookup","app":"marrow","account":"profile-a","keys":["opaque-8","opaque-7"]}"#)?
-    if found != "{\"version\":1,\"code\":\"ok\",\"revision\":2,\"objects\":[{\"id\":\"\",\"kind\":\"draft\",\"tags\":[]},{\"id\":\"$id\",\"kind\":\"draft\",\"tags\":[{\"id\":\"$tag\",\"name\":\"project\"}]}],\"capabilities\":[]}\n" { return false }
+    if found != "{\"version\":1,\"code\":\"ok\",\"revision\":3,\"objects\":[{\"id\":\"\",\"kind\":\"draft\",\"tags\":[]},{\"id\":\"$id\",\"kind\":\"draft\",\"tags\":[{\"id\":\"$tag\",\"name\":\"project\"}]}],\"capabilities\":[]}\n" { return false }
     if std.sys.Fs.read("$dir/catalogue.fibril")? != store || !batch_drill(dir, id, tag)? { return false }
-    read == "{\"version\":1,\"code\":\"ok\",\"revision\":2,\"objects\":[{\"id\":\"$id\",\"kind\":\"draft\",\"tags\":[{\"id\":\"$tag\",\"name\":\"project\"}]}],\"capabilities\":[]}\n"
+    read == "{\"version\":1,\"code\":\"ok\",\"revision\":3,\"objects\":[{\"id\":\"$id\",\"kind\":\"draft\",\"tags\":[{\"id\":\"$tag\",\"name\":\"project\"}]}],\"capabilities\":[]}\n"
 }

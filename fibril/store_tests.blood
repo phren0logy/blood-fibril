@@ -34,11 +34,11 @@ test "restart keeps local handle order through late prerequisites and writer col
     let _ = command(mut a, "create-tag 2 0 home")
     let original = Session { catalogue: offline(20) }
     let _ = submit(mut original, "create 0 file fs - mine")
-    for id in ["10:2", "10:3", "10:1"] {
+    for id in ["10:2", "10:3", "10:4", "10:1"] {
         let .Some(batch) = select_ops(a, [id.clone()]) else { assert false; return }
         assert deliver(mut original.catalogue, batch) == .Some(1)
     }
-    assert submit(mut original, "preview create-tag 4 0 private").starts_with("pending:")
+    assert submit(mut original, "preview create-tag 5 0 private").starts_with("pending:")
     let raw = encode_store(original.catalogue)
     let .Some(c) = decode_store(raw) else { assert false; return }
     let s = Session { catalogue: move c }
@@ -47,22 +47,23 @@ test "restart keeps local handle order through late prerequisites and writer col
     assert submit(mut s, "get 1") == "#1 file (unbound) []"
     assert submit(mut s, "find home") == "#2 file (unbound) [home]"
     assert submit(mut s, "confirm") == "error: no pending edit"
-    assert submit(mut s, "create 4 file fs - mine") == "existing #0"
+    assert submit(mut s, "create 5 file fs - mine") == "existing #0"
     assert submit(mut s, "assign 3 0 stale") == "error: stale revision"
-    let .Some(retry) = select_ops(a, ["10:1", "10:2", "10:3"]) else { assert false; return }
+    let .Some(retry) = select_ops(a, ["10:1", "10:2", "10:3", "10:4"]) else { assert false; return }
     assert deliver(mut s.catalogue, retry) == .Some(0)
     let conflict = offline(20)
     let _ = command(mut conflict, "create 0 url web - other")
     let _ = command(mut conflict, "create-tag 1 0 bad")
-    for id in ["20:1", "20:2"] {
+    for id in ["20:1", "20:2", "20:3"] {
         let .Some(batch) = select_ops(conflict, [id.clone()]) else { assert false; return }
         assert deliver(mut s.catalogue, batch).is_none()
     }
     assert encode_store(s.catalogue) == raw
-    assert submit(mut s, "create-tag 4 0 local") == "ok"
-    assert s.catalogue.revision == 5
+    assert submit(mut s, "create-tag 5 0 local") == "ok"
+    assert s.catalogue.revision == 7
     let .Some(ops) = history(s.catalogue) else { assert false; return }
-    assert ops[4] == Operation { id: "20:5", verb: "assign", object: "20:1", tag: "20:5", name: "local" }
+    assert ops[5] == Operation { id: "20:6", verb: "assign", tag: "20:6", name: "local" }
+    assert ops[6] == Operation { id: "20:7", verb: "assign", object: "20:1", tag: "20:6" }
 }
 
 test "invalid images fail closed and plaintext evidence stays outside the store" {
@@ -118,7 +119,7 @@ priv fn restart_matches(path: str) -> bool {
             let add = event == '+'
             let verb = if add && rev == 1 { "create-tag" } else if add { "assign" } else { "remove" }
             let _ = command(mut c, "$verb $rev 0 home")
-            if add != member { rev += 1 }
+            if add != member { rev += if verb == "create-tag" { 2 } else { 1 } }
             member = add
         }
         if c.revision != rev || c.objects.len() != 1 || c.objects[0].id != "20:1" { return false }
@@ -140,18 +141,18 @@ test "selected recovery reopens a separate writer and leaves the original privat
         let original = offline(7)
         let _ = command(mut original, "create 0 draft marrow profile-a 11")
         let _ = command(mut original, "create-tag 1 0 garden")
-        let _ = command(mut original, "create-tag 2 0 private")
+        let _ = command(mut original, "create-tag 3 0 private")
         assert publish("original", original) == .Saved
-        let .Some(batch) = select_ops(original, ["7:1", "7:2"]) else { assert false; return }
+        let .Some(batch) = select_ops(original, ["7:1", "7:2", "7:3"]) else { assert false; return }
         let fresh = offline(8)
-        assert deliver(mut fresh, batch) == .Some(2)
+        assert deliver(mut fresh, batch) == .Some(3)
         assert publish("fresh", fresh) == .Saved
         let .Some(reopened) = open_store("fresh") else { assert false; return }
         assert reopened.objects[0].binding.is_none()
         assert command(mut reopened, "find garden") == "#0 draft (unbound) [garden]"
         assert command(mut reopened, "find private") == "no matches"
-        assert command(mut reopened, "create 2 draft marrow profile-b 11") == "created #1"
-        assert reopened.objects[1].id == "8:3"
+        assert command(mut reopened, "create 3 draft marrow profile-b 11") == "created #1"
+        assert reopened.objects[1].id == "8:4"
         assert publish("fresh", reopened) == .Saved
         assert open_store("original") == .Some(original)
         assert open_store("fresh") == .Some(reopened)

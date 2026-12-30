@@ -7,13 +7,13 @@ priv fn initial_peer(writer: u64) -> Catalogue {
     let c = offline(writer)
     let _ = command(mut c, "create 0 draft marrow profile-$writer key-$writer")
     let _ = command(mut c, "create-tag 1 0 shared-$writer")
-    let _ = command(mut c, "create-tag 2 0 private-$writer")
+    let _ = command(mut c, "create-tag 3 0 private-$writer")
     c
 }
 
 priv fn receive_retry(path: str, batch: circulation.Batch, after: bool, blind: bool) -> bool needs { std.sys.Fs } {
     let .Some(trial) = open_store(path) else { return false }
-    if deliver(mut trial, batch) != .Some(2) { return false }
+    if deliver(mut trial, batch) != .Some(3) { return false }
     if after {
         provide { StopDirectoryFlush } {
             if publish(path, trial) != .Uncertain { return false }
@@ -24,12 +24,12 @@ priv fn receive_retry(path: str, batch: circulation.Batch, after: bool, blind: b
         }
     }
     let .Some(local) = open_store(path) else { return false }
-    let revision: u32 = if after { 5 } else { 3 }
+    let revision: u32 = if after { 8 } else { 5 }
     if local.revision != revision || command(mut local, "create-tag $revision 0 later-$path") != "ok" { return false }
     if publish(path, local) != .Saved { return false }
 
     let .Some(latest) = open_store(path) else { return false }
-    let expected: u64 = if after { 0 } else { 2 }
+    let expected: u64 = if after { 0 } else { 3 }
     if deliver(mut latest, batch) != .Some(expected) { return false }
     // Negative control simulates replacing the new state with a stale image.
     if blind { latest = move trial }
@@ -41,7 +41,7 @@ priv fn receive_retry(path: str, batch: circulation.Batch, after: bool, blind: b
 priv fn peer_ok(writer: u64, remote: u64, received: bool) -> bool needs { std.sys.Fs } {
     let .Some(c) = open_store("$writer") else { return false }
     if !received { return c == initial_peer(writer) }
-    if c.revision != 6 || c.objects.len() != 2 || c.tags.len() != 4 { return false }
+    if c.revision != 10 || c.objects.len() != 2 || c.tags.len() != 4 { return false }
     let raw = encode_store(c)
     if raw.contains("profile-$remote") || raw.contains("key-$remote") ||
         raw.contains("private-$remote") || raw.contains("later-$remote") { return false }
@@ -54,8 +54,8 @@ priv fn exchange_cuts(path: str) -> bool {
     provide { std.sys.MemFs } {
         let a = initial_peer(7)
         let b = initial_peer(8)
-        let .Some(left) = prepare_export(a, ["7:1", "7:2"]) else { return false }
-        let .Some(right) = prepare_export(b, ["8:1", "8:2"]) else { return false }
+        let .Some(left) = prepare_export(a, ["7:1", "7:2", "7:3"]) else { return false }
+        let .Some(right) = prepare_export(b, ["8:1", "8:2", "8:3"]) else { return false }
         if publish("7", a) != .Saved || publish("8", b) != .Saved { return false }
         for event in path.chars() {
             if event == 'a' || event == 'A' {
@@ -97,11 +97,11 @@ test "verify two peer selected recovery across interrupted publication and recei
 test "blind retry after uncertain publication loses the receiver edit" {
     assert exchange_cuts("A")
     provide { std.sys.MemFs } {
-        let .Some(right) = prepare_export(initial_peer(8), ["8:1", "8:2"]) else { assert false; return }
+        let .Some(right) = prepare_export(initial_peer(8), ["8:1", "8:2", "8:3"]) else { assert false; return }
         assert publish("7", initial_peer(7)) == .Saved
         assert receive_retry("7", right.batch, true, true)
         let .Some(lost) = open_store("7") else { assert false; return }
-        assert lost.revision == 5 && find_objects(lost, "later-7").is_empty()
+        assert lost.revision == 8 && find_objects(lost, "later-7").is_empty()
         assert find_objects(lost, "shared-8") == [1]
         assert !peer_ok(7, 8, true)
     }
@@ -137,13 +137,13 @@ test "lost reply rebuilds only approved metadata after both peers edit and reope
     provide { std.sys.MemFs } {
         let left = initial_peer(7)
         let right = initial_peer(8)
-        let .Some(frozen) = prepare_export(left, ["7:1", "7:2"]) else { assert false; return }
+        let .Some(frozen) = prepare_export(left, ["7:1", "7:2", "7:3"]) else { assert false; return }
         let raw = std.json.encode(reviewed(left, 8, frozen))
         assert !raw.contains("shared-7") && !raw.contains("private-7") && !raw.contains("profile-7")
         std.sys.write_text("approval", raw)?
-        assert deliver(mut right, frozen.batch) == .Some(2)
-        assert command(mut right, "create-tag 5 0 later-8") == "ok"
-        assert command(mut left, "create-tag 3 0 hidden") == "ok"
+        assert deliver(mut right, frozen.batch) == .Some(3)
+        assert command(mut right, "create-tag 8 0 later-8") == "ok"
+        assert command(mut left, "create-tag 5 0 hidden") == "ok"
         assert publish("sender", left) == .Saved && publish("receiver", right) == .Saved
         let .Some(s) = open_store("sender") else { assert false; return }
         let .Some(r) = open_store("receiver") else { assert false; return }
@@ -153,7 +153,7 @@ test "lost reply rebuilds only approved metadata after both peers edit and reope
         // Replay the very same approval after rollback, without filtering
         // against what the previously reopened destination had received.
         let missing = initial_peer(8)
-        assert deliver(mut missing, retry) == .Some(2)
+        assert deliver(mut missing, retry) == .Some(3)
         assert command(mut missing, "get 1") == "#1 draft (unbound) [shared-7]"
         assert !encode_store(missing).contains("hidden") && !encode_store(missing).contains("private-7")
         assert rebuild(s, 9, a).is_none()
@@ -162,9 +162,9 @@ test "lost reply rebuilds only approved metadata after both peers edit and reope
         changed.sender = 9
         assert rebuild(s, 8, changed).is_none()
         changed = a.clone()
-        changed.ids = ["7:1", "7:3"]
+        changed.ids = ["7:1", "7:2", "7:4"]
         assert rebuild(s, 8, changed).is_none()
-        changed.ids = ["7:2", "7:1"]
+        changed.ids = ["7:2", "7:1", "7:3"]
         assert rebuild(s, 8, changed).is_none()
         changed = a.clone()
         changed.digests[1] = "changed"

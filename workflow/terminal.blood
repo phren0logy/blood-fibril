@@ -46,7 +46,7 @@ priv fn terminal_trial(binary: str) -> bool needs { std.sys.Env, std.sys.Fs, std
     if status("--init", dir)? != .Code(0) { return false }
     let reg = api(dir, r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"isolated","key":"tty"}"#)?
     let id = first_id(reg) ?? { return false }
-    if !session("create 1 file fs - seed\ncreate-tag 2 1 afé/Δ\ncreate-tag 3 1 café/Δ\nquit\n", dir)?.ends_with("rev 4\n") { return false }
+    if !session("create 1 file fs - seed\ncreate-tag 2 1 afé/Δ\ncreate-tag 4 1 café/Δ\nquit\n", dir)?.ends_with("rev 6\n") { return false }
     let catalogue = std.sys.Fs.read("$dir/catalogue.fibril")?
     defer { let _: Option<str> = try tmux(t, ["kill-server"]) }
     for mode in ["cancelled", "browse", "ok"] {
@@ -81,7 +81,7 @@ priv fn terminal_trial(binary: str) -> bool needs { std.sys.Env, std.sys.Fs, std
     }
     if !multilingual(t, binary)? { return false }
     std.sys.Stdio.eprintln("ok: terminal multilingual search")
-    session("get 0\nquit\n", dir)?.ends_with("[café/Δ]\nrev 5\n")
+    session("get 0\nquit\n", dir)?.ends_with("[café/Δ]\nrev 7\n")
 }
 
 // Cancel once, then write the first listed tag to a file.

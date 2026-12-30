@@ -9,7 +9,7 @@ test "browsing goes on with the new tags after the catalogue changes, without th
         let p = State { active: true, notes: true, query: "sink", pending: true }
         assert settle(mut p, mut b)
         assert p.notes && p.results is .Some(found) && found.passages == 1
-        seed_more("create-tag 2 0 urgent")?
+        seed_more("create-tag 3 0 urgent")?
         // The open row belongs to the old catalogue. It is refused, not read.
         let _ = act(mut p, .Accept)
         assert settle(mut p, mut b)
@@ -32,7 +32,7 @@ test "a name typed from its middle is offered but still has to be selected" {
         let id = draft()?
         assert fibril.selection("/db", id) is .Some(bare) && !bare.tagged && bare.choices.is_empty()
         assert notice(State { source: fibril.selection("/db", id) }) is .Some((none, _)) && none == "No tags yet"
-        seed_more("create 1 file local - seed\ncreate-tag 2 1 home/Kitchen\ncreate-tag 3 1 kit\ncreate-tag 4 1 recipes\nalias 5 recipes home/cooking")?
+        seed_more("create 1 file local - seed\ncreate-tag 2 1 home/Kitchen\ncreate-tag 4 1 kit\ncreate-tag 6 1 recipes\nalias 8 recipes home/cooking")?
         let store = std.sys.Fs.read("/db/catalogue.fibril")?
         let p = State { source: fibril.selection("/db", id), active: true }
         let .Some(source) = p.source.clone() else { assert false; return }
@@ -69,7 +69,7 @@ test "a name in capitals is found by its lowercase spelling with a final sigma" 
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all("/db")?
         let id = draft()?
-        seed_more("create 1 file local - seed\ncreate-tag 2 1 ΟΔΟΣ\ncreate-tag 3 1 paths\nalias 4 paths ΔΡΟΜΟΣ")?
+        seed_more("create 1 file local - seed\ncreate-tag 2 1 ΟΔΟΣ\ncreate-tag 4 1 paths\nalias 6 paths ΔΡΟΜΟΣ")?
         let p = State { source: fibril.selection("/db", id), active: true }
         let .Some(source) = p.source.clone() else { assert false; return }
         for (query, label) in [("οδος", "ΟΔΟΣ"), ("δρομος", "paths  ·  alias ΔΡΟΜΟΣ")] {
@@ -85,7 +85,7 @@ test "a narrower search leaves nothing of the wider one behind" {
         // The first two passages tie on the words, in different notes.
         std.sys.write_text("/db/a.md", "# One\nred blue sink pond\n\n# Two\nred blue")?
         std.sys.write_text("/db/b.md", "# Three\nblue red")?
-        seed("create 0 file local - a\ncreate 1 file local - b\ncreate-tag 2 0 home\nassign 3 1 home\ncreate-tag 4 1 home/last")?
+        seed("create 0 file local - a\ncreate 1 file local - b\ncreate-tag 2 0 home\nassign 4 1 home\ncreate-tag 5 1 home/last")?
         let b = fibril.browser("/db", ["/db", "0", "a.md", "1", "b.md"])
         let p = State { active: true, notes: true }
         for (query, rows, last) in [("red blue sink pond", 3u64, "blue red"), ("#home red blue", 3, "blue red"), ("#home/last red blue", 1, "blue red")] {
@@ -142,7 +142,7 @@ test "rows under the same heading name their note and open their own notes, also
         assert settle(mut p, mut b)
         assert (p.preview ?? "").starts_with("b.md · Plan [") && (p.preview ?? "").ends_with("south")
         // A model's ranking names them too.
-        seed_more("assign 3 0 home")?
+        seed_more("assign 4 0 home")?
         let .Some(both) = fibril.browser("/db", ["/db", "0", "a.md", "1", "b.md"]) else { assert false; return }
         let job = fibril.prepare(mut both, "#home red")?
         let page = fibril.finish_job(mut both, move job, .Local, ["p2 2\np1 1\n"])?
@@ -216,7 +216,7 @@ test "listed note text goes as soon as its note changes, with no key pressed" {
         let _ = act(mut p, .Changed(""))
         let _ = act(mut p, .Accept)
         assert settle(mut p, mut b)
-        seed_more("create-tag 3 0 urgent")?
+        seed_more("create-tag 4 0 urgent")?
         assert expire(mut p, mut b) && notice(p).is_none()
     }
 }
@@ -224,14 +224,14 @@ test "listed note text goes as soon as its note changes, with no key pressed" {
 test "backing out during a catalogue change still returns to the row afterwards" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all("/db")?
-        seed("create 0 file local - one\ncreate-tag 1 0 home\ncreate-tag 2 0 urgent")?
+        seed("create 0 file local - one\ncreate-tag 1 0 home\ncreate-tag 3 0 urgent")?
         let b = fibril.browser("/db", [])
         let p = State { active: true, pending: true }
         assert settle(mut p, mut b)
         let _ = act(mut p, .Pick(1))
         let _ = act(mut p, .Accept)
         assert settle(mut p, mut b) && p.query == "#urgent"
-        seed_more("create-tag 3 0 garden")?
+        seed_more("create-tag 5 0 garden")?
         let _ = act(mut p, .Dismiss)
         assert settle(mut p, mut b)
         assert notice(p) is .Some((title, _)) && title == "Tags or notes changed"

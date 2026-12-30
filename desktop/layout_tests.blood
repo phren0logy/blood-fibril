@@ -37,7 +37,7 @@ test "a held shortcut changes the layout or opens a tag once" {
     provide { std.sys.MemFs, ui.WindowHost } {
         std.sys.Fs.make_dir_all("/db")?
         assert picker_cli("--init", "")? == ""
-        assert picker_cli("--store", "create 0 file local - one\ncreate-tag 1 0 home\ncreate-tag 2 0 urgent\nquit\n")?.ends_with("rev 3\n")
+        assert picker_cli("--store", "create 0 file local - one\ncreate-tag 1 0 home\ncreate-tag 3 0 urgent\nquit\n")?.ends_with("rev 5\n")
         let browser = fibril.browser("/db", [])
         let sh = ui.Window.headless(.Dark)
         defer sh.close()
@@ -63,7 +63,7 @@ test "every layout attaches the same tag and ignores the shortcut while composin
         assert picker_cli("--init", "")? == ""
         let reply = picker_cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
         let id = std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?
-        assert picker_cli("--store", "create 1 file local - seed\ncreate-tag 2 1 alpha\ncreate-tag 3 1 beta\nquit\n")?.ends_with("rev 4\n")
+        assert picker_cli("--store", "create 1 file local - seed\ncreate-tag 2 1 alpha\ncreate-tag 4 1 beta\nquit\n")?.ends_with("rev 6\n")
         let store = std.sys.Fs.read("/db/catalogue.fibril")?
         let browser: Option<fibril.Browser> = .None
         let next = key_event(ui.engine.EV_KEY, LAYOUT_KEY, 1)
@@ -133,7 +133,7 @@ test "clicks select, change layout and attach without losing the search field" {
         assert picker_cli("--init", "")? == ""
         let reply = picker_cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
         let id = std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?
-        let _ = picker_cli("--store", "create 1 file local - seed\ncreate-tag 2 1 alpha\ncreate-tag 3 1 beta\nquit\n")?
+        let _ = picker_cli("--store", "create 1 file local - seed\ncreate-tag 2 1 alpha\ncreate-tag 4 1 beta\nquit\n")?
         let p = picker.State { source: fibril.selection("/db", id) }
         picker.filter_rows(mut p)
         let sh = ui.Window.headless(.Dark)

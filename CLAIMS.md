@@ -24,7 +24,7 @@ even when different histories reach equivalent catalogues.
 | [Merge orders](fibril/tags_tests.blood) resolve all three IDs to the expected live names and survivors without duplicate membership, including after restart. | Three base tags, two objects, simultaneous A→B, B→C, C→A and one assignment through A. All ordered subsets compared with a hand-written outcome table. | 65 / 64 |
 | [Store codec](fibril/store_tests.blood) preserves membership, writer, object identity and revision. | One reference and tag, all sequences of up to four adds, removals and in-memory encode/decode restarts. No host I/O in this model. | 121 / 120 |
 | [Catalogue edits](fibril/catalogue_tests.blood) preserve unique membership. Only changed assignments advance the revision and log length. Repeated, stale and cancelled edits preserve state. | One created object, two tags, all sequences of zero through four actions. Actions are add or remove either tag, a stale assignment and a cancelled preview. Two independent flags and a counter specify expected results. | 1,555 / 1,554 |
-| [Selected delivery](fibril/exchange_tests.blood) exposes a match exactly when its create and assignment have arrived without the removal. An alias also needs its declaration. Immediate retries preserve the whole catalogue. | One writer, one receiver, one create, assignment, alias and removal. All ordered subsets, including 24 complete orders. Each selected entry travels alone and is immediately retried. | 65 / 64 |
+| [Selected delivery](fibril/exchange_tests.blood) exposes a match exactly when its create, tag and assignment have arrived without the removal. An alias also needs its declaration. Immediate retries preserve the whole catalogue. | One writer, one receiver, one create, tag, assignment, alias and removal. All ordered subsets, including 120 complete orders. Each selected entry travels alone and is immediately retried. | 326 / 325 |
 | [Concurrent delivery](fibril/exchange_tests.blood) produces the expected canonical and alias membership and revision for each delivered subset. | Two writers share a fixed create and assignment. Writer 10 adds an alias then removes. Writer 20 removes then reassigns. A third replica receives every ordered subset. The higher writer wins a tick tie. | 65 / 64 |
 | [Delayed evidence](fibril/scope_tests.blood) can display and preview only after a history consisting entirely of retries. Fresh scope requires both grant and membership. | One pending tagged request, a fixed peer removal and all histories of up to three retries, removals, revocations, cancellations or superseding searches. | 156 / 155 |
 | [Tag edits cannot grant access](fibril/scope_tests.blood). No text or location enters an unrestricted, canonical or alias request. | Two initial states (never granted and revoked), up to three assignments, removals or aliases on a fixed catalogue. | 80 / 78 |
@@ -2361,11 +2361,22 @@ review, and that a cancelled, changed or damaged file saves nothing. A save stop
 `cancelled`, until a fresh review is accepted. Offering every tag, or approving
 an unpainted review, made the picker tests fail. The desktop trial does both jobs in windows of their own.
 
-**Marrow, Fibril and Circulation.** On 2026-12-30 the picker wrote `radio/field` from an invented
+**Marrow, Fibril and Circulation.** On 2026-12-29 the picker wrote `radio/field` from an invented
 draft. Circulation `5e2a65a` released those 310 bytes, and the picker opened the released file where
 it was. Cancelling, changing a copy of the file and changing the catalogue saved nothing. After
 acceptance the tag was put on a local item and given an alias. Replay said "nothing new" and changed no
 bytes. All of it ran on beefmarchy in private windows. Circulation reports that a wrong label released no file.
+
+**No item IDs.** The Mac check of `7499e3d` found that a carried file could hold the ID of the item
+its tag was first put on, although the review said it held no list of what was tagged. The ID is a
+number that says nothing by itself, but it is still an assignment. `d06b58d` and the command had the same
+fault. Creating a tag now saves two entries, the tag and its first use, together or not at all, and only
+the first can go in a file. A [test](fibril/share_tests.blood) makes, merges and carries tags on two items and finds
+neither item's ID nor any entry about their use. The desktop trial and the two-process command check look for
+the draft's ID as well. Putting the old single entry back made that test fail. A tag made earlier still
+opens and works, but writing or accepting a file that names its item is refused. All 238 tests,
+the desktop and terminal trials, three pointer layouts and `verify` passed on beefmarchy. When one edit is
+left before the clock is full, a new tag is refused and nothing is saved.
 
 **Limits.** A picker without a named file reads only the home folder, and files are always
 written there. No Mac

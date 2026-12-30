@@ -112,16 +112,16 @@ test "remote removal drops late hits without exporting the note or granting the 
     let _ = command(mut a, "create 0 file laptop - key")
     let _ = command(mut a, "create-tag 1 0 home")
     let s = Search { root: "/notes", notes: [markdown("11:1", "secret.md", "sink")] }
-    let .Some(outbound) = select_ops(a, ["11:1", "11:2"]) else { assert false; return }
-    assert deliver(mut b, outbound) == .Some(2)
+    let .Some(outbound) = select_ops(a, ["11:1", "11:2", "11:3"]) else { assert false; return }
+    assert deliver(mut b, outbound) == .Some(3)
     let remote = Search {}
     let .Some(empty) = begin(mut remote, b, "sink", .Tagged("home"), 2) else { assert false; return }
     assert empty.input.passages.is_empty()
     let .Some(old) = begin(mut s, a, "sink", .Tagged("home"), 2) else { assert false; return }
     let reply = rank(old.input)
     assert reply == .Some([avidity.Hit { reason: .Lexical, id: "p1", score: 1 }])
-    assert command(mut b, "remove 2 0 home") == "ok"
-    let .Some(removal) = select_ops(b, ["22:3"]) else { assert false; return }
+    assert command(mut b, "remove 3 0 home") == "ok"
+    let .Some(removal) = select_ops(b, ["22:4"]) else { assert false; return }
     assert deliver(mut a, removal) == .Some(1)
     assert complete(mut s, a, old, reply) == "stale catalogue; search again"
     let .Some(fresh_request) = begin(mut s, a, "sink", .Tagged("home"), 2) else { assert false; return }
@@ -140,7 +140,7 @@ test "ranker failure keeps a saved draft editable without disclosing its binding
     let _ = submit(mut session, "create 0 draft editor alice draft-7")
     let _ = submit(mut session, "create-tag 1 0 home")
     let before = session.catalogue.clone()
-    let _ = submit(mut session, "preview create-tag 2 0 kitchen")
+    let _ = submit(mut session, "preview create-tag 3 0 kitchen")
     let s = Search {}
     let .Some(r) = begin(mut s, session.catalogue, "sink", .Tagged("home"), 2) else { assert false; return }
     let script = Script {}
@@ -175,31 +175,31 @@ test "removal invalidates old evidence but duplicate delivery preserves a fresh 
     let b = offline(20)
     let _ = command(mut a, "create 0 file local - note")
     let _ = command(mut a, "create-tag 1 0 amber")
-    let .Some(base) = select_ops(a, ["10:1", "10:2"]) else { assert false; return }
-    assert deliver(mut b, base) == .Some(2)
-    let _ = command(mut b, "remove 2 0 amber")
-    let .Some(batch) = select_ops(b, ["20:3"]) else { assert false; return }
+    let .Some(base) = select_ops(a, ["10:1", "10:2", "10:3"]) else { assert false; return }
+    assert deliver(mut b, base) == .Some(3)
+    let _ = command(mut b, "remove 3 0 amber")
+    let .Some(batch) = select_ops(b, ["20:4"]) else { assert false; return }
     let s = Search { root: "/notes", notes: [markdown("10:1", "one.md", "sink")] }
     let .Some(old) = begin(mut s, a, "sink", .Tagged("amber"), 1) else { assert false; return }
     let _ = complete(mut s, a, old, rank(old.input))
     assert preview_hit(s, a, 1).contains("sink")
     assert deliver(mut a, batch) == .Some(1)
-    assert a.revision == 3 && find_objects(a, "amber").is_empty()
+    assert a.revision == 4 && find_objects(a, "amber").is_empty()
     assert preview_hit(s, a, 1) == "preview unavailable"
     let .Some(now) = begin(mut s, a, "sink", .All, 1) else { assert false; return }
     let _ = complete(mut s, a, now, rank(now.input))
     let preview = preview_hit(s, a, 1)
     assert preview.contains("sink")
     assert deliver(mut a, batch) == .Some(0)
-    assert a.revision == 3 && preview_hit(s, a, 1) == preview
+    assert a.revision == 4 && preview_hit(s, a, 1) == preview
 }
 
 test "stale filtered search refreshes only current handles and never confirms an edit" {
     let session = Session { catalogue: notes_catalogue() }
     let s = selected_notes()
-    let _ = submit(mut session, "preview create-tag 3 1 urgent")
+    let _ = submit(mut session, "preview create-tag 4 1 urgent")
     let .Some(r) = begin(mut s, session.catalogue, "tile", .Tagged("home"), 2) else { assert false; return }
-    let _ = submit(mut session, "assign 3 0 home")
+    let _ = submit(mut session, "assign 4 0 home")
     let result = complete(mut s, session.catalogue, r, .Some([avidity.Hit { reason: .Lexical, id: "p2", score: 1 }]))
     assert result == "stale catalogue; search again\nTagged #0 file\nTagged #1 file"
     assert s.previews.is_empty()

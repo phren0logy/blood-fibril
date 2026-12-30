@@ -65,18 +65,18 @@ priv struct Seat {
 priv enum Trial { Existing, MissingChord, ImmediateChord, Pointer }
 
 priv fn expected_attachment(trial: Trial, reply: str, read: str) -> bool {
-    if trial is .MissingChord { return reply == "cancelled" && read.ends_with("[]\nrev 5\n") }
-    reply == "ok" && read.ends_with("[café/Δ]\nrev 6\n")
+    if trial is .MissingChord { return reply == "cancelled" && read.ends_with("[]\nrev 8\n") }
+    reply == "ok" && read.ends_with("[café/Δ]\nrev 9\n")
 }
 
 test "only the missing activation trial accepts cancellation" {
-    let unchanged = "[]\nrev 5\n"
-    let exact = "[café/Δ]\nrev 6\n"
+    let unchanged = "[]\nrev 8\n"
+    let exact = "[café/Δ]\nrev 9\n"
     assert expected_attachment(.MissingChord, "cancelled", unchanged)
     assert !expected_attachment(.MissingChord, "ok", exact)
     for trial in [Trial.ImmediateChord, Trial.Existing] {
         assert !expected_attachment(trial, "cancelled", unchanged)
-        assert !expected_attachment(trial, "ok", "[afé/Δ]\nrev 6\n")
+        assert !expected_attachment(trial, "ok", "[afé/Δ]\nrev 9\n")
         assert expected_attachment(trial, "ok", exact)
     }
 }
@@ -89,8 +89,8 @@ priv fn first_key(seat: Seat, binary: str, trial: Trial) -> bool
     if status("--init", dir)? != .Code(0) { return false }
     let reg = api(dir, r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"isolated","key":"first"}"#)?
     let id = first_id(reg) ?? { return false }
-    let seed = session("create 1 file fs - seed\ncreate-tag 2 1 afé/Δ\ncreate-tag 3 1 café/Δ\ncreate-tag 4 1 café/A\nquit\n", dir)?
-    if !seed.ends_with("rev 5\n") { return false }
+    let seed = session("create 1 file fs - seed\ncreate-tag 2 1 afé/Δ\ncreate-tag 4 1 café/Δ\ncreate-tag 6 1 café/A\nquit\n", dir)?
+    if !seed.ends_with("rev 8\n") { return false }
     let app = std.sys.spawn_io(isolated(binary, seat.dir, seat.display, [dir.clone(), id]), std.sys.SpawnOptions.piped())?
     defer std.sys.IoChild.abort(move app)
     app.close_stdin()
@@ -103,7 +103,7 @@ priv fn first_key(seat: Seat, binary: str, trial: Trial) -> bool
         // A truncated suffix is itself a valid tag. It must not confirm
         // against the pre-blur prefix while the field is suspended.
         let _ = std.sys.Process.run(isolated("/usr/bin/wtype", seat.dir, seat.display, ["/A", "-k", "Down", "-M", "ctrl", "-k", "Return", "-m", "ctrl"]))?
-        if app.wait_within(200000000)?.is_some() || !session("get 0\nquit\n", dir)?.ends_with("[]\nrev 5\n") {
+        if app.wait_within(200000000)?.is_some() || !session("get 0\nquit\n", dir)?.ends_with("[]\nrev 8\n") {
             std.sys.Stdio.eprintln("input after focus loss escaped the resume prompt")
             return false
         }
@@ -142,8 +142,8 @@ priv fn desktop_trial(binary: str, trial: Trial, probe: str = "", online: str = 
     if status("--init", dir)? != .Code(0) { return false }
     let reg = api(dir, r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"private-account","key":"private-key"}"#)?
     let id = first_id(reg) ?? { return false }
-    let seed = session("create 1 file fs - seed\ncreate-tag 2 1 amber\ncreate-tag 3 1 kitchen/a\ncreate-tag 4 1 kitchen/b\nquit\n", dir)?
-    if !seed.ends_with("rev 5\n") { return false }
+    let seed = session("create 1 file fs - seed\ncreate-tag 2 1 amber\ncreate-tag 4 1 kitchen/a\ncreate-tag 6 1 kitchen/b\nquit\n", dir)?
+    if !seed.ends_with("rev 8\n") { return false }
     let seat = launch_child(isolated("/usr/bin/wtype", dir, display, ["-s", "300000"]))?
     defer std.sys.IoChild.abort(move seat)
     if trial is .Pointer { return pointer_trial(move host, binary, probe)? }
@@ -153,9 +153,9 @@ priv fn desktop_trial(binary: str, trial: Trial, probe: str = "", online: str = 
     if !browse_trial(host, binary)? { return false }
     if !carry_trial(host, binary)? || !job_trial(host, binary)? { return false }
     if !first_key(host, binary, .Existing)? { return false }
-    let seed_more = "alias 7 orange kitchen\n"
-    for i in 0..8 { seed_more.push("create-tag ${8+i} 1 shelf/$i\n") }
-    if !session(seed_more, dir)?.ends_with("rev 16\n") { return false }
+    let seed_more = "alias 10 orange kitchen\n"
+    for i in 0..8 { seed_more.push("create-tag ${11 + 2 * i} 1 shelf/$i\n") }
+    if !session(seed_more, dir)?.ends_with("rev 27\n") { return false }
     navigation_trial(host, binary, id)?
 }
 
@@ -189,7 +189,7 @@ priv fn attach_trial(host: Seat, binary: str, id: str) -> bool
         }
         if mode == "stale" {
             let _ = std.sys.Process.run(isolated("/usr/bin/swaymsg", dir, display, ["-s", "$dir/$ipc", "[app_id=fibrilprior] focus"]))?
-            if !session("rename 5 amber orange\nquit\n", dir)?.ends_with("rev 6\n") { return false }
+            if !session("rename 8 amber orange\nquit\n", dir)?.ends_with("rev 9\n") { return false }
             let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["away"]))?
             let _ = std.sys.Process.run(isolated("/usr/bin/swaymsg", dir, display, ["-s", "$dir/$ipc", "[app_id=fibrilpicker] focus"]))?
             let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, display, ["-M", "ctrl", "-k", "Return", "-m", "ctrl"]))?
@@ -210,8 +210,8 @@ priv fn attach_trial(host: Seat, binary: str, id: str) -> bool
         let seen = std.sys.Fs.read_text(control)?
         if seen != typed { std.sys.Stdio.eprintln("focus return $mode got ${std.json.encode(seen)}"); return false }
         let read = api(dir, "{\"version\":1,\"op\":\"get\",\"id\":\"$id\"}")?
-        let rev: u32 = if mode == "ok" { 7 } else if mode == "stale" { 6 } else { 5 }
-        let tag = id.replace(":1", ":5")
+        let rev: u32 = if mode == "ok" { 10 } else if mode == "stale" { 9 } else { 8 }
+        let tag = id.replace(":1", ":7")
         let tags = if mode == "ok" { "[{\"id\":\"$tag\",\"name\":\"kitchen/b\"}]" } else { "[]" }
         if read != "{\"version\":1,\"code\":\"ok\",\"revision\":$rev,\"objects\":[{\"id\":\"$id\",\"kind\":\"draft\",\"tags\":$tags}],\"capabilities\":[]}\n" { std.sys.Stdio.eprintln("membership mismatch $read"); return false }
         std.sys.Stdio.eprintln("ok: $mode and keyboard return")
@@ -235,13 +235,13 @@ priv fn navigation_trial(host: Seat, binary: str, id: str) -> bool
         ["-M", "ctrl", "k", "-m", "ctrl", "shelf", "-k", "Page_Down", "-M", "ctrl", "-k", "Page_Up", "-m", "ctrl", "-M", "ctrl", "-k", "Return", "-m", "ctrl"]
     ]
     let expected = [
-        "[kitchen/b]\nrev 16\n",
-        "[kitchen/b]\nrev 16\n",
-        "[kitchen/b]\nrev 16\n",
-        "[kitchen/b, orange]\nrev 17\n",
-        "[kitchen/b, orange, shelf/6]\nrev 18\n",
-        "[kitchen/b, orange, shelf/6, shelf/7]\nrev 19\n",
-        "[kitchen/b, orange, shelf/6, shelf/7, shelf/0]\nrev 20\n"
+        "[kitchen/b]\nrev 27\n",
+        "[kitchen/b]\nrev 27\n",
+        "[kitchen/b]\nrev 27\n",
+        "[kitchen/b, orange]\nrev 28\n",
+        "[kitchen/b, orange, shelf/6]\nrev 29\n",
+        "[kitchen/b, orange, shelf/6, shelf/7]\nrev 30\n",
+        "[kitchen/b, orange, shelf/6, shelf/7, shelf/0]\nrev 31\n"
     ]
     for i in 0..cases.len() {
         let app = std.sys.spawn_io(isolated(binary, dir, display, [dir.clone(), id.clone()]), std.sys.SpawnOptions.piped())?
@@ -361,7 +361,7 @@ priv fn job_trial(host: Seat, binary: str) -> bool
     let (desk, laptop) = ("$root/desk", "$root/laptop")
     for dir in [root.clone(), desk.clone(), laptop.clone()] { std.sys.Fs.create_dir(dir)? }
     if status("--init", desk)? != .Code(0) || status("--init", laptop)? != .Code(0) { return false }
-    if !session("create 0 draft marrow demo one\ncreate-tag 1 0 radio/field\ncreate 2 file local - list\ncreate-tag 3 1 rations\nquit\n", desk)?.ends_with("rev 4\n") { return false }
+    if !session("create 0 draft marrow demo one\ncreate-tag 1 0 radio/field\ncreate 3 file local - list\ncreate-tag 4 1 rations\nquit\n", desk)?.ends_with("rev 6\n") { return false }
     let reply = api(desk, r#"{"version":1,"op":"lookup","app":"marrow","account":"demo","keys":["one"]}"#)?
     let draft = reply.split("\"id\":\"")[1].split("\"")[0].clone()
     let before = std.sys.Fs.read_text("$desk/catalogue.fibril")?
@@ -372,7 +372,7 @@ priv fn job_trial(host: Seat, binary: str) -> bool
     if !answer.starts_with("0 /") || !answer.ends_with(".txt\n") { std.sys.Stdio.eprintln("no file from the job, got $answer"); return false }
     let written = answer[2..answer.len()-1].clone()
     let text = std.sys.Fs.read_text(written)?
-    if text.contains("rations") || std.sys.Fs.read_text("$desk/catalogue.fibril")? != before { std.sys.Stdio.eprintln("the job carried too much, or changed the catalogue"); return false }
+    if text.contains("rations") || text.contains("$draft\\") || std.sys.Fs.read_text("$desk/catalogue.fibril")? != before { std.sys.Stdio.eprintln("the job carried too much, or changed the catalogue"); return false }
     let released = "$root/released"
     std.sys.write_text(released, text)?
     let empty = std.sys.Fs.read_text("$laptop/catalogue.fibril")?
@@ -386,7 +386,7 @@ priv fn job_trial(host: Seat, binary: str) -> bool
 
 // Run one job, pressing `keys` until it closes. The answer is its code and output.
 priv fn job(host: Seat, binary: str, move args: Vec<str>, keys: Vec<str>) -> str
-    needs { std.sys.Process, std.sys.Clock }
+    needs { std.sys.Process }
     fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
     let app = std.sys.spawn_io(isolated(binary, host.dir, host.display, move args), std.sys.SpawnOptions.piped())?
     defer std.sys.IoChild.abort(move app)

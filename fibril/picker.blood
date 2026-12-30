@@ -170,8 +170,8 @@ priv fn kitchen() -> str {
         let s = Search {}
         let rows: Vec<str> = []
         for line in [
-            "find home", "create 8 file local - note", "collection /notes", "allow 4 quote.md",
-            "search-all move the sink", "search home/kitchen move the sink", "assign 9 4 home/kitchen",
+            "find home", "create 10 file local - note", "collection /notes", "allow 4 quote.md",
+            "search-all move the sink", "search home/kitchen move the sink", "assign 11 4 home/kitchen",
             "search home/kitchen move the sink", "show 1", "start home/kitchen move the sink"
         ] {
             rows.push("> $line")

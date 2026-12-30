@@ -10,7 +10,7 @@ priv fn share_drill() -> bool needs { std.sys.Fs, std.sys.Env, std.sys.Process }
         std.sys.Fs.make_dir_all(dir)?
         if status("--init", dir)? != .Code(0) { return false }
     }
-    if session("create 0 draft marrow profile note-7\ncreate-tag 1 0 harbor\ncreate-tag 2 0 private\nquit\n", desk)?.is_empty() { return false }
+    if session("create 0 draft marrow profile note-7\ncreate-tag 1 0 harbor\ncreate-tag 3 0 private\nquit\n", desk)?.is_empty() { return false }
     let offer = invoke([], ["--share", desk.clone(), "harbor"], 0)?
     let .Some(sent) = after_code(offer) else { return false }
     let path = tmp.join("tags.txt")?
@@ -20,7 +20,8 @@ priv fn share_drill() -> bool needs { std.sys.Fs, std.sys.Env, std.sys.Process }
         !invoke([], ["--send", desk.clone(), sent.clone(), path.clone(), "harbor"], 5)?.is_empty() ||
         std.sys.Fs.read(path)? != std.bytes.of_str("older") { return false }
     let file = sent_file(tmp.join("new.txt")?, desk, sent, "harbor")?
-    if file.is_empty() || file.contains("private") || file.contains("note-7") { return false }
+    let item = first_id(api(desk, r#"{"version":1,"op":"find","name":"private"}"#)?) ?? { return false }
+    if file.is_empty() || file.contains("$item\\") || file.contains("private") || file.contains("note-7") { return false }
     let review = invoke(std.bytes.of_str(file), ["--receive", phone.clone()], 0)?
     let .Some(approved) = after_code(review) else { return false }
     if !review.starts_with("new tag harbor\n") { return false }
@@ -47,7 +48,7 @@ priv fn carried_change(desk: str, phone: str) -> bool needs { std.sys.Fs, std.sy
     let look = r#"{"version":1,"op":"lookup","app":"marrow","account":"profile","keys":["note-7","3"]}"#
     let none = r#"{"id":"","kind":"draft","tags":[]}"#
     if api(phone, assign)?.is_empty() || api(phone, look)? != batch_reply(3, [none.clone(), tagged(draft, old, "harbor")]) { return false }
-    if session("create-tag 3 0 sea\nmerge 4 harbor sea\nrename 5 sea ocean\nquit\n", desk)?.is_empty() { return false }
+    if session("create-tag 5 0 sea\nmerge 7 harbor sea\nrename 8 sea ocean\nquit\n", desk)?.is_empty() { return false }
     let .Some(sent) = after_code(invoke([], ["--share", desk.clone(), "ocean"], 0)?) else { return false }
     let file = sent_file("$desk/second.txt", desk, sent, "ocean")?
     let review = invoke(std.bytes.of_str(file), ["--receive", phone.clone()], 0)?

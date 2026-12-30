@@ -164,12 +164,20 @@ priv fn draw_results(p: picker.State, r: fibril.Results, c: Pens, width: u16, mu
     for i in 0..page.len() { draw_row(p, start + i, "●", picker.row_id(page[i]), labels[i], c, mut v) }
 }
 
+// What the empty map says about the list next to it.
+priv fn beside(p: picker.State) -> str {
+    if p.listing { return "From your other device" }
+    if p.file.is_some() { return "Only this tag is carried" }
+    if p.job.is_none() { return "No further tags from here" }
+    if p.results is .Some(r) && !r.rows.is_empty() { "Choose one tag to carry" } else { "" }
+}
+
 // Where the highlighted row leads. Only names already in the catalogue appear.
 priv fn draw_map(p: picker.State, c: Pens, mut v: tui.View<picker.Act>) {
     let names = picker.links(p)
     let count = names.len()
     v.col(tui.Box { width: tui.Sizing.fixed(34), background: c.field, padding: tui.Insets.xy(1, 0), clip: true }) { mut v =>
-        if count == 0 { v.text(if p.listing { "From your other device" } else if p.file.is_some() { "Only this tag is carried" } else { "No further tags from here" }, tui.TextOptions { foreground: c.quiet }); return }
+        if count == 0 { v.text(beside(p), tui.TextOptions { foreground: c.quiet }); return }
         for i in 0..count {
             v.row(tui.Box { gap: 1 }) { mut v =>
                 v.text(if i + 1 == count { "└─" } else { "├─" }, tui.TextOptions { foreground: c.mark })

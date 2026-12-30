@@ -46,8 +46,8 @@ priv fn carried(from: str, to: str, tag: str) -> str needs { std.sys.Fs, std.sys
 
 test "a carried file gives two devices the same tag and leaves everything else behind" {
     provide { std.sys.MemFs, std.sys.Random.Fixed } {
-        device("/desk", 11, ["create 0 draft marrow profile-a note-7", "create-tag 1 0 harbor", "rename 2 harbor sea",
-            "create-tag 3 0 private", "alias 4 sea water"])?
+        device("/desk", 11, ["create 0 draft marrow profile-a note-7", "create-tag 1 0 harbor", "rename 3 harbor sea",
+            "create-tag 4 0 private", "alias 6 sea water"])?
         device("/phone", 22, ["create 0 draft marrow profile-b note-1", "create-tag 1 0 local"])?
         let review = run("--share /desk water")?
         // The old name travels, so the review has to show it.
@@ -60,8 +60,8 @@ test "a carried file gives two devices the same tag and leaves everything else b
         assert std.sys.Fs.read("/phone/catalogue.fibril")? == before
         assert run("--accept /phone ${code_of(offer)}", file)? == "saved\n"
         let phone = store("/phone")
-        assert phone.objects.len() == 1 && command(mut phone, "assign 5 0 sea") == "ok"
-        assert command(mut phone, "rename 6 sea ocean") == "ok"
+        assert phone.objects.len() == 1 && command(mut phone, "assign 6 0 sea") == "ok"
+        assert command(mut phone, "rename 7 sea ocean") == "ok"
         assert publish("/phone/catalogue.fibril", phone) == .Saved
         // The reply renames a tag in use, so the item that shows it is listed.
         let back = carried("/phone", "/desk", "ocean")?
@@ -77,7 +77,7 @@ test "a carried file gives two devices the same tag and leaves everything else b
 test "tags made separately with one name join, and a received merge is shown before it is saved" {
     provide { std.sys.MemFs, std.sys.Random.Fixed } {
         device("/a", 11, ["create 0 file local - one", "create-tag 1 0 home"])?
-        device("/b", 22, ["create 0 file local - two", "create-tag 1 0 home", "create-tag 2 0 house"])?
+        device("/b", 22, ["create 0 file local - two", "create-tag 1 0 home", "create-tag 3 0 house"])?
         assert carried("/a", "/b", "home")?.starts_with("your home is now the same tag as theirs\ncode ")
         assert carried("/b", "/a", "home")?.starts_with("your home is now the same tag as theirs\ncode ")
         let _ = carried("/b", "/a", "house")?
@@ -106,7 +106,7 @@ test "a changed file, tag or catalogue needs a new review and changes nothing" {
         assert run("--send /a $shown /missing/tags.txt home", "", 5)? == "cannot create a file there\n"
         let approved = code_of(run("--receive /b", file)?)
         let a = store("/a")
-        assert command(mut a, "rename 2 home secret") == "ok" && publish("/a/catalogue.fibril", a) == .Saved
+        assert command(mut a, "rename 3 home secret") == "ok" && publish("/a/catalogue.fibril", a) == .Saved
         assert run("--send /a $shown /late.txt secret", "", 5)?.contains("review them again")
         let newer = sent("/a", "secret")?
         let before = std.sys.Fs.read("/b/catalogue.fibril")?
@@ -124,13 +124,13 @@ test "a changed file, tag or catalogue needs a new review and changes nothing" {
 
 test "a file with anything but a sound tag history is refused" {
     provide { std.sys.MemFs, std.sys.Random.Fixed } {
-        device("/a", 11, ["create 0 file local - one", "create-tag 1 0 home", "remove 2 0 home"])?
+        device("/a", 11, ["create 0 file local - one", "create-tag 1 0 home", "remove 3 0 home"])?
         device("/b", 22, ["create 0 file local - two", "create-tag 1 0 kept"])?
         let before = std.sys.Fs.read("/b/catalogue.fibril")?
         let good = sent("/a", "home")?
         let a = store("/a")
         // Selected by hand: an item, and what is attached to it.
-        for ids in [["11:1", "11:2"], ["11:2", "11:3"]] {
+        for ids in [["11:1", "11:2"], ["11:2", "11:4"]] {
             let copy = circulation.Replica.new(0)
             if select_ops(a, [id.clone() for id in ids]) is .Some(batch) { assert copy.apply(batch)? == 2 }
             assert run("--receive /b", "$PARCEL\n${copy.snapshot()}\n", 5)?.contains("not a Fibril tag file")
@@ -144,6 +144,32 @@ test "a file with anything but a sound tag history is refused" {
             assert run("--receive /b", bad, 5)?.contains("not a Fibril tag file")
         }
         assert std.sys.Fs.read("/b/catalogue.fibril")? == before
+    }
+}
+
+// The number of an item says nothing by itself, but beside a tag it says what
+// was tagged. No carried file may hold one.
+test "a carried file never says which item a tag was made for" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed } {
+        device("/a", 11, ["create 0 draft marrow profile note-7", "create 1 file local - other", "create-tag 2 0 home",
+            "assign 4 1 home", "create-tag 5 1 work", "merge 7 work home"])?
+        let file = sent("/a", "home")?
+        assert file.contains("11:3") && file.contains("11:6") && file.contains("home")
+        for item in ["11:1\\", "11:2\\", "11:4", "11:5", "11:7"] { assert !file.contains(item) }
+        let c = offline(33)
+        let id = "33:2"
+        let _ = command(mut c, "create 0 draft marrow profile note-7")
+        // Written before the tag and its first use were separate entries.
+        record(mut c, Operation { id: id.clone(), verb: "assign", object: "33:1", tag: id.clone(), name: "old" })?
+        assert publish("/a/catalogue.fibril", c) == .Saved
+        let before = std.sys.Fs.read("/a/catalogue.fibril")?
+        assert find_objects(store("/a"), "old") == [0]
+        assert run("--share /a old", "", 5)?.contains("was made by an older version and names an item")
+        let copy = circulation.Replica.new(0)
+        if select_ops(store("/a"), ["33:2"]) is .Some(batch) { assert copy.apply(batch)? == 1 }
+        device("/b", 22, ["create 0 file local - two"])?
+        assert run("--receive /b", "$PARCEL\n${copy.snapshot()}\n", 5)?.contains("not a Fibril tag file")
+        assert std.sys.Fs.read("/a/catalogue.fibril")? == before
     }
 }
 

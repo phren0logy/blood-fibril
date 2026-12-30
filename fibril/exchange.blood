@@ -32,6 +32,7 @@ priv fn next_id(c: Catalogue) -> str {
 
 // Record first, then change the tags, so a refusal leaves both as they were.
 priv fn record(mut c: Catalogue, change: Operation) fails { Refusal } {
+    if c.revision == std.u32.MAX { fail Refusal { reason: "revision_exhausted" } }
     c.journal.replica.append(DOCUMENT, std.json.encode(change)) ?? { fail Refusal { reason: "revision_exhausted" } }
     c.revision += 1
 }
@@ -63,8 +64,12 @@ priv fn well_formed(op: Operation) -> bool {
     if op.verb == "alias" || op.verb == "rename" {
         return op.object.is_empty() && op.tag != op.id && valid(op.name)
     }
+    let defines = op.tag == op.id
+    if defines && op.object.is_empty() { return op.verb == "assign" && valid(op.name) }
     if !valid_id(op.object) || op.object == op.id || op.object == op.tag { return false }
-    if op.tag == op.id { return op.verb == "assign" && valid(op.name) }
+    // Older stores named the first tagged item here. They still open, but a
+    // tag file refuses such an entry.
+    if defines { return op.verb == "assign" && valid(op.name) }
     (op.verb == "assign" || op.verb == "remove") && op.name.is_empty()
 }
 
@@ -180,13 +185,13 @@ priv fn exchange_demo() -> str {
     let right = offline(22)
     let _ = command(mut left, "create 0 file laptop - local-key")
     let _ = command(mut left, "create-tag 1 0 home/kitchen")
-    let _ = command(mut left, "create-tag 2 0 private")
+    let _ = command(mut left, "create-tag 3 0 private")
     let _ = command(mut right, "create 0 draft editor alice saved")
-    let .Some(outbound) = select_ops(left, ["11:1", "11:2"]) else { return "selection failed" }
+    let .Some(outbound) = select_ops(left, ["11:1", "11:2", "11:3"]) else { return "selection failed" }
     let .Some(added) = deliver(mut right, outbound) else { return "delivery failed" }
     let .Some(retry) = deliver(mut right, outbound) else { return "retry failed" }
-    let _ = command(mut right, "create-tag 3 1 quotes")
-    let .Some(reply) = select_ops(right, ["22:4"]) else { return "selection failed" }
+    let _ = command(mut right, "create-tag 4 1 quotes")
+    let .Some(reply) = select_ops(right, ["22:5", "22:6"]) else { return "selection failed" }
     let .Some(_) = deliver(mut left, reply) else { return "delivery failed" }
     "received $added, retry $retry\nleft: ${describe(left, 0)}\nright: ${describe(right, 1)}"
 }

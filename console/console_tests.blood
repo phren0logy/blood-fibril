@@ -16,8 +16,8 @@ priv fn drafts(names: [str]) -> str needs { std.sys.Fs } fails { std.sys.IoError
     assert cli("--init", "")? == ""
     let reply = cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
     let lines = "create 1 file local - seed\n"
-    for i in 0..names.len() { lines.push("create-tag ${i + 2} 1 ${names[i]}\n") }
-    assert cli("--store", "${lines}quit\n")?.ends_with("rev ${names.len() + 2}\n")
+    for i in 0..names.len() { lines.push("create-tag ${2 * i + 2} 1 ${names[i]}\n") }
+    assert cli("--store", "${lines}quit\n")?.ends_with("rev ${2 * names.len() + 2}\n")
     std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?.clone()
 }
 
@@ -170,7 +170,7 @@ test "a wide terminal follows a tag link and returns, and a small one refuses" {
         for i in 0..80 { body.push("sink line$i word word word word word word ") }
         std.sys.write_text("/notes/a.md", body)?
         assert cli("--init", "")? == ""
-        assert cli("--store", "create 0 file local - one\ncreate-tag 1 0 home\ncreate-tag 2 0 urgent\nquit\n")?.ends_with("rev 3\n")
+        assert cli("--store", "create 0 file local - one\ncreate-tag 1 0 home\ncreate-tag 3 0 urgent\nquit\n")?.ends_with("rev 5\n")
         let store = std.sys.Fs.read("/db/catalogue.fibril")?
         let browser = fibril.browser("/db", ["/notes", "0", "a.md"])
         let p = picker.State { active: true }
@@ -272,9 +272,29 @@ test "a job in the terminal has no search field and answers when it is done" {
         let app = tui.TestApp.new<picker.Act>(110, 26)
         paint(p, mut s, mut app)
         assert app.contains("Nothing was saved") && app.contains("Enter Review") && !app.contains("#tag, words")
+        assert !app.contains("No further tags") && !app.contains("Choose one tag")
         feed(mut p, mut s, mut app, "alpha\u{f}\u{13}", mut browser)
         assert app.contains("Nothing was saved") && p.query.is_empty() && !p.closed
         feed(mut p, mut s, mut app, "\u{1b}[27u", mut browser)
         assert p.closed && p.reply == "cancelled"
+    }
+}
+
+test "a draft with two tags offers only those in the terminal" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/home")?
+        std.sys.Fs.make_dir_all("/db")?
+        assert cli("--init", "")? == ""
+        let _ = cli("--store", "create 0 draft marrow profile a\ncreate-tag 1 0 alpha\ncreate-tag 3 0 beta\nquit\n")?
+        let reply = cli("--api", r#"{"version":1,"op":"lookup","app":"marrow","account":"profile","keys":["a"]}"#)?
+        let draft = std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?.clone()
+        let browser = fibril.browser("/db", [])
+        let p = picker.State { active: true, folder: "/home" }
+        assert picker.configure(mut p, ["/db", "--carry", draft]) == .Some(3)
+        assert picker.start_job(mut p, mut browser)
+        let s = screen(p)
+        let app = tui.TestApp.new<picker.Act>(110, 26)
+        feed(mut p, mut s, mut app, "", mut browser)
+        assert app.contains("#alpha") && app.contains("#beta") && app.contains("Choose one tag to carry")
     }
 }

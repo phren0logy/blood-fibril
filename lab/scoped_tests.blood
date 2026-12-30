@@ -21,7 +21,7 @@ test "optional CPU scope permits lexical progress and rejects revoked and supers
             assert picker(mut s, mut session, "create $i file local - item-$i") == "created #$i"
             if i != 11 { assert picker(mut s, mut session, "allow $i $i.md").ends_with("Current") }
         }
-        for line in ["create-tag 12 2 travel", "assign 13 3 travel", "assign 14 11 travel"] {
+        for line in ["create-tag 12 2 travel", "assign 14 3 travel", "assign 15 11 travel"] {
             assert picker(mut s, mut session, line) == "ok"
         }
         let c = session.catalogue.clone()
@@ -91,7 +91,7 @@ test "delivered pond needs explicit local approval and a live grant at display" 
             std.sys.write_text(dir.join("$i.md")?, sources[i])?
             assert picker(mut s, mut session, "create $i file local - item-$i") == "created #$i"
         }
-        for line in ["create-tag 4 0 places", "assign 5 1 places", "assign 6 2 places", "assign 7 3 places"] {
+        for line in ["create-tag 4 0 places", "assign 6 1 places", "assign 7 2 places", "assign 8 3 places"] {
             assert picker(mut s, mut session, line) == "ok"
         }
         let c = session.catalogue.clone()

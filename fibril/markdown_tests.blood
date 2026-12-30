@@ -71,7 +71,7 @@ test "Weftbook disposable vault preserves bytes, scope, duplicate headings and s
         let proposal = "---\nstatus: draft\n---\nCopper alternative [source](Source.md)"
         let session = Session { catalogue: notes_catalogue() }
         let s = Search {}
-        assert picker(mut s, mut session, "create 3 file local - c") == "created #2"
+        assert picker(mut s, mut session, "create 4 file local - c") == "created #2"
         for root in ["/vault", "/moved"] {
             std.sys.Fs.make_dir_all("$root/Proposals")?
             std.sys.write_text("$root/Decision.md", decision)?

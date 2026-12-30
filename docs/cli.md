@@ -22,20 +22,21 @@ create 0 file local - contractor-42
 create 1 url web - https://supplier.invalid
 create 2 draft editor alice draft-7
 create-tag 3 0 home/kitchen
-assign 4 1 home/kitchen
-assign 5 2 home/kitchen
-alias 6 home/kitchen kitchen
+assign 5 1 home/kitchen
+assign 6 2 home/kitchen
+alias 7 home/kitchen kitchen
 find home
-preview remove 7 0 kitchen
+preview remove 8 0 kitchen
 cancel
 get 0
 quit
 ```
 
 `find home` lists all three references, each marked `[home/kitchen]`. The
-catalogue ends at revision 7, and `get 0` shows the tag is still there.
+catalogue ends at revision 8, and `get 0` shows the tag is still there.
 
 - Use the displayed revision after each edit verb. Only changes advance it.
+  Creating a tag advances it by two, once for the tag and once for its use.
   Direct edits apply immediately. Prefix an edit with `preview` to stage it,
   then `confirm` or `cancel`. If another edit changes the revision, inspect
   the catalogue and submit a new edit. Confirmation never retries automatically.
@@ -43,7 +44,7 @@ catalogue ends at revision 7, and `get 0` shows the tag is still there.
   `app`. Use `-` for no account and a stable owner key for files. The same
   tuple returns the same session ID. Enter the number without the displayed
   `#`. Arguments are space-separated single tokens.
-- `create-tag REV ID TAG` creates and attaches a new tag. `assign REV ID TAG`
+- `create-tag REV ID TAG` creates a new tag and attaches it. `assign REV ID TAG`
   requires an existing tag or alias. `remove REV ID TAG` removes one
   assignment. `alias REV TAG ALIAS` adds a spelling for an existing tag.
   `find PATH` resolves exact aliases and matches case-sensitive canonical

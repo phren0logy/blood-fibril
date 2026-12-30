@@ -47,9 +47,9 @@ priv fn example_catalogue() -> Catalogue {
         "create 2 draft editor alice saved-draft",
         "create 3 app tasks alice exercise",
         "create-tag 4 0 home/kitchen",
-        "assign 5 1 home/kitchen",
-        "assign 6 2 home/kitchen",
-        "create-tag 7 3 homework",
+        "assign 6 1 home/kitchen",
+        "assign 7 2 home/kitchen",
+        "create-tag 8 3 homework",
     ] {
         let _ = command(mut c, line)
     }

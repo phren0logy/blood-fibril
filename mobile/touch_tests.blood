@@ -15,8 +15,8 @@ priv fn draft(names: [str]) -> str needs { std.sys.Fs } fails { std.sys.IoError,
     assert cli("--init", "")? == ""
     let reply = cli("--api", r#"{"version":1,"op":"register","revision":0,"app":"marrow","account":"test","key":"one"}"#)?
     let lines = "create 1 file local - seed\n"
-    for i in 0..names.len() { lines.push("create-tag ${i + 2} 1 ${names[i]}\n") }
-    assert cli("--store", "${lines}quit\n")?.ends_with("rev ${names.len() + 2}\n")
+    for i in 0..names.len() { lines.push("create-tag ${2 * i + 2} 1 ${names[i]}\n") }
+    assert cli("--store", "${lines}quit\n")?.ends_with("rev ${2 * names.len() + 2}\n")
     std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?.clone()
 }
 
@@ -84,11 +84,11 @@ test "a tap selects and only the attach button attaches, in every layout" {
             assert std.sys.Fs.read("/db/catalogue.fibril")? == store
             tap(mut t, ["actions", "main"])
             assert t.result() == "attached"
-            assert cli("--store", "get 0\nquit\n")?.ends_with("[betas]\nrev 6\n")
+            assert cli("--store", "get 0\nquit\n")?.ends_with("[betas]\nrev 9\n")
             // Nothing more happens once it is done.
             t.event(wire(ui.engine.EV_DOWN, 200.0, 520.0), [])
             t.event(wire(ui.engine.EV_UP, 200.0, 520.0), [])
-            assert cli("--store", "quit\n")?.ends_with("rev 6\n")
+            assert cli("--store", "quit\n")?.ends_with("rev 9\n")
         }
     }
 }
@@ -117,19 +117,19 @@ test "a stale attach changes nothing and asks for the choice again" {
         let t = open(["/db", id.clone()])?
         type_line(mut t, "b")
         tap(mut t, ["rows", "row0"])
-        assert cli("--store", "rename 4 alpha amber\nquit\n")?.ends_with("rev 5\n")
+        assert cli("--store", "rename 6 alpha amber\nquit\n")?.ends_with("rev 7\n")
         tap(mut t, ["actions", "main"])
         assert t.result().is_empty() && t.model.refused == .Some("stale")
-        assert cli("--store", "get 0\nquit\n")?.ends_with("[]\nrev 5\n")
+        assert cli("--store", "get 0\nquit\n")?.ends_with("[]\nrev 7\n")
         assert spot(t, ["actions", "main"]).is_none() && spot(t, ["rows", "row0"]).is_none()
         tap(mut t, ["actions", "reload"])
         assert t.model.p.query == "b" && t.model.refused.is_none() && spot(t, ["actions", "main"]).is_none()
         tap(mut t, ["rows", "row0"])
         tap(mut t, ["actions", "main"])
-        assert t.result() == "attached" && cli("--store", "get 0\nquit\n")?.ends_with("[beta]\nrev 6\n")
+        assert t.result() == "attached" && cli("--store", "get 0\nquit\n")?.ends_with("[beta]\nrev 8\n")
         let u = open(["/db", id])?
         tap(mut u, ["actions", "back"])
-        assert u.result() == "cancelled" && cli("--store", "quit\n")?.ends_with("rev 6\n")
+        assert u.result() == "cancelled" && cli("--store", "quit\n")?.ends_with("rev 8\n")
     }
 }
 
@@ -139,7 +139,7 @@ test "browsing by touch opens, follows, returns, reads and hides notes" {
         std.sys.Fs.make_dir_all("/notes")?
         std.sys.write_text("/notes/a.md", "# Sink\nsink in the kitchen")?
         assert cli("--init", "")? == ""
-        assert cli("--store", "create 0 file local - one\ncreate-tag 1 0 home\ncreate-tag 2 0 urgent\nquit\n")?.ends_with("rev 3\n")
+        assert cli("--store", "create 0 file local - one\ncreate-tag 1 0 home\ncreate-tag 3 0 urgent\nquit\n")?.ends_with("rev 5\n")
         let store = std.sys.Fs.read("/db/catalogue.fibril")?
         let closing = open(["/db", "--notes", "/notes", "0", "a.md"])?
         tap(mut closing, ["actions", "revoke"])

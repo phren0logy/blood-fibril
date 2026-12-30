@@ -13,7 +13,7 @@ priv fn code(text: str) -> str {
 // A tag's own history says how it is spelled. Everything else says what is
 // tagged, and stays here.
 priv fn about_tags(op: Operation) -> bool {
-    (op.verb == "assign" && op.tag == op.id) || op.verb == "alias" || op.verb == "rename" || op.verb == "merge"
+    (op.verb == "assign" && op.tag == op.id && op.object.is_empty()) || op.verb == "alias" || op.verb == "rename" || op.verb == "merge"
 }
 
 priv struct Parcel { review: str, text: str }
@@ -26,9 +26,12 @@ priv fn parcel(c: Catalogue, names: Vec<str>) -> Parcel fails { Refusal } {
     let called: Map<str, str> = Map.new()
     let lines: Vec<str> = []
     for op in ops {
-        if !about_tags(op) { continue }
         let .Some(t) = tag_id(c, op.tag) else { continue }
         if !slots.contains(t) { continue }
+        if op.tag == op.id && !about_tags(op) {
+            fail Refusal { reason: "${tag_label(op.name)} was made by an older version and names an item. Make a new tag to carry instead" }
+        }
+        if !about_tags(op) { continue }
         ids.push(op.id.clone())
         let name = tag_label(op.name)
         if op.verb == "assign" { called.insert(op.id.clone(), name.clone()) }

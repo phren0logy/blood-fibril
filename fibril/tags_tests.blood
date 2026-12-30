@@ -3,7 +3,7 @@ namespace fibril
 priv fn trio() -> Catalogue {
     let c = offline(10)
     for line in ["create 0 file fs - one", "create 1 file fs - two",
-                 "create-tag 2 0 a", "create-tag 3 0 b", "create-tag 4 0 c"] {
+                 "create-tag 2 0 a", "create-tag 4 0 b", "create-tag 6 0 c"] {
         let _ = command(mut c, line)
     }
     c
@@ -11,21 +11,21 @@ priv fn trio() -> Catalogue {
 
 test "rename keeps ID and child paths and promotes its own alias without ambiguity" {
     let c = trio()
-    assert command(mut c, "create-tag 5 1 a/child") == "ok"
-    assert command(mut c, "alias 6 a old") == "ok"
+    assert command(mut c, "create-tag 8 1 a/child") == "ok"
+    assert command(mut c, "alias 10 a old") == "ok"
     let before = c.clone()
-    assert command(mut c, "rename 7 b old") == "error: name collision"
-    assert command(mut c, "merge 7 a absent") == "error: unknown survivor"
+    assert command(mut c, "rename 11 b old") == "error: name collision"
+    assert command(mut c, "merge 11 a absent") == "error: unknown survivor"
     assert c == before
-    assert command(mut c, "rename 7 a old") == "ok"
+    assert command(mut c, "rename 11 a old") == "ok"
     assert resolve(c, "a") == tag_id(c, "10:3")
     assert command(mut c, "find a") == "#0 file [old, b, c]"
     assert command(mut c, "find a/child") == "#1 file [a/child]"
-    assert command(mut c, "merge 8 old b") == "ok"
+    assert command(mut c, "merge 12 old b") == "ok"
     assert command(mut c, "find old") == "#0 file [b, c]"
     assert command(mut c, "find a/child") == "#1 file [a/child]"
-    assert command(mut c, "merge 9 b a") == "unchanged"
-    assert command(mut c, "assign 9 1 a") == "ok"
+    assert command(mut c, "merge 13 b a") == "unchanged"
+    assert command(mut c, "assign 13 1 a") == "ok"
     assert command(mut c, "get 1") == "#1 file fs - two [a/child, b]"
     assert decode_store(encode_store(c)) == .Some(c)
 }
@@ -34,37 +34,37 @@ test "renaming and merging invalidate a filtered hit and require a fresh confirm
     let s = Session { catalogue: trio() }
     let search = Search { root: "/notes", notes: [markdown("10:1", "a.md", "sink")] }
     let .Some(r) = begin(mut search, s.catalogue, "sink", .Tagged("a"), 1) else { assert false; return }
-    let _ = submit(mut s, "preview merge 5 a b")
-    assert submit(mut s, "rename 5 a elsewhere") == "ok"
+    let _ = submit(mut s, "preview merge 8 a b")
+    assert submit(mut s, "rename 8 a elsewhere") == "ok"
     assert submit(mut s, "confirm") == "error: stale revision"
     assert complete(mut search, s.catalogue, r, rank(r.input)).starts_with("stale catalogue")
     let .Some(next) = begin(mut search, s.catalogue, "sink", .Tagged("a"), 1) else { assert false; return }
     let _ = complete(mut search, s.catalogue, next, rank(next.input))
     assert preview_hit(search, s.catalogue, 1).contains("sink")
-    let _ = submit(mut s, "preview merge 6 elsewhere b")
+    let _ = submit(mut s, "preview merge 9 elsewhere b")
     assert submit(mut s, "confirm") == "ok"
     assert preview_hit(search, s.catalogue, 1) == "preview unavailable"
 }
 
 priv fn base_batch() -> Option<circulation.Batch> {
-    select_ops(trio(), ["10:1", "10:2", "10:3", "10:4", "10:5"])
+    select_ops(trio(), ["10:1", "10:2", "10:3", "10:4", "10:5", "10:6", "10:7", "10:8"])
 }
 
 priv fn concurrent_tag(writer: u64, line: str) -> Option<circulation.Batch> {
     let c = offline(writer)
     let .Some(base) = base_batch() else { return .None }
-    if deliver(mut c, base) != .Some(5) || command(mut c, line) != "ok" { return .None }
-    select_ops(c, ["$writer:6"])
+    if deliver(mut c, base) != .Some(8) || command(mut c, line) != "ok" { return .None }
+    select_ops(c, ["$writer:9"])
 }
 
 test "opposing merges collapse once and a concurrent retired rename cannot retitle the survivor" {
     let .Some(base) = base_batch() else { assert false; return }
-    let .Some(forward) = concurrent_tag(20, "merge 5 a b") else { assert false; return }
-    let .Some(back) = concurrent_tag(30, "merge 5 b a") else { assert false; return }
-    let .Some(rename) = concurrent_tag(40, "rename 5 a stolen") else { assert false; return }
+    let .Some(forward) = concurrent_tag(20, "merge 8 a b") else { assert false; return }
+    let .Some(back) = concurrent_tag(30, "merge 8 b a") else { assert false; return }
+    let .Some(rename) = concurrent_tag(40, "rename 8 a stolen") else { assert false; return }
     for reverse in [true, false] {
         let target = offline(90)
-        assert deliver(mut target, base) == .Some(5)
+        assert deliver(mut target, base) == .Some(8)
         assert deliver(mut target, rename) == .Some(1)
         if reverse {
             assert deliver(mut target, back) == .Some(1)
@@ -75,30 +75,30 @@ test "opposing merges collapse once and a concurrent retired rename cannot retit
         }
         assert command(mut target, "get 0") == "#0 file (unbound) [b, c]"
         assert resolve(target, "stolen").is_none()
-        assert target.tags[0].ids[0] == "10:4"
+        assert target.tags[0].ids[0] == "10:5"
         assert target.tags[0].retired == ["10:3"]
         assert decode_store(encode_store(target)) == .Some(target)
     }
 }
 
 test "late middle tag and missing create heal a chain after restart and relay" {
-    let .Some(partial) = select_ops(trio(), ["10:1", "10:3", "10:5"]) else { assert false; return }
-    let .Some(ab) = concurrent_tag(20, "merge 5 a b") else { assert false; return }
-    let .Some(bc) = concurrent_tag(30, "merge 5 b c") else { assert false; return }
-    let .Some(add) = concurrent_tag(50, "assign 5 1 a") else { assert false; return }
+    let .Some(partial) = select_ops(trio(), ["10:1", "10:3", "10:4", "10:7", "10:8"]) else { assert false; return }
+    let .Some(ab) = concurrent_tag(20, "merge 8 a b") else { assert false; return }
+    let .Some(bc) = concurrent_tag(30, "merge 8 b c") else { assert false; return }
+    let .Some(add) = concurrent_tag(50, "assign 8 1 a") else { assert false; return }
     let target = offline(60)
     for batch in [partial.clone(), bc.clone(), ab.clone(), add.clone()] {
         assert deliver(mut target, batch) == .Some(batch.len())
     }
     assert command(mut target, "get 0") == "#0 file (unbound) [a, c]"
     let .Some(restored) = decode_store(encode_store(target)) else { assert false; return }
-    let .Some(missing) = select_ops(trio(), ["10:2", "10:4"]) else { assert false; return }
-    assert deliver(mut restored, missing) == .Some(2)
+    let .Some(missing) = select_ops(trio(), ["10:2", "10:5", "10:6"]) else { assert false; return }
+    assert deliver(mut restored, missing) == .Some(3)
     let expected = "#0 file (unbound) [c]\n#1 file (unbound) [c]"
     assert command(mut restored, "find a") == expected
     assert command(mut restored, "find b") == expected
     assert command(mut restored, "find c") == expected
-    let .Some(relay) = select_ops(restored, ["20:6", "30:6", "50:6"]) else { assert false; return }
+    let .Some(relay) = select_ops(restored, ["20:9", "30:9", "50:9"]) else { assert false; return }
     assert deliver(mut restored, relay) == .Some(0)
     assert deliver(mut restored, add) == .Some(0)
 }
@@ -120,7 +120,7 @@ priv fn expected_names(path: str) -> str {
 
 priv fn agrees(c: Catalogue, path: str) -> bool {
     let expected = expected_names(path)
-    let ids: Vec<str> = ["10:3", "10:4", "10:5"]
+    let ids: Vec<str> = ["10:3", "10:5", "10:7"]
     let names = "abc"
     let distinct: Vec<u64> = []
     for i in 0..3 {
@@ -151,7 +151,7 @@ impl verify.Model<str, str> for MergeOrders {
     fn step(_m: Self, path: str, action: str) -> Option<str> { .Some("$path$action") }
     fn check(m: Self, path: str, mut broken: Vec<verify.FailureId>) {
         let c = offline(60)
-        let ok = deliver(mut c, m.base) == .Some(5)
+        let ok = deliver(mut c, m.base) == .Some(8)
         for i in 0..path.len() {
             let batch = m.changes[path.byte(i).to_u64() - 49]
             if deliver(mut c, batch) != .Some(1) { ok = false }
@@ -164,10 +164,10 @@ impl verify.Model<str, str> for MergeOrders {
 
 test "verify all partial orders of a three-way merge cycle and late assignment" {
     let .Some(base) = base_batch() else { assert false; return }
-    let .Some(ab) = concurrent_tag(20, "merge 5 a b") else { assert false; return }
-    let .Some(bc) = concurrent_tag(30, "merge 5 b c") else { assert false; return }
-    let .Some(ca) = concurrent_tag(40, "merge 5 c a") else { assert false; return }
-    let .Some(add) = concurrent_tag(50, "assign 5 1 a") else { assert false; return }
+    let .Some(ab) = concurrent_tag(20, "merge 8 a b") else { assert false; return }
+    let .Some(bc) = concurrent_tag(30, "merge 8 b c") else { assert false; return }
+    let .Some(ca) = concurrent_tag(40, "merge 8 c a") else { assert false; return }
+    let .Some(add) = concurrent_tag(50, "assign 8 1 a") else { assert false; return }
     let model = MergeOrders { base: move base, changes: [ab, bc, ca, add] }
     let proof = verify.spec<MergeOrders, str, str>(model).try_explore(.{})
     proof.verdict.assert_proved()

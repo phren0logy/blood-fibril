@@ -54,16 +54,19 @@ attach it in one edit, send the draft's catalogue ID and observed revision.
 
 ```json
 {"version":1,"op":"create_tag","revision":1,"id":"31:1","name":"home/kitchen"}
-{"version":1,"code":"ok","revision":2,"objects":[{"id":"31:1","kind":"draft","tags":[{"id":"31:2","name":"home/kitchen"}]}],"capabilities":[]}
+{"version":1,"code":"ok","revision":3,"objects":[{"id":"31:1","kind":"draft","tags":[{"id":"31:2","name":"home/kitchen"}]}],"capabilities":[]}
 ```
 
+This saves two entries, the tag and its first use, so the revision goes up by two. Always
+send the revision from the last reply instead of counting.
+
 If this reply is lost, repeating the edit with revision 1 returns
-`{"version":1,"code":"stale","revision":2,"objects":[],"capabilities":[]}`.
+`{"version":1,"code":"stale","revision":3,"objects":[],"capabilities":[]}`.
 Read back the draft before deciding whether another edit is needed.
 
 ```json
 {"version":1,"op":"get","id":"31:1"}
-{"version":1,"code":"ok","revision":2,"objects":[{"id":"31:1","kind":"draft","tags":[{"id":"31:2","name":"home/kitchen"}]}],"capabilities":[]}
+{"version":1,"code":"ok","revision":3,"objects":[{"id":"31:1","kind":"draft","tags":[{"id":"31:2","name":"home/kitchen"}]}],"capabilities":[]}
 ```
 
 To show tags beside a list of drafts, look them up by the keys you registered.
@@ -71,7 +74,7 @@ This never registers a draft or changes the store.
 
 ```json
 {"version":1,"op":"lookup","app":"marrow","account":"profile-a","keys":["8","7"]}
-{"version":1,"code":"ok","revision":2,"objects":[{"id":"","kind":"draft","tags":[]},{"id":"31:1","kind":"draft","tags":[{"id":"31:2","name":"home/kitchen"}]}],"capabilities":[]}
+{"version":1,"code":"ok","revision":3,"objects":[{"id":"","kind":"draft","tags":[]},{"id":"31:1","kind":"draft","tags":[{"id":"31:2","name":"home/kitchen"}]}],"capabilities":[]}
 ```
 
 The reply has one object per key, in the order you sent them. An empty `id`
@@ -84,8 +87,8 @@ Other request shapes, one per invocation, are
 
 ```json
 {"version":1,"op":"find","name":"home"}
-{"version":1,"op":"remove","revision":2,"id":"31:1","tag":"31:2"}
-{"version":1,"op":"assign","revision":3,"id":"31:1","tag":"31:2"}
+{"version":1,"op":"remove","revision":3,"id":"31:1","tag":"31:2"}
+{"version":1,"op":"assign","revision":4,"id":"31:1","tag":"31:2"}
 ```
 
 To recover a tag after removing its last assignment, resolve its exact
@@ -94,7 +97,7 @@ An unknown name returns `unknown_tag`. Creation requires explicit user intent.
 
 ```json
 {"version":1,"op":"resolve_tag","name":"home/kitchen"}
-{"version":1,"code":"ok","revision":3,"objects":[],"capabilities":[],"tag":{"id":"31:2","name":"home/kitchen"}}
+{"version":1,"code":"ok","revision":4,"objects":[],"capabilities":[],"tag":{"id":"31:2","name":"home/kitchen"}}
 ```
 
 `find` returns matching references across object kinds, including descendants

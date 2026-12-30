@@ -4,7 +4,7 @@ test "every layout names the file before a click or key can write it" {
     provide { std.sys.MemFs, ui.WindowHost } {
         std.sys.Fs.make_dir_all("/db")?
         assert picker_cli("--init", "")? == ""
-        assert picker_cli("--store", "create 0 file local - one\ncreate-tag 1 0 home\ncreate-tag 2 0 urgent\nquit\n")?.ends_with("rev 3\n")
+        assert picker_cli("--store", "create 0 file local - one\ncreate-tag 1 0 home\ncreate-tag 3 0 urgent\nquit\n")?.ends_with("rev 5\n")
         let store = std.sys.Fs.read("/db/catalogue.fibril")?
         let ask = key_event(ui.engine.EV_KEY, 115, 1)
         let write = key_event(ui.engine.EV_KEY, 13, 1)
@@ -46,7 +46,7 @@ test "a job shows its review at once in every layout, and closes only when it is
     provide { std.sys.MemFs, ui.WindowHost } {
         for dir in ["/db", "/home"] { std.sys.Fs.make_dir_all(dir)? }
         assert picker_cli("--init", "")? == ""
-        assert picker_cli("--store", "create 0 draft marrow profile a\ncreate-tag 1 0 home\ncreate-tag 2 0 urgent\nquit\n")?.ends_with("rev 3\n")
+        assert picker_cli("--store", "create 0 draft marrow profile a\ncreate-tag 1 0 home\ncreate-tag 3 0 urgent\nquit\n")?.ends_with("rev 5\n")
         let reply = picker_cli("--api", r#"{"version":1,"op":"lookup","app":"marrow","account":"profile","keys":["a"]}"#)?
         let draft = std.json.Cursor.new(reply).field("objects")?.index(0)?.field("id")?.as_str()?
         let yes = key_event(ui.engine.EV_KEY, 13, 1)

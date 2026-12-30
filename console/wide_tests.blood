@@ -13,7 +13,7 @@ test "wide station names stay distinct at 44 columns" {
         std.sys.write_text("/db/two.md", body)?
         std.sys.write_text("/db/away.md", "red EXCLUDED")?
         assert cli("--init", "")? == ""
-        assert cli("--store", "create 0 file local - a\ncreate 1 file local - b\ncreate-tag 2 1 home\nquit\n")?.ends_with("rev 3\n")
+        assert cli("--store", "create 0 file local - a\ncreate 1 file local - b\ncreate-tag 2 1 home\nquit\n")?.ends_with("rev 4\n")
         let browser = fibril.browser("/db", ["/db", "0", "away.md", "1", "two.md"])
         let p = picker.State { active: true, notes: true }
         let s = screen(p)

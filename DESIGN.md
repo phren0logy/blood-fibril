@@ -285,7 +285,7 @@ Each new catalogue samples a 64-bit writer ID from the OS. Uniqueness
 assumes distinct writers. Reopen the original file on the same device. Each edit
 gets a Fibril ID composed of writer and post-edit revision. Object and tag
 IDs use the operation that introduced them. CLI numbers remain local handles.
-Search sorts by the stable object ID string. Separate creations on different
+Search sorts by the stable object ID, shorter ones first. Separate creations on different
 devices with distinct writers stay distinct even when the local keys match.
 Two writable restores of one file can give different drafts the same ID
 and identical wire metadata. Delivery treats that as a retry. The private
@@ -295,8 +295,9 @@ a new peer. A restart of the original store retains its writer.
 Use a dedicated single-document replica. Select exact operation IDs against
 the complete ordered log, including received entries. Missing or duplicate
 selections fail. Selection never implicitly includes prerequisites. A create
-carries just the ID and reference kind. A first assignment introduces a tag
-name. Later changes use IDs, with new spellings carried by alias operations.
+carries just the ID and reference kind. Creating a tag writes two entries together: one
+introduces its name, and the next assigns it to the item. The first can then travel
+without saying what was tagged. Later changes use IDs, with new spellings carried by alias operations.
 Tag names and relationship metadata can be sensitive. Review them before
 any disclosure. Bindings, accounts and owner keys stay local.
 

@@ -9,8 +9,8 @@ test "desktop lookup separates tags from grants and rechecks each preview" {
         std.sys.write_text("/notes/a.md", "# Outside\nsink outside")?
         std.sys.write_text("/notes/b.md", "# Inside\nsink inside")?
         let c = notes_catalogue()
-        assert command(mut c, "create 3 draft marrow private secret") == "created #2"
-        for line in ["assign 4 2 home", "alias 5 home house", "create-tag 6 0 homework"] {
+        assert command(mut c, "create 4 draft marrow private secret") == "created #2"
+        for line in ["assign 5 2 home", "alias 6 home house", "create-tag 7 0 homework"] {
             assert command(mut c, line) == "ok"
         }
         assert publish("/db/catalogue.fibril", c) == .Saved
@@ -52,10 +52,10 @@ test "reviewed removal invalidates a desktop passage before opening it" {
         let .Some(b) = browser("/db", ["/notes", "1", "b.md"]) else { assert false; return }
         assert lookup(mut b, "#home tile").passages == 1
         let peer = offline(8)
-        let .Some(base) = select_ops(c, ["7:1", "7:2", "7:3"]) else { assert false; return }
-        assert deliver(mut peer, base) == .Some(3)
-        assert command(mut peer, "remove 3 1 home") == "ok"
-        let .Some(removal) = select_ops(peer, ["8:4"]) else { assert false; return }
+        let .Some(base) = select_ops(c, ["7:1", "7:2", "7:3", "7:4"]) else { assert false; return }
+        assert deliver(mut peer, base) == .Some(4)
+        assert command(mut peer, "remove 4 1 home") == "ok"
+        let .Some(removal) = select_ops(peer, ["8:5"]) else { assert false; return }
         assert deliver(mut c, removal) == .Some(1)
         assert publish("/db/catalogue.fibril", c) == .Saved
         assert read_passage(mut b, 1).is_none()
@@ -269,7 +269,7 @@ test "a catalogue change stops a prepared search before anything more is sent" {
         let job = prepare(mut b, "#home sink")?
         recheck(mut b, job)?
         // The note is unchanged, but it has left the tag that was searched.
-        assert command(mut c, "remove 3 1 home") == "ok" && publish("/db/catalogue.fibril", c) == .Saved
+        assert command(mut c, "remove 4 1 home") == "ok" && publish("/db/catalogue.fibril", c) == .Saved
         assert (try recheck(mut b, job)) is .Err(.Changed)
         assert !has_notes(b)
         // Asking again cannot revive the old request against the new catalogue.

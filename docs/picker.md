@@ -176,6 +176,10 @@ Only you can read it. It holds that tag and nothing else: no files, drafts, note
 tags or list of what you tagged. A tag under it, such as `home/kitchen` under `home`, is a
 separate tag and does not go along. The catalogue does not change.
 
+Tags made before 2026-12-29 were saved together with the first item they were put on. They
+still work, but the picker will not carry them, because the file would name that item. Make a
+new tag instead.
+
 An existing file is never replaced. If your tags change while you are looking, the
 review closes and you start again. The same happens if you leave the window.
 
@@ -220,11 +224,11 @@ The window has no search field and closes when the job is done.
 | 1 | `unknown` | A save may not have finished. Review the file again. |
 | 3 | Nothing | The catalogue, draft or window could not be opened |
 
-Treat any other answer as unknown too. The draft ID only finds the tags. It never goes in
-the file. If you leave the window the review closes, and Enter opens it again. A path
+Treat any other answer as unknown too. The draft ID only finds the tags. No item's ID
+goes in the file. If you leave the window the review closes, and Enter opens it again. A path
 says where the file is, not that anyone received it.
 
-[Circulation](https://github.com/phren0logy/blood-circulation/blob/main/docs/paired-link.md#carry-a-marrow-or-fibril-file)
+[Circulation](https://github.com/phren0logy/blood-circulation/blob/main/docs/paired-link.md#release-directly-to-a-picker)
 can check the exact bytes on the way. Its approval and Fibril's review are separate, and
 you need both.
 

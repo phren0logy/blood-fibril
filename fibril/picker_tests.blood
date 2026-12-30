@@ -16,7 +16,7 @@ test "literal dash cannot widen a search and the three empty states differ" {
         assert picker(mut s, mut session, "search-all sink").ends_with("no grants")
         allow_two(mut s, mut session)?
         assert picker(mut s, mut session, "search - sink").ends_with("empty scope")
-        assert picker(mut s, mut session, "create-tag 3 1 -") == "ok"
+        assert picker(mut s, mut session, "create-tag 4 1 -") == "ok"
         let result = picker(mut s, mut session, "search - sink")
         assert result.contains("sink inside") && !result.contains("outside")
         assert !result.contains("second.md") && !result.contains("local")
@@ -35,7 +35,7 @@ test "cancel and abort discard pending confirmations and delayed evidence" {
         let generation = s.generation
         assert picker(mut s, mut session, "cancel") == "cancelled search"
         assert picker(mut s, mut session, "finish $generation") == "discarded"
-        let _ = picker(mut s, mut session, "preview remove 3 1 home")
+        let _ = picker(mut s, mut session, "preview remove 4 1 home")
         assert picker(mut s, mut session, "abort") == "cancelled edit"
         assert picker(mut s, mut session, "confirm") == "error: no pending edit"
         assert picker(mut s, mut session, "cancel") == "nothing pending"
@@ -156,7 +156,7 @@ test "expansion rejects drift in earlier scores and the unseen next hit" {
             if change == "next" { next.next.id = "wrong" }
             s.more = .Some(move next)
             if change == "score" { s.previews[0].score += 1 }
-            if change == "revision" { let _ = command(mut session.catalogue, "rename 3 home house") }
+            if change == "revision" { let _ = command(mut session.catalogue, "rename 4 home house") }
             let result = picker(mut s, mut session, "more")
             assert result.ends_with("search again") && s.previews.is_empty() && s.more.is_none()
         }
@@ -237,7 +237,7 @@ test "Weftbook collection in any other case revokes while unrelated typos keep s
             let session = Session { catalogue: notes_catalogue() }
             assert picker(mut s, mut session, "collection /old").starts_with("collection selected")
             assert picker(mut s, mut session, "allow 0 plan.md").starts_with("allowed")
-            assert picker(mut s, mut session, "preview create-tag 3 0 kept").starts_with("pending")
+            assert picker(mut s, mut session, "preview create-tag 4 0 kept").starts_with("pending")
             for typo in ["colection /new", "collect /new", "Search-all sink", "Revoke"] {
                 assert picker(mut s, mut session, "search-all sink").contains("sink old")
                 assert picker(mut s, mut session, typo).starts_with("error: ")

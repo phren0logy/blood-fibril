@@ -55,7 +55,12 @@ priv fn find_objects(c: Catalogue, query: str) -> Vec<u64> {
             }
         }
     }
-    ids.sort_by { a, b => c.objects[a].id.cmp(c.objects[b].id) }
+    // Shorter IDs first, so one device's 10th item follows its 9th.
+    ids.sort_by { a, b =>
+        let x = c.objects[a].id.clone()
+        let y = c.objects[b].id.clone()
+        if x.len() == y.len() { x.cmp(y) } else { x.len().cmp(y.len()) }
+    }
     ids
 }
 
@@ -105,24 +110,27 @@ priv fn register(mut c: Catalogue, move key: ExternalKey) -> u64 fails { Refusal
 priv enum TagTarget { Existing(u64), New(str) }
 
 priv fn membership(mut c: Catalogue, i: u64, target: TagTarget, add: bool) -> bool fails { Refusal } {
-    let change = Operation { id: next_id(c), verb: if add { "assign" } else { "remove" }, object: c.objects[i].id.clone() }
-    let slot = match target {
+    match target {
         .Existing(t) => {
             if c.objects[i].tags.contains(t) == add { return false }
-            change.tag = c.tags[t].ids[0].clone()
-            record(mut c, change)?
-            t
+            let tag = c.tags[t].ids[0].clone()
+            record(mut c, Operation { id: next_id(c), verb: if add { "assign" } else { "remove" }, object: c.objects[i].id.clone(), tag })?
+            change_pair(mut c.objects[i], t, add)
         },
         .New(name) => {
             if !add { return false }
-            change.name = name.clone()
-            change.tag = change.id.clone()
-            record(mut c, change)?
-            c.tags.push(Tag { ids: [change.id.clone()], name: name.clone() })
-            c.tags.len() - 1
+            // The tag and its first use are separate entries, so carrying the
+            // tag never says what it was made for. Save both or neither.
+            let trial = c.clone()
+            let id = next_id(trial)
+            record(mut trial, Operation { id: id.clone(), verb: "assign", tag: id.clone(), name: name.clone() })?
+            trial.tags.push(Tag { ids: [move id], name: name.clone() })
+            let slot = trial.tags.len() - 1
+            let _ = membership(mut trial, i, .Existing(slot), true)?
+            c = move trial
+            true
         },
     }
-    change_pair(mut c.objects[i], slot, add)
 }
 
 // Each complete command freezes the target and revision together. Validate

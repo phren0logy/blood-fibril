@@ -20,7 +20,7 @@ test "passages that share a few words stay distinct at every supported width" {
         std.sys.Fs.make_dir_all("/notes")?
         std.sys.write_text("/notes/a.md", "# Harbour doors\n\nThe red door is old today\n\nThe red gate is old today\n\nThe red gate is odd today\n")?
         assert cli("--init", "")? == ""
-        assert cli("--store", "create 0 file local - one\ncreate-tag 1 0 home\nquit\n")?.ends_with("rev 2\n")
+        assert cli("--store", "create 0 file local - one\ncreate-tag 1 0 home\nquit\n")?.ends_with("rev 3\n")
         let browser = fibril.browser("/db", ["/notes", "0", "a.md"])
         let p = picker.State { active: true, notes: true }
         let s = screen(p)
@@ -74,7 +74,7 @@ test "a second page of passages names its own rows" {
         for i in 1..9 { body.push("\nThe red n$i is old today\n") }
         std.sys.write_text("/db/a.md", body)?
         assert cli("--init", "")? == ""
-        assert cli("--store", "create 0 file local - one\ncreate-tag 1 0 home\nquit\n")?.ends_with("rev 2\n")
+        assert cli("--store", "create 0 file local - one\ncreate-tag 1 0 home\nquit\n")?.ends_with("rev 3\n")
         let browser = fibril.browser("/db", ["/db", "0", "a.md"])
         let p = picker.State { active: true, notes: true }
         let s = screen(p)

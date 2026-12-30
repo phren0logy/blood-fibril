@@ -6,10 +6,10 @@ namespace fibril
 priv fn scope_matches(path: str) -> bool {
     let c = notes_catalogue()
     let peer = offline(8)
-    let .Some(base) = select_ops(c, ["7:1", "7:2", "7:3"]) else { return false }
-    if deliver(mut peer, base) != .Some(3) { return false }
-    if command(mut peer, "remove 3 1 home") != "ok" { return false }
-    let .Some(removal) = select_ops(peer, ["8:4"]) else { return false }
+    let .Some(base) = select_ops(c, ["7:1", "7:2", "7:3", "7:4"]) else { return false }
+    if deliver(mut peer, base) != .Some(4) { return false }
+    if command(mut peer, "remove 4 1 home") != "ok" { return false }
+    let .Some(removal) = select_ops(peer, ["8:5"]) else { return false }
     let s = selected_notes()
     let .Some(old) = begin(mut s, c, "tile", .Tagged("home"), 2) else { return false }
     let allowed = true
@@ -74,7 +74,7 @@ test "tag edits cannot grant source access or revive previously revoked text" {
     let c = notes_catalogue()
     let s = selected_notes()
     revoke(mut s)
-    for line in ["assign 3 0 home", "remove 4 0 home", "assign 5 0 home"] {
+    for line in ["assign 4 0 home", "remove 5 0 home", "assign 6 0 home"] {
         assert command(mut c, line) == "ok"
         let .Some(r) = begin(mut s, c, "sink", .Tagged("home"), 10) else { assert false; return }
         assert r.input.passages.is_empty() && r.locations.is_empty()

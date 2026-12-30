@@ -21,17 +21,17 @@ test "aliases resolve canonical descendants and results are unique in ID order" 
     let _ = command(mut c, "create 0 file fs - a")
     let _ = command(mut c, "create 1 file fs - b")
     let _ = command(mut c, "create-tag 2 1 home/b")
-    let _ = command(mut c, "create-tag 3 0 home")
-    let _ = command(mut c, "create-tag 4 0 home/a")
-    assert command(mut c, "alias 5 home house") == "ok"
-    assert command(mut c, "assign 6 0 house") == "unchanged"
+    let _ = command(mut c, "create-tag 4 0 home")
+    let _ = command(mut c, "create-tag 6 0 home/a")
+    assert command(mut c, "alias 8 home house") == "ok"
+    assert command(mut c, "assign 9 0 house") == "unchanged"
     assert command(mut c, "find house") == "#0 file [home, home/a]\n#1 file [home/b]"
     assert command(mut c, "find Home") == "no matches"
-    assert command(mut c, "remove 6 0 house") == "ok"
+    assert command(mut c, "remove 9 0 house") == "ok"
     assert command(mut c, "get 0") == "#0 file fs - a [home/a]"
     let before = c.clone()
-    assert command(mut c, "alias 7 home/b house") == "error: name collision"
-    assert command(mut c, "alias 7 home/a home") == "error: name collision"
+    assert command(mut c, "alias 10 home/b house") == "error: name collision"
+    assert command(mut c, "alias 10 home/a home") == "error: name collision"
     assert c == before
 }
 
@@ -98,7 +98,7 @@ priv fn history_matches(path: str, drop_remove: bool) -> bool {
         let verb = if add && resolve(session.catalogue, tag).is_none() { "create-tag" } else if add { "assign" } else { "remove" }
         let was = if first { a } else { b }
         if add || !drop_remove { let _ = submit(mut session, "$verb $rev 0 $tag") }
-        if was != add { rev += 1 } else if session.catalogue != before { return false }
+        if was != add { rev += if verb == "create-tag" { 2 } else { 1 } } else if session.catalogue != before { return false }
         if first { a = add } else { b = add }
         let c = session.catalogue
         let count: u64 = if a && b { 2 } else if a || b { 1 } else { 0 }
@@ -140,8 +140,8 @@ test "confirmation keeps the selected object and refuses an intervening edit" {
     assert submit(mut s, "get 1") == "#1 draft editor alice b []"
     assert submit(mut s, "confirm") == "ok"
     assert submit(mut s, "find work") == "#0 draft [work]"
-    let _ = submit(mut s, "preview remove 3 0 work")
-    let _ = submit(mut s, "create-tag 3 1 other")
+    let _ = submit(mut s, "preview remove 4 0 work")
+    let _ = submit(mut s, "create-tag 4 1 other")
     let before = s.catalogue.clone()
     assert submit(mut s, "confirm") == "error: stale revision"
     assert submit(mut s, "confirm") == "error: no pending edit"

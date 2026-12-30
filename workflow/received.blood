@@ -39,13 +39,13 @@ priv fn received(path: str) -> bool needs { std.sys.Fs, std.sys.Process, std.sys
     // Reopen before replay. Give this receiver a distinct local edit.
     let denied = "Tagged 0 · Passages 0\nno grants\n"
     let reopened = session("show 1\n${query}create-tag 3 0 reviewed\nquit\n", store, 5)?
-    if !reopened.ends_with("rev 3\npreview unavailable\nrev 3\n${denied}rev 3\nok\nrev 4\n") { return false }
+    if !reopened.ends_with("rev 3\npreview unavailable\nrev 3\n${denied}rev 3\nok\nrev 5\n") { return false }
     let before = std.sys.Fs.read("$store/catalogue.fibril")?
     let replay = temp.join("replay")?
     if !stage_pair(path, replay)? { return false }
     let retry = session("show 1\nget 0\nget 1\nget 2\n${query}allow 0 0.md\ncollection $replay\n${query}show 1\nquit\n", store, 5)?
-    let local = "#0 file local - first [reviewed]\nrev 4\n#1 file local - second []\nrev 4\n#2 file local - withheld []\nrev 4\n"
-    if !retry.ends_with("rev 4\npreview unavailable\nrev 4\n$local${denied}rev 4\nselect a collection first\nrev 4\ncollection selected; allow each note separately\nrev 4\n${denied}rev 4\npreview unavailable\nrev 4\n") { return false }
+    let local = "#0 file local - first [reviewed]\nrev 5\n#1 file local - second []\nrev 5\n#2 file local - withheld []\nrev 5\n"
+    if !retry.ends_with("rev 5\npreview unavailable\nrev 5\n$local${denied}rev 5\nselect a collection first\nrev 5\ncollection selected; allow each note separately\nrev 5\n${denied}rev 5\npreview unavailable\nrev 5\n") { return false }
     if std.sys.Fs.read("$store/catalogue.fibril")?.view_of() != before.view_of() { return false }
     if (std.sys.Fs.read_regular_bounded_nofollow(path, DELIVERY.len())?.to_str() ?? "") != DELIVERY { return false }
     std.sys.Stdio.eprintln("ok: pond revoked, willow and withheld excluded, restart and replay preserved local edit without grants or previews")

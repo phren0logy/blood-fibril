@@ -39,7 +39,7 @@ test "rerank equal scores use ascending IDs across a boundary and incompatible s
 
 test "rerank rechecks grant source revision and generation between pages" {
     provide { std.sys.MemFs } {
-        for event in ["revoke", "remove 3 0 kitchen", "cancel", "replace"] {
+        for event in ["revoke", "remove 4 0 kitchen", "cancel", "replace"] {
             let s = Search {}
             let session = Session {}
             let .Some(r) = toy_request(mut s, mut session, 4) else { assert false; return }

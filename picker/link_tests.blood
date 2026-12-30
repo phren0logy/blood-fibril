@@ -34,7 +34,7 @@ priv fn row(p: State) -> str {
 test "a tag link opens the tag and Escape returns to the same row" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all("/db")?
-        seed("create 0 file local - one\ncreate 1 file local - two\ncreate-tag 2 0 home\nassign 3 1 home\ncreate-tag 4 1 urgent")?
+        seed("create 0 file local - one\ncreate 1 file local - two\ncreate-tag 2 0 home\nassign 4 1 home\ncreate-tag 5 1 urgent")?
         let store = std.sys.Fs.read("/db/catalogue.fibril")?
         let b = fibril.browser("/db", [])
         let p = State { active: true, query: "#home", pending: true }
@@ -64,7 +64,7 @@ test "a tag link opens the tag and Escape returns to the same row" {
 test "backing out of a tag returns to it in the tag list" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all("/db")?
-        seed("create 0 file local - one\ncreate-tag 1 0 home\ncreate-tag 2 0 urgent")?
+        seed("create 0 file local - one\ncreate-tag 1 0 home\ncreate-tag 3 0 urgent")?
         let b = fibril.browser("/db", [])
         let p = State { active: true, pending: true }
         assert settle(mut p, mut b)
@@ -99,7 +99,7 @@ test "returning to a row that has gone says so" {
 test "a changed catalogue refuses a tag link" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all("/db")?
-        seed("create 0 file local - one\ncreate-tag 1 0 home\ncreate-tag 2 0 urgent")?
+        seed("create 0 file local - one\ncreate-tag 1 0 home\ncreate-tag 3 0 urgent")?
         let b = fibril.browser("/db", [])
         let p = State { active: true, query: "#home", pending: true }
         assert settle(mut p, mut b)

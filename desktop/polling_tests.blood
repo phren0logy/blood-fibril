@@ -34,8 +34,8 @@ priv fn check_polling(case: Poll) needs { std.sys.Fs, std.sys.Env, std.sys.Proce
     if case is .Fail {
         // b matches both words. c is open but not tagged home. d is tagged but not open.
         for (name, text) in [("a", "blue sink"), ("b", "move the sink"), ("c", "move sink SHED"), ("d", "move sink LOCKED")] { std.sys.write_text("$dir/$name.md", text)? }
-        let more = "create 2 file local - b\ncreate 3 file local - c\ncreate 4 file local - d\nassign 5 1 home\nassign 6 3 home\ncreate-tag 7 2 shed\nquit\n"
-        assert picker_cli("--store", more, dir)?.ends_with("rev 8\n")
+        let more = "create 3 file local - b\ncreate 4 file local - c\ncreate 5 file local - d\nassign 6 1 home\nassign 7 3 home\ncreate-tag 8 2 shed\nquit\n"
+        assert picker_cli("--store", more, dir)?.ends_with("rev 10\n")
         for part in ["1", "b.md", "2", "c.md"] { grants.push(part.clone()) }
     }
     let browser = fibril.browser(dir, grants)
