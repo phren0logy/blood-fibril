@@ -1,0 +1,166 @@
+namespace fibril
+
+// One person carries a file between two catalogues. It holds only the history
+// of the tags they name. Each side reviews first and confirms with a code.
+priv const PARCEL: str = "fibril-tags-1"
+priv const PARCEL_LIMIT: u64 = 1048576
+
+priv fn code(text: str) -> str {
+    let digest = std.enc.hex_32(std.crypto.sha256(std.bytes.of_str(text)))
+    digest[..12].clone()
+}
+
+// A tag's own history says how it is spelled. Everything else says what is
+// tagged, and stays here.
+priv fn about_tags(op: Operation) -> bool {
+    (op.verb == "assign" && op.tag == op.id) || op.verb == "alias" || op.verb == "rename" || op.verb == "merge"
+}
+
+priv struct Parcel { review: str, text: str }
+
+priv fn parcel(c: Catalogue, names: Vec<str>) -> Parcel fails { Refusal } {
+    let slots: Vec<u64> = []
+    for name in names { slots.push(resolve(c, name) ?? { fail Refusal { reason: "unknown tag ${tag_label(name)}" } }) }
+    let .Some(ops) = history(c) else { fail Refusal { reason: "unreadable history" } }
+    let ids: Vec<str> = []
+    let first: Map<str, str> = Map.new()
+    let lines: Vec<str> = []
+    for op in ops {
+        if !about_tags(op) { continue }
+        let .Some(t) = tag_id(c, op.tag) else { continue }
+        if !slots.contains(t) { continue }
+        ids.push(op.id.clone())
+        let name = tag_label(op.name)
+        if op.verb == "assign" { first.insert(op.id.clone(), name.clone()) }
+        let old = first.get(op.tag) ?? op.tag.clone()
+        lines.push(match op.verb {
+            "assign" => "tag $name",
+            "alias" => "$old is also called $name",
+            "rename" => "$old is renamed $name",
+            _ => "$old is merged into ${first.get(op.survivor) ?? op.survivor.clone()}",
+        })
+    }
+    let .Some(batch) = select_ops(c, ids) else { fail Refusal { reason: "unreadable history" } }
+    let copy = circulation.Replica.new(0)
+    let _ = copy.apply(batch) ?? { fail Refusal { reason: "unreadable history" } }
+    let text = "$PARCEL\n${copy.snapshot()}\n"
+    if text.len() > PARCEL_LIMIT { fail Refusal { reason: "these tags have too much history for one file" } }
+    Parcel { review: std.text.join(lines, "\n"), text }
+}
+
+// Tags only, from a file this version would have written itself. A clock near
+// its limit would leave the receiver unable to save its next edit.
+priv fn opened(text: str) -> Option<Catalogue> {
+    if text.len() > PARCEL_LIMIT || !text.starts_with("$PARCEL\n") || !text.ends_with("\n") { return .None }
+    let start = PARCEL.len() + 1
+    if start + 1 >= text.len() { return .None }
+    let body = text[start..text.len()-1].clone()
+    let clock = try { std.json.Cursor.new(body).field("clock")?.as_u64()? } catch { std.json.Bad { .. } => { return .None } }
+    if clock > std.u32.MAX.to_u64() { return .None }
+    let replica = circulation.Replica.restore(body) ?? { return .None }
+    if replica.writer_id() != 0 || replica.entry_count() == 0 || replica.snapshot() != body { return .None }
+    let c = Catalogue { journal: Journal { replica: move replica } }
+    let .Some(ops) = history(c) else { return .None }
+    for op in ops { if !about_tags(op) { return .None } }
+    .Some(move c)
+}
+
+priv fn known_ids(tag: Tag) -> Vec<str> {
+    let ids = tag.ids.clone()
+    for id in tag.retired { ids.push(id.clone()) }
+    ids
+}
+
+priv fn spellings(tag: Tag) -> str {
+    let names = [tag_label(name) for name in tag.aliases]
+    names.sort_by { a, b => a.cmp(b) }
+    "${tag_label(tag.name)}${if names.is_empty() { "" } else { " (also ${std.text.join(names, ", ")})" }}"
+}
+
+priv fn tag_names(c: Catalogue, i: u64) -> str {
+    let names = [tag_label(c.tags[t].name) for t in c.objects[i].tags]
+    names.sort_by { a, b => a.cmp(b) }
+    std.text.join(names, ", ")
+}
+
+// Compare the two results, not the changes in the file. That also shows a
+// received rename or merge that alters tags already in use here.
+priv fn effects(before: Catalogue, after: Catalogue) -> Vec<str> {
+    let lines: Vec<str> = []
+    for tag in after.tags {
+        let ids = known_ids(tag)
+        let mine: Vec<str> = []
+        let had: u64 = 0
+        for old in before.tags {
+            let known = known_ids(old)
+            if known.any({ id => ids.contains(id) }) { mine.push(spellings(old)); had += known.len() }
+        }
+        let now = spellings(tag)
+        if mine.is_empty() { lines.push("new tag $now") }
+        else if mine.len() > 1 { lines.push("${std.text.join(mine, " and ")} become one tag $now") }
+        else if mine[0] != now { lines.push("${mine[0]} becomes $now") }
+        else if had < ids.len() { lines.push("your $now is now the same tag as theirs") }
+    }
+    for i in 0..before.objects.len() {
+        let (old, now) = (tag_names(before, i), tag_names(after, i))
+        if old != now { lines.push("item #$i changes from [$old] to [$now]") }
+    }
+    lines
+}
+
+priv struct Received { review: Vec<str>, code: str, after: Catalogue }
+
+priv fn received(c: Catalogue, text: str) -> Received fails { Refusal } {
+    let .Some(theirs) = opened(text) else { fail Refusal { reason: "this is not a Fibril tag file, or it is damaged" } }
+    let conflict = Refusal { reason: "this file conflicts with your catalogue" }
+    let batches = theirs.journal.replica.batches_for(c.journal.replica, theirs.journal.replica.entry_count()) ?? { fail conflict }
+    let after = c.clone()
+    for batch in batches { if deliver(mut after, batch).is_none() { fail conflict } }
+    let review = effects(c, after)
+    if review.is_empty() { review.push(if batches.is_empty() { "nothing new" } else { "history only, with no visible change" }) }
+    Received { review: move review, code: code("${c.journal.replica.snapshot()}\n$text"), after: move after }
+}
+
+priv fn accept(path: str, text: str, approved: str) -> Publication needs { std.sys.Fs } fails { Refusal } {
+    let guard = std.sys.Fs.try_lock_path(path) ?? { return .Refused }
+    let .Some(lock) = guard else { fail Refusal { reason: "catalogue busy" } }
+    defer std.sys.Fs.Lock.release(move lock)
+    let .Some(c) = open_store(path) else { fail Refusal { reason: "missing or damaged catalogue" } }
+    let r = received(c, text)?
+    if r.code != approved { fail Refusal { reason: "the file or your tags changed; review it again with --receive" } }
+    if r.after.revision == c.revision { return .Saved }
+    publish(path, r.after)
+}
+
+// Reviews and files go to stdout. Refusals go to stderr with nothing on stdout,
+// so a redirected file is never half written by a refusal.
+priv fn carry(args: Vec<str>) -> u8 needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError } {
+    let path = std.path.join(args[1], "catalogue.fibril")
+    let sending = args[0] == "--share" || args[0] == "--send"
+    let text = if sending { "" } else { (std.sys.Stdio.read_all_bytes(PARCEL_LIMIT) ?? { std.bytes.Bytes.new() }).to_str() ?? "" }
+    let out = try {
+        if args[0] == "--accept" {
+            match accept(path, text, args[2])? {
+                .Saved => "saved",
+                .Refused => fail Refusal { reason: "not saved; your catalogue is unchanged" },
+                .Uncertain => fail Refusal { reason: "the save may not have finished; run --receive again to check" },
+            }
+        } else {
+            let .Some(c) = open_store(path) else { fail Refusal { reason: "missing or damaged catalogue" } }
+            if sending {
+                let skip: u64 = if args[0] == "--send" { 3 } else { 2 }
+                let p = parcel(c, [args[i].clone() for i in skip..args.len()])?
+                if skip == 2 { "${p.review}\ncode ${code(p.text)}" }
+                else if args[2] == code(p.text) { p.text[..p.text.len()-1].clone() }
+                else { fail Refusal { reason: "these tags changed or the code is wrong; review them again with --share" } }
+            } else {
+                let r = received(c, text)?
+                "${std.text.join(r.review, "\n")}\ncode ${r.code}"
+            }
+        }
+    }
+    match out {
+        .Ok(reply) => { std.sys.Stdio.write_out("$reply\n")?; 0 },
+        .Err(refused) => { std.sys.Stdio.eprintln(refused.reason); 5 },
+    }
+}

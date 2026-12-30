@@ -170,6 +170,52 @@ check. Allow it again explicitly. Losing the collection revokes all grants.
 Use only trusted disposable directories. See [collection changes](weftbook.md#changing-or-losing-the-collection)
 and [source limits](../DESIGN.md#source-and-handoff-rules).
 
+## Carry tags to another device
+
+Each device has its own catalogue. To use the same tag on two of them, carry a
+file yourself. There is no networking and nothing is sent on its own. This is
+experimental, so use disposable catalogues.
+
+On the first device, name the tags. The review lists everything the file would
+contain, **including names a tag no longer uses**.
+
+```text
+$ ./build/fibril --share "$store" sea
+tag harbor
+harbor is renamed sea
+code 4be1d0c2a97f
+$ ./build/fibril --send "$store" 4be1d0c2a97f sea > tags.txt
+```
+
+Move `tags.txt` any way you like. On the second device, review what would
+change there, then accept it. `$store` is now that device's own catalogue.
+
+```text
+$ ./build/fibril --receive "$store" < tags.txt
+new tag sea (also harbor)
+code 91c6f03be5d8
+$ ./build/fibril --accept "$store" 91c6f03be5d8 < tags.txt
+saved
+```
+
+- Only the tags you name travel, with their other spellings and merges. Files,
+  drafts and what you have tagged stay where they are.
+- If both devices already had a `home` tag, accepting joins them. A rename or
+  merge from the other device can change tags you use. The review lists each
+  tag and item that would look different.
+- A code covers exactly what you reviewed. If the file or your catalogue changes
+  first, the command refuses and you review again. `--accept` with the wrong
+  code changes nothing.
+- To send changes back, do the same in the other direction. Accepting a file
+  twice does no harm. The second review says `nothing new`.
+- A refusal exits 5, says why on stderr and prints nothing else. If a save may not
+  have finished, run `--receive` again. It says `nothing new` if it did.
+
+The file is plain text, and tag names can be private. The code catches changes,
+not impostors: accept files only from your own devices. There is no undo.
+After sharing, never go back to an older copy of `catalogue.fibril`. Its next
+edits would reuse IDs the other device already has, and later files would clash.
+
 ## Try offline replication
 
 Type `history` to inspect the current session's operations. Type `exchange`

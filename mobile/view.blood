@@ -89,7 +89,7 @@ priv fn draw_choices(m: Model, source: fibril.Selection, s: Pens, mut v: ui.View
     let status = if m.refused is .Some(code) { refusal(code) }
         else if p.selection == .Composing { "Finish composing before selecting a tag" }
         else if picker.notice(p) is .Some((title, _)) { title }
-        else if armed { "Attach ${picker.tag_label(source.choices[p.matches[p.cursor]].name)}?" }
+        else if armed { "Attach ${fibril.tag_label(source.choices[p.matches[p.cursor]].name)}?" }
         else if count > ROWS { "Tap a tag · showing ${std.num.min(ROWS, count - start)} of $count, type to narrow" }
         else { "Tap a tag to select it" }
     v.text("status", status, s.mark)
@@ -139,7 +139,7 @@ priv fn draw_results(m: Model, s: Pens, mut v: ui.View<Tap>) {
         // Links take only the room that a row and the buttons leave.
         let room: u64 = if m.height >= 470.0 { 3 } else if m.height >= 410.0 { 2 } else if m.height >= 350.0 { 1 } else { 0 }
         for i in 0..std.num.min<u64>(names.len(), room) {
-            button(mut v, "link$i", "Go to #${picker.tag_label(names[i])}", .Fill, s.side, s.side_ink, .Act(.Follow(i)))
+            button(mut v, "link$i", "Go to #${fibril.tag_label(names[i])}", .Fill, s.side, s.side_ink, .Act(.Follow(i)))
         }
     }
 }

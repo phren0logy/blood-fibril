@@ -1,0 +1,41 @@
+namespace workflow
+
+// Two stores, one file carried between them, and a separate process per step.
+priv fn share_drill() -> bool needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { std.sys.IoError } {
+    let tmp = std.r#test.TempDir.with_prefix("fibril-share")?
+    defer std.r#test.TempDir.close_quiet(move tmp)
+    let desk = tmp.join("desk")?
+    let phone = tmp.join("phone")?
+    for dir in [desk.clone(), phone.clone()] {
+        std.sys.Fs.make_dir_all(dir)?
+        if status("--init", dir)? != .Code(0) { return false }
+    }
+    if session("create 0 draft marrow profile note-7\ncreate-tag 1 0 harbor\ncreate-tag 2 0 private\nquit\n", desk)?.is_empty() { return false }
+    let offer = invoke([], ["--share", desk.clone(), "harbor"], 0)?
+    let .Some(sent) = after_code(offer) else { return false }
+    let file = invoke([], ["--send", desk.clone(), sent, "harbor"], 0)?
+    if file.is_empty() || file.contains("private") || file.contains("note-7") { return false }
+    let review = invoke(std.bytes.of_str(file), ["--receive", phone.clone()], 0)?
+    let .Some(approved) = after_code(review) else { return false }
+    if !review.starts_with("new tag harbor\n") { return false }
+    if invoke(std.bytes.of_str(file), ["--accept", phone.clone(), approved.clone()], 0)? != "saved\n" { return false }
+    // The catalogue changed, so the same approval cannot be used twice.
+    let saved = std.sys.Fs.read("$phone/catalogue.fibril")?
+    if !invoke(std.bytes.of_str(file), ["--accept", phone.clone(), approved], 0)?.is_empty() { return false }
+    if std.sys.Fs.read("$phone/catalogue.fibril")? != saved { return false }
+    if !invoke(std.bytes.of_str(file), ["--receive", phone.clone()], 0)?.starts_with("nothing new\n") { return false }
+    // One tag, one ID on both sides.
+    let tag = r#"{"version":1,"op":"resolve_tag","name":"harbor"}"#
+    let mine = tag_part(api(desk, tag)?)
+    mine.is_some() && mine == tag_part(api(phone, tag)?)
+}
+
+priv fn after_code(review: str) -> Option<str> {
+    let parts = review.trim().split("\ncode ")
+    if parts.len() == 2 { .Some(parts[1].clone()) } else { .None }
+}
+
+priv fn tag_part(reply: str) -> Option<str> {
+    let at = reply.find("\"tag\":") ?? { return .None }
+    .Some(reply[at..].clone())
+}

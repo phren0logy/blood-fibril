@@ -149,8 +149,9 @@ An iPhone app cannot start another program. A Blood app can include the
 
 Save the note first. Pass only the app name, profile token, note ID and tag.
 **This catalogue belongs to that app on that phone.** It does not see tags made
-on a computer, and nothing sends them there. Two catalogues that both have a
-`home` tag have two different tags. Never copy a catalogue between devices to
+on a computer. Two catalogues that both have a `home` tag have two different tags.
+The command line can now [carry tags you name](cli.md#carry-tags-to-another-device)
+between catalogues, but a phone app cannot do that yet. Never copy a catalogue between devices to
 join them: both copies would then create the same IDs for different things.
 
 ## Picker interaction

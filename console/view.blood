@@ -79,7 +79,7 @@ priv fn draw_choices(p: picker.State, source: fibril.Selection, c: Pens, mut v: 
     let armed = p.selection == .Selected
     if picker.notice(p) is .Some((title, help)) { draw_notice(title, help, "Esc Cancel", c, mut v); return }
     let status = if !armed { "${p.cursor + 1} of $count · check name, then ↓ to select" }
-        else { "Ctrl+S  Attach ${picker.tag_label(source.choices[p.matches[p.cursor]].name)}" }
+        else { "Ctrl+S  Attach ${fibril.tag_label(source.choices[p.matches[p.cursor]].name)}" }
     // The status shows the whole name even when its row is shortened.
     v.text_untrusted(status, tui.TextOptions { foreground: c.mark, bold: true, wrap: true, width: .Fill })
     v.spacer(.Fill, tui.Sizing.fixed(1))
@@ -174,7 +174,7 @@ priv fn draw_map(p: picker.State, c: Pens, mut v: tui.View<picker.Act>) {
             v.row(tui.Box { gap: 1 }) { mut v =>
                 v.text(if i + 1 == count { "└─" } else { "├─" }, tui.TextOptions { foreground: c.mark })
                 v.text("${i + 1}", tui.TextOptions { foreground: c.mark, bold: true })
-                v.text_untrusted("#${picker.tag_label(names[i])}", tui.TextOptions { foreground: c.ink, width: .Fill, cut: .Middle })
+                v.text_untrusted("#${fibril.tag_label(names[i])}", tui.TextOptions { foreground: c.ink, width: .Fill, cut: .Middle })
             }
         }
         v.text(if count == 1 { "Alt+1 Open tag" } else { "Alt+1–$count Open tag" }, tui.TextOptions { foreground: c.quiet })

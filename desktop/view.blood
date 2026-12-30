@@ -226,7 +226,7 @@ priv fn draw_choices(p: picker.State, source: fibril.Selection, c: Paint, mut v:
     }
     let status = if p.selection == .Composing { "Finish composing before selecting a tag" } else { "" }
     // The highlighted row already shows a very long name in full.
-    let name = if !status.is_empty() { status } else if named > LONG { "The highlighted tag above" } else { "#${picker.tag_label(source.choices[p.matches[p.cursor]].name)}" }
+    let name = if !status.is_empty() { status } else if named > LONG { "The highlighted tag above" } else { "#${fibril.tag_label(source.choices[p.matches[p.cursor]].name)}" }
     let place = if status.is_empty() { "TAG  /  ${p.cursor + 1} OF $count" } else { "TAG" }
     v.col("end", ui.Box { gap: 10.0 }.with_pad(ui.Insets { left: 15.0, top: 8.0, right: 15.0, bottom: 12.0, specified: true })) { mut v =>
         let label = pen(mut v, if chosen { c.accent } else { c.dim }, STRONG, 12.0)
@@ -354,7 +354,7 @@ priv fn enter_button(p: picker.State, c: Paint, mut v: ui.View<picker.Act>) {
 // The heading of a passage, or the kind of an item. The full row stays listed.
 priv fn row_title(r: fibril.Results, i: u64) -> str {
     let row = r.rows[i]
-    let title = picker.tag_label(row.title)
+    let title = fibril.tag_label(row.title)
     if i < r.passages || row.item.is_none() { title } else { "${picker.row_id(row)} $title" }
 }
 
@@ -415,7 +415,7 @@ priv fn draw_tag(i: u64, name: str, c: Paint, node: bool, mut v: ui.View<picker.
     let style = v.style(ui.Style { bg: .Some(if node { c.panel } else { c.bg }), border: .Some(c.rule), border_w: 1.0 })
     v.row("tag$i", ui.Box { w: .Hug, gap: 6.0, max_w: 230.0, style }.with_pad_xy(7.0, if node { 7.0 } else { 4.0 })) { mut v =>
         v.text("slot", "${i + 1}", pen(mut v, c.accent, STRONG, 10.0))
-        v.text("name", "#${picker.tag_label(name)}", pen(mut v, if node { c.ink } else { c.accent }, MONO, if node { 10.0 } else { 11.0 }))
+        v.text("name", "#${fibril.tag_label(name)}", pen(mut v, if node { c.ink } else { c.accent }, MONO, if node { 10.0 } else { 11.0 }))
     }
     v.on_click(.Follow(i))
     v.key(.Char { ch: '1' + i.to_u32() }, ui.Mods { cmd: true }, .Follow(i))
@@ -469,7 +469,7 @@ priv fn draw_press(p: picker.State, c: Paint, mut v: ui.View<picker.Act>) {
         for i in 0..names.len() {
             v.row("tag$i", ui.Box { gap: 8.0 }.with_pad_xy(3.0, 6.0)) { mut v =>
                 v.text("slot", "${i + 1}", pen(mut v, c.accent, STRONG, 12.0))
-                v.col("name", ui.Box {}) { mut v => v.text("label", "#${picker.tag_label(names[i])}", pen(mut v, c.ink, MONO, 12.0)) }
+                v.col("name", ui.Box {}) { mut v => v.text("label", "#${fibril.tag_label(names[i])}", pen(mut v, c.ink, MONO, 12.0)) }
             }
             v.on_click(.Follow(i))
             v.key(.Char { ch: '1' + i.to_u32() }, ui.Mods { cmd: true }, .Follow(i))

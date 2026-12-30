@@ -2174,3 +2174,22 @@ what loading the model takes. The old one was still running when stopped at 15 s
 search gave the same bytes from both. These are single runs on a busy machine. Affinity
 checks the refusal itself. The picker's handling of exit 4 is the
 [retry case](desktop/polling_tests.blood).
+
+## Tags carried between two devices
+
+Blood 0.0.26, after `fe3362c`, with Circulation `b86ec99`. The command can
+[carry named tags](docs/cli.md#carry-tags-to-another-device) in a file.
+
+**Rule.** The file holds only the history of the tags named. Neither side acts without
+the code from its latest review. A refused file changes nothing. Afterwards the tag has the
+same ID on both devices.
+
+**Evidence.** [Five tests](fibril/share_tests.blood) cover a round trip with renames, separate
+tags with one name, a received merge, a changed file, tag or catalogue, and disguised names.
+Refused files include ones that carry items, are cut short, claim to come from the receiving
+device, or have a clock high enough to block its later saves. The
+[drill](workflow/share.blood) uses one process per step. Four changes each made a test fail:
+sending everything about a tag, accepting any code, dropping the clock limit, and accepting
+items. The merge rules underneath are the ones in [Exchange](fibril/exchange_tests.blood).
+These are examples, not a proof. The file is not signed. It has not been carried between
+two real machines, and there is no undo.

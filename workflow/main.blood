@@ -120,5 +120,7 @@ priv fn verify() -> u8 needs { std.sys.Process, std.sys.Env, std.sys.Stdio, std.
         return 1
     }
     std.sys.Stdio.eprintln("ok: editor retry, stale edit, metadata readback, invalid request and a change between lookup batches")
+    if !share_drill()? { std.sys.Stdio.eprintln("failed carrying a tag between two catalogues"); return 1 }
+    std.sys.Stdio.eprintln("ok: one named tag carried between two catalogues after a review on each side")
     0
 }

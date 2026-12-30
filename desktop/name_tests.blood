@@ -45,28 +45,28 @@ test "lookalike picker rows confirm and attach each original tag ID" {
 }
 
 test "lookalike escapes preserve multilingual words and joined emoji" {
-    for name in ["café Δ", "東京", "👩‍💻", "می‌روم"] { assert picker.tag_label(name) == name }
+    for name in ["café Δ", "東京", "👩‍💻", "می‌روم"] { assert fibril.tag_label(name) == name }
     for c in [0xadu32, 0x2003, 0x200b, 0x200c, 0x200d, 0x202e, 0x202f, 0x2060, 0x2800, 0x3000, 0x3164, 0xfeff, 0xe0041] {
         let scalar = std.text.from_scalar(c)
-        assert picker.tag_label("a${scalar}b") == "a\\u{${std.text.fmt_hex_u64(c.to_u64(), 4)}}b"
+        assert fibril.tag_label("a${scalar}b") == "a\\u{${std.text.fmt_hex_u64(c.to_u64(), 4)}}b"
     }
     let join = std.text.from_scalar(0x200d)
-    assert picker.tag_label("${join}東${join}${join}京$join") == r#"\u{200d}東\u{200d}\u{200d}京\u{200d}"#
+    assert fibril.tag_label("${join}東${join}${join}京$join") == r#"\u{200d}東\u{200d}\u{200d}京\u{200d}"#
 }
 
 test "lookalike control boundaries keep script and emoji variants readable" {
     for c in [0x34fu32, 0x115f, 0x1160, 0x2061, 0x2062, 0x206a, 0x206f, 0xffa0, 0x1d173, 0x1d17a] {
         let scalar = std.text.from_scalar(c)
-        assert picker.tag_label("東${scalar}京") == "東\\u{${std.text.fmt_hex_u64(c.to_u64(), 4)}}京"
+        assert fibril.tag_label("東${scalar}京") == "東\\u{${std.text.fmt_hex_u64(c.to_u64(), 4)}}京"
     }
     for c in [0x17b4u32, 0x17b5, 0x180b, 0x180e, 0x180f, 0xfe00, 0xfe0f, 0xe0100, 0xe01ef] {
         let scalar = std.text.from_scalar(c)
         let escape = "\\u{${std.text.fmt_hex_u64(c.to_u64(), 4)}}"
-        assert picker.tag_label("${scalar}q") == "${escape}q"
-        assert picker.tag_label("p${scalar}Q$scalar") == "p${escape}Q$escape"
+        assert fibril.tag_label("${scalar}q") == "${escape}q"
+        assert fibril.tag_label("p${scalar}Q$scalar") == "p${escape}Q$escape"
     }
     for name in ["1️⃣", "❤️", "क्‍ष", "👨‍👩‍👧", "東\u{e0100}", "ᠠ\u{180b}", "ក\u{17b4}"] {
-        assert picker.tag_label(name) == name
+        assert fibril.tag_label(name) == name
     }
 }
 

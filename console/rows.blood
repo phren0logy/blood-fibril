@@ -6,7 +6,7 @@ namespace console
 priv fn row_labels(rows: [fibril.Row], width: u64, method: ui.tokens.WidthMethod) -> Vec<str> {
     let out = [picker.row_label(row) for row in rows]
     let cut = [shorten(label, width, method) for label in out]
-    let whole = ["${picker.row_label(row)} ${picker.tag_label(row.place)}" for row in rows]
+    let whole = ["${picker.row_label(row)} ${fibril.tag_label(row.place)}" for row in rows]
     for i in 0..rows.len() {
         let alike = false
         let start: u64 = 0
