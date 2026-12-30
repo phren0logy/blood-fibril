@@ -303,6 +303,16 @@ test "a job reviews the named file wherever it is, and keeps local edits on repl
         assert (no.preview ?? "").contains("new tag radio/field\n")
         step(mut no, .Dismiss, mut b)
         assert no.closed && no.reply == "cancelled" && std.sys.Fs.read("/db/catalogue.fibril")? == store
+        // The same for one released into the home folder under a name of its own. It is
+        // still there afterwards, unsaved, and the ordinary list leaves it out.
+        let digest = std.enc.hex_32(std.hash.blake3(std.bytes.of_str(sent)))
+        std.sys.write_text("/home/radio-01.tags", sent)?
+        let .Some(named) = opened(["/db", "--receive", "/home/radio-01.tags", digest], mut b) else { assert false; return }
+        assert (named.preview ?? "").starts_with("Nothing is saved yet.") && (named.preview ?? "").contains("/home/radio-01.tags") && escape(named) == "Close"
+        step(mut named, .Dismiss, mut b)
+        assert named.closed && named.reply == "cancelled" && std.sys.Fs.read("/db/catalogue.fibril")? == store
+        assert std.sys.Fs.read_text("/home/radio-01.tags")? == sent
+        assert [row.title.clone() for row in fibril.tag_files("/home").rows] == ["fibril-tags-one.txt"]
         // A file swapped during its review saves nothing. The new one is reviewed here.
         let .Some(p) = opened(args, mut b) else { assert false; return }
         std.sys.write_text("/released/any name", sent.replace("radio/field", "radio/other"))?

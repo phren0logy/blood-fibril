@@ -225,6 +225,12 @@ The file is not signed and there is no undo, so accept only files you moved your
 [command line](cli.md#carry-tags-to-another-device) reads the same files, and can carry
 several tags at once. The phone cannot do either yet.
 
+The two ways do not mix. Ctrl+O lists only files named `fibril-tags-….txt` in your home
+folder. A file another program released under its own name, such as `radio-01.tags`, is not in
+that list. **Closing a review saves nothing**, even if you approved releasing the file. The
+file stays where it is, and you open it again from the program that released it, or with
+`--receive`.
+
 ### From another program
 
 A program that keeps a [draft](editor-api.md) here can open the picker for one job.
