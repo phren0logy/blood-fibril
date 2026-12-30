@@ -351,7 +351,7 @@ and [cancellation tests](../desktop/polling_tests.blood).
 ## What has been tested
 
 These were installed for testing on 2026-12-29. The command
-`fibril` and the picker are both from `d7163a6`, which can write a tag file but not open one.
+`fibril` and the picker are both from `d06b58d`.
 
 | Machine | Installed | Checked | Not checked |
 | --- | --- | --- | --- |
@@ -359,7 +359,7 @@ These were installed for testing on 2026-12-29. The command
 | Strix, Linux | Two CLI copies and the picker | The same | The same, and opening it from Marrow |
 | Mac | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, refusal of bad arguments | Any window |
 
-Marrow reports that its paired check passed on beefmarchy with these files and a build of
+Marrow reports that its paired check passed on beefmarchy with the earlier `d7163a6` files and a build of
 Marrow `7672404`, in a private window. It has
 installed `7672404` on all three machines, beside the Fibril files listed here. The paired
 window check ran only on beefmarchy. It also reports that shared tag browsing

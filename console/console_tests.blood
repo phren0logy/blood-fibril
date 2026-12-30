@@ -227,6 +227,30 @@ test "a tag file is written from the terminal only after its review shows" {
     }
 }
 
+test "the terminal says nothing about further tags beside a tag file" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/home")?
+        let _ = drafts(["alpha"])?
+        let browser = fibril.browser("/db", [])
+        let p = picker.State { active: true, folder: "/home" }
+        let s = screen(p)
+        let app = tui.TestApp.new<picker.Act>(110, 26)
+        feed(mut p, mut s, mut app, "\r", mut browser)
+        assert app.contains("No further tags from here")
+        feed(mut p, mut s, mut app, "\u{13}", mut browser)
+        app.now_ns += 1000000000
+        feed(mut p, mut s, mut app, "\u{7}", mut browser)
+        app.now_ns += 1000000000
+        feed(mut p, mut s, mut app, "\u{f}", mut browser)
+        assert app.contains("fibril-tags-") && app.contains("Files you moved here") && !app.contains("No further tags")
+        feed(mut p, mut s, mut app, "\r", mut browser)
+        assert app.contains("Ctrl+G Accept these tags")
+        app.now_ns += 1000000000
+        feed(mut p, mut s, mut app, "\u{7}", mut browser)
+        assert app.contains("Tags saved") && app.contains("Nothing here had to change")
+    }
+}
+
 test "terminal escapes in catalogue names are shown, not sent" {
     let p = picker.State { active: true, results: .Some(fibril.Results { status: "", rows: [fibril.Row { title: "#a\u{1b}]0;title\u{7}b" }] }) }
     let s = screen(p)

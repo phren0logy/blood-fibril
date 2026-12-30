@@ -169,7 +169,7 @@ priv fn draw_map(p: picker.State, c: Pens, mut v: tui.View<picker.Act>) {
     let names = picker.links(p)
     let count = names.len()
     v.col(tui.Box { width: tui.Sizing.fixed(34), background: c.field, padding: tui.Insets.xy(1, 0), clip: true }) { mut v =>
-        if count == 0 { v.text("No further tags from here", tui.TextOptions { foreground: c.quiet }); return }
+        if count == 0 { v.text(if p.listing { "Files you moved here" } else { "No further tags from here" }, tui.TextOptions { foreground: c.quiet }); return }
         for i in 0..count {
             v.row(tui.Box { gap: 1 }) { mut v =>
                 v.text(if i + 1 == count { "└─" } else { "├─" }, tui.TextOptions { foreground: c.mark })

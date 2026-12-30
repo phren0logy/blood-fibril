@@ -2338,16 +2338,19 @@ the file is not exactly what Fibril writes. Other files in the folder are not li
 closes open notes and leaves the file alone. Ignoring the code made the swapped-file check
 fail. In the desktop trial a second window with its own catalogue accepts the file the first
 one wrote, and a new review by the command then says "nothing new". The terminal trial lists,
-reviews and goes back, but does not accept.
+reviews and goes back, but does not accept. On the Mac, two disposable home folders carried a
+tag there and a rename back in the terminal picker. A file swapped, or a catalogue edited, during a
+review saved nothing. That run also found "No further tags from here" beside a tag file. That is
+[fixed](console/console_tests.blood) after `d06b58d`, in the terminal picker only.
 
-**Installed.** On 2026-12-29 the `d7163a6` command and picker, which only write files, replaced
-the earlier ones, with backups.
+**Installed.** On 2026-12-29 the `d06b58d` command and picker replaced `d7163a6`, with backups.
+Marrow's paired check passed on beefmarchy with `d7163a6`, and has not been recorded for `d06b58d`.
 
 | Machine | CLI | Picker | Checked |
 | --- | --- | --- | --- |
-| beefmarchy | `9c2e3d5928c9` | `6c13e31bf432` | `install-check`, and Marrow's paired check |
-| Strix | `9c2e3d5928c9` | `7d9379c91968` | All 226 tests, `install-check` |
-| Mac | `779a70208aca` | `5c78828b959f`, `70d057ad0ed1` | All 226 tests, a terminal round trip. No window |
+| beefmarchy | `60b507651f19` | `d6f101a6ef7c` | `install-check`, then the desktop trial on the installed file |
+| Strix | `60b507651f19` | `baac9d587eab` | All 228 tests, `install-check` before and after |
+| Mac | `f9023f909376` | `e1adbfd52db7`, `31bfc63684d8` | All 228 tests, `install-check`, a terminal round trip. No window |
 
 **Limits.** Tag files are always written to and read from the home folder. No Mac
 window was opened. The trial sends one shortcut at a time, because its key tool delivers only
