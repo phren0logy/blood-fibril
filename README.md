@@ -1,5 +1,16 @@
 # Fibril
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/fibril.png">
+  <img src="docs/media/fibril.webp" width="960" alt="A tour of Fibril with an invented radio checklist. Attach the tag radio/field to a saved draft, then search for that tag and the words spare batteries. The checklist and the draft appear together. Read the matching passage, then close the notes. The same search still lists both tagged items, but no text from the checklist.">
+</picture>
+
+One tag finds a radio checklist and a saved draft. Close the notes and both keep
+their tag, but the checklist's text is hidden. These are real screens with
+invented notes.
+
+[Download the tour with sound (MP4, 21 seconds, 4.8 MB)](docs/media/fibril.mp4?raw=true)
+
 Fibril is a local catalogue of tags. Tag a file, a web address or a saved
 draft, then find everything under that tag in one place. The entry stays
 even when the original is unavailable. Fibril stores a reference, not a copy.
