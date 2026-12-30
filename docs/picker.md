@@ -422,9 +422,9 @@ from the same commit on each machine.
 Strix waits for Blood 0.0.27. Its older picker probably ignores
 [input methods](#build-and-use-the-window) and does not know the digest after `--receive`.
 
-Marrow reports that its paired check on beefmarchy with the installed `eb8a709` files and
-its own `31b2c47` passed for carrying a tag and retrying the editor, in a private window. Typing with an input
-method failed there. The `c086200` build fixes the cause, but Marrow has not yet reported on it.
+Marrow reports that its paired check on beefmarchy passed with the installed `c086200` files and
+its own `278bfe0`, in a private window. That includes [typing with an input method](../CLAIMS.md#blood-0027),
+which failed with `eb8a709`.
 It also reports that shared tag browsing
 in Marrow `82ffb0f` passed in isolation with the `5cc4d22` command. Strix last passed with the picker from `1b91b8e`. One run there failed for an
 unknown reason and a second [passed](../CLAIMS.md#combined-search-across-a-tag-change--tested).

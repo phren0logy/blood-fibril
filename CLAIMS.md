@@ -2415,7 +2415,11 @@ between whole characters. The [test](fibril/search_tests.blood) failed without t
 **Input methods.** Marrow found that the installed Linux picker ignored composed text. The build
 had no `text-input-v3` files, and Blood UI leaves the feature out silently. `install-check` now
 refuses such a picker, and refused the installed one. The new build has it and passed the check. The desktop
-trial does not compose text, so Marrow's own test is the evidence for that.
+trial does not compose text, so Marrow's own test is the evidence for that. Marrow `278bfe0` reports
+13 of 13 desktop tests with the installed `c086200` picker (`0dc2d595654d`), including 24 paced and 24 fast
+composed entries that were read back. An earlier run stopped at the 11th fast entry with the draft untagged. Marrow
+traced that to its test: cursor updates overtook the composed text before it reached the picker. The test now sends
+it again only when the compositor did not forward it. This used a simulated input method in a private window.
 
 | Changed in 0.0.27 | In Fibril |
 | --- | --- |
