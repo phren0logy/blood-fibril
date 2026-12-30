@@ -296,7 +296,7 @@ priv fn browse_trial(host: Seat, binary: str) -> bool
 
 // The first tag listed is kitchen/a, because amber is now orange.
 // Cancel once, then write one tag from the real window and accept it in a second
-// catalogue. HOME is the private folder, so the file lands beside the store.
+// catalogue from another. HOME is the private folder, so the file lands beside the store.
 priv fn carry_trial(host: Seat, binary: str) -> bool
     needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
     fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
@@ -330,12 +330,25 @@ priv fn carry_trial(host: Seat, binary: str) -> bool
     let other = "$dir/other"
     std.sys.Fs.create_dir(other)?
     if status("--init", other)? != .Code(0) { return false }
-    let text = std.sys.Fs.read(path)?
-    let review = invoke(text, ["--receive", other.clone()], 0)?
-    let .Some(code) = after_code(review) else { return false }
-    if !review.starts_with("new tag kitchen/a\ncode ") { std.sys.Stdio.eprintln("unexpected review: $review"); return false }
-    if invoke(text, ["--accept", other, code], 0)? != "saved\n" { return false }
-    std.sys.Stdio.eprintln("ok: one tag cancelled, then written from the window and accepted elsewhere")
+    let empty = std.sys.Fs.read_text("$other/catalogue.fibril")?
+    let there = std.sys.spawn_io(isolated(binary, dir, host.display, [other.clone()]), std.sys.SpawnOptions.piped())?
+    defer std.sys.IoChild.abort(move there)
+    there.close_stdin()
+    if !mapped(dir, host.display, host.ipc, false)? { return false }
+    let ask: Vec<Vec<str>> = [["-M", "ctrl", "k", "-m", "ctrl"], ["-M", "ctrl", "o", "-m", "ctrl"], ["-k", "Return"]]
+    for step in ask {
+        if std.sys.Fs.read_text("$other/catalogue.fibril")? != empty { std.sys.Stdio.eprintln("tags were accepted before approval"); return false }
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, host.display, step.clone()))?
+        std.sys.Clock.sleep(std.time.millis(300))
+    }
+    for _ in 0..30 {
+        if std.sys.Fs.read_text("$other/catalogue.fibril")? != empty { break }
+        let _ = std.sys.Process.run(isolated("/usr/bin/wtype", dir, host.display, ["-M", "ctrl", "-k", "Return", "-m", "ctrl"]))?
+        std.sys.Clock.sleep(std.time.millis(100))
+    }
+    if !invoke([], ["--share", other.clone(), "kitchen/a"], 0)?.starts_with("tag kitchen/a\ncode ") { std.sys.Stdio.eprintln("the second catalogue has no kitchen/a"); return false }
+    if !invoke(std.sys.Fs.read(path)?, ["--receive", other], 0)?.starts_with("nothing new\n") { return false }
+    std.sys.Stdio.eprintln("ok: one tag cancelled, then written from one window and accepted in another")
     true
 }
 

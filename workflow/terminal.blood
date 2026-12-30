@@ -96,7 +96,14 @@ priv fn carries(t: Tmux) -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Cl
     if !shows(t, "Ctrl+G Write this file")? { return false }
     keys(t, ["C-g"])?
     if !shows(t, "Tag file written")? || carried_file(t.dir)?.is_none() { return false }
-    true
+    keys(t, ["C-o"])?
+    if !shows(t, "Review a file")? { return false }
+    keys(t, ["Enter"])?
+    if !shows(t, "Ctrl+G Accept these tags")? || !shows(t, "nothing new")? { return false }
+    keys(t, ["Escape"])?
+    if !shows(t, "Review a file")? { return false }
+    keys(t, ["Escape"])?
+    shows(t, "Ctrl+S Carry tag")?
 }
 
 // Folding shortens ẞ and the Kelvin sign and lengthens Ⱥ. The second and third

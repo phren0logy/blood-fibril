@@ -1,32 +1,56 @@
 namespace picker
 
+// What the person asked for about a tag file. `settle` carries it out.
+enum Errand { None, Offer(str), List, Open(str), Approve }
+
 // The highlighted tag, if it can be carried to another device now.
 fn carriable(p: State) -> Option<str> {
-    if p.outbox.is_empty() || p.running || p.preview.is_some() || !p.query.trim().is_empty() { return .None }
+    if p.folder.is_empty() || p.running || p.preview.is_some() || !p.query.trim().is_empty() { return .None }
     let .Some(r) = p.results else { return .None }
     if p.cursor < r.rows.len() && r.rows[p.cursor].title.starts_with("#") { .Some(r.rows[p.cursor].title[1..].clone()) } else { .None }
 }
 
-fn outgoing_text(o: fibril.Outgoing) -> str {
-    "Nothing is written yet. The file would hold:\n\n${o.review}\n\nIt would be a new file that only you can read:\n${fibril.tag_label(o.path)}\n\nNo files, drafts, notes, other tags or list of what you tagged go in it. You move it to your other device yourself."
+// Whether to offer the list of tag files.
+fn receivable(p: State) -> bool { !p.folder.is_empty() && !p.running && p.preview.is_none() && !p.listing }
+
+// What approving does, for the button beside its key.
+fn approval(f: fibril.TagFile) -> str { if f.incoming { "Accept these tags" } else { "Write this file" } }
+
+fn file_text(f: fibril.TagFile) -> str {
+    let path = fibril.tag_label(f.path)
+    if f.incoming {
+        "Nothing is saved yet. Accepting this file would do this:\n\n${f.review}\n\nThe file is not signed, so accept only one you moved here yourself:\n$path\n\nIt cannot open your files, drafts or notes."
+    } else {
+        "Nothing is written yet. The file would hold:\n\n${f.review}\n\nIt would be a new file that only you can read:\n$path\n\nNo files, drafts, notes, other tags or list of what you tagged go in it. You move it to your other device yourself."
+    }
 }
 
-// Review a chosen tag, or write the file a painted review described. False when
-// neither was asked for.
-priv fn carry_step(mut p: State, mut b: fibril.Browser) -> bool needs { std.sys.Fs } {
-    if std.mem.take(mut p.carry) is .Some(tag) {
-        match fibril.outgoing(mut b, p.outbox, tag) {
-            .Ok(o) => { p.preview = .Some(outgoing_text(o)); p.outgoing = .Some(move o) },
-            .Err(refused) => { clear_results(mut p); p.notes = fibril.has_notes(b); p.results = .Some(move refused) },
-        }
-        return true
+// False when nothing was asked about a tag file.
+priv fn run_errand(mut p: State, mut b: fibril.Browser) -> bool needs { std.sys.Fs } {
+    let reviewed: Result<fibril.TagFile, fibril.Results> = match std.mem.replace(mut p.errand, .None) {
+        .None => return false,
+        .List => {
+            p.results = .Some(fibril.tag_files(p.folder))
+            p.listing = true
+            p.selection = .Selected
+            return true
+        },
+        .Offer(tag) => fibril.outgoing(mut b, p.folder, tag),
+        .Open(path) => fibril.incoming(mut b, path),
+        .Approve => {
+            let .Some(f) = std.mem.take(mut p.file) else { return true }
+            .Err(fibril.approve(mut b, f))
+        },
     }
-    if p.write {
-        let .Some(o) = std.mem.take(mut p.outgoing) else { return true }
-        clear_results(mut p)
-        p.results = .Some(fibril.write_outgoing(mut b, o))
-        p.notes = fibril.has_notes(b)
-        return true
+    match reviewed {
+        .Ok(f) => { p.preview = .Some(file_text(f)); p.file = .Some(move f) },
+        .Err(said) => {
+            let listing = p.listing
+            clear_results(mut p)
+            p.notes = fibril.has_notes(b)
+            p.results = .Some(move said)
+            p.listing = listing
+        },
     }
-    false
+    true
 }

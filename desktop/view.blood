@@ -110,12 +110,17 @@ priv fn draw(p: picker.State, mut v: ui.View<picker.Act>) {
 
 priv fn draw_foot(p: picker.State, c: Paint, mut v: ui.View<picker.Act>) {
     v.row("foot", ui.Box { h: .Fixed(35.0), gap: 18.0, align: .Center }.with_pad_xy(14.0, 0.0)) { mut v =>
-        let state = if p.look.unsaved { "■ LAYOUT NOT SAVED" } else if p.source.is_some() { "■ NOTHING ATTACHED YET" } else if p.outgoing.is_some() { "■ NOTHING WRITTEN YET" } else { "■ READ ONLY" }
+        let state = if p.look.unsaved { "■ LAYOUT NOT SAVED" } else if p.source.is_some() { "■ NOTHING ATTACHED YET" } else if p.file is .Some(f) { if f.incoming { "■ NOTHING SAVED YET" } else { "■ NOTHING WRITTEN YET" } } else { "■ READ ONLY" }
         v.row("state", ui.Box {}) { mut v => v.text("label", state, pen(mut v, c.accent, STRONG, 10.0)) }
         if p.active && p.notes && p.selection != .Composing { link(mut v, "revoke", "${modifier()}+R  Close notes", c, .Revoke) }
         link(mut v, "leave", "Esc  ${picker.escape(p)}", c, .Dismiss)
         // A narrow foot has no room for both this and closing notes.
         if (v.width() >= 700.0 || !p.notes) && picker.carriable(p).is_some() && p.selection != .Composing { link(mut v, "carry", "${modifier()}+S  Carry tag", c, .Carry) }
+        // The same for opening one, which matters most when there are no tags yet.
+        let wide = v.width() >= (if p.notes { 900.0 } else { 700.0 })
+        if (wide || (!p.notes && picker.carriable(p).is_none())) && picker.receivable(p) && p.source.is_none() && p.active && p.selection != .Composing {
+            link(mut v, "files", "${modifier()}+O  Open tag file", c, .Files)
+        }
         link(mut v, "look", "${modifier()}+L  ${picker.layout_name(c.mode)}", c, .Layout)
         if v.width() >= 700.0 { link(mut v, "all", "+Shift  Use for all", c, .LayoutAll) }
     }
@@ -299,30 +304,32 @@ priv fn draw_search(p: picker.State, c: Paint, mut v: ui.View<picker.Act>) {
     }
     v.key(.Char { ch: 'r' }, ui.Mods { cmd: true }, .Revoke)
     v.key(.Char { ch: 's' }, ui.Mods { cmd: true }, .Carry)
+    v.key(.Char { ch: 'o' }, ui.Mods { cmd: true }, .Files)
     v.row("reading", ui.Box { h: .Fill, style: v.style(ui.Style { clip_children: true }) }) { mut v =>
         if !roomy { draw_narrow(p, c, mut v) }
         else { match c.mode { .Relay => draw_relay(p, c, mut v), .Sonar => draw_sonar(p, c, mut v), .Press => draw_press(p, c, mut v) } }
     }
-    if p.outgoing.is_some() { draw_outgoing(c, mut v) } else { draw_model(p, c, mut v) }
+    if p.file is .Some(f) { draw_approval(f, c, mut v) } else { draw_model(p, c, mut v) }
 }
 
-// The only button that writes a file, below what the file would hold.
-priv fn draw_outgoing(c: Paint, mut v: ui.View<picker.Act>) {
+// The only button that writes or accepts a tag file, below its review.
+priv fn draw_approval(f: fibril.TagFile, c: Paint, mut v: ui.View<picker.Act>) {
     line(mut v, "rule-model", c)
-    v.key(.Enter, ui.Mods { cmd: true }, .Write)
+    v.key(.Enter, ui.Mods { cmd: true }, .Approve)
     v.row("model", ui.Box { gap: 14.0, align: .Center, style: fill(mut v, c.panel) }.with_pad_xy(14.0, 7.0)) { mut v =>
-        v.text("limit", "Write this new file · nothing is sent", pen(mut v, c.dim, MONO, 10.0))
-        button(mut v, "write", "WRITE FILE  ${modifier()}+Enter", c, true, .Write)
+        v.text("limit", "${picker.approval(f)} · nothing is sent", pen(mut v, c.dim, MONO, 10.0))
+        button(mut v, "approve", "${if f.incoming { "ACCEPT TAGS" } else { "WRITE FILE" }}  ${modifier()}+Enter", c, true, .Approve)
     }
 }
 
-priv fn asks(p: picker.State) -> bool { p.outgoing.is_some() || !p.worker.is_empty() || p.service.is_some() }
+priv fn asks(p: picker.State) -> bool { p.file.is_some() || !p.worker.is_empty() || p.service.is_some() }
 
 // Between the head and the foot, above any model search strip.
 priv fn body_height(p: picker.State, height: f32) -> f32 { height - 80.0 - (if asks(p) { 55.0 } else { 0.0 }) }
 
 priv fn heading(p: picker.State, c: Paint, count: u64) -> str {
-    if p.outgoing.is_some() { return "CARRY TAG" }
+    if p.file is .Some(f) { return if f.incoming { "ACCEPT TAGS" } else { "CARRY TAG" } }
+    if p.listing { return "TAG FILES" }
     if p.preview.is_some() { return "PASSAGE" }
     if count == 0 { return "TAGS AND PASSAGES" }
     let what = if p.query.trim().is_empty() { "TAGS" } else { "RESULTS" }
@@ -440,7 +447,7 @@ priv fn draw_relay(p: picker.State, c: Paint, mut v: ui.View<picker.Act>) {
     v.col("aside", ui.Box { w: .Fixed(side), h: .Fill, style: fill(mut v, c.panel) }) { mut v =>
         v.row("count", ui.Box { h: .Fixed(39.0), align: .Center }.with_pad_xy(13.0, 0.0)) { mut v =>
             let count = if p.results is .Some(r) { r.rows.len() } else { 0 }
-            v.row("name", ui.Box {}) { mut v => v.text("label", if p.query.trim().is_empty() { "TAGS / $count" } else { "RESULTS / $count" }, pen(mut v, c.accent, STRONG, 12.0)) }
+            v.row("name", ui.Box {}) { mut v => v.text("label", if p.listing { "FILES / $count" } else if p.query.trim().is_empty() { "TAGS / $count" } else { "RESULTS / $count" }, pen(mut v, c.accent, STRONG, 12.0)) }
             stripes(mut v, "stripe", c, ui.Size.new(60.0, 10.0), 10, 6.0, 2.0)
         }
         line(mut v, "rule", c)
@@ -479,7 +486,7 @@ priv fn draw_press(p: picker.State, c: Paint, mut v: ui.View<picker.Act>) {
     v.col("aside", ui.Box { w: .Fixed(side), h: .Fill, gap: 12.0, style: fill(mut v, c.panel) }.with_pad_all(14.0)) { mut v =>
         meter(mut v, c, side - 28.0, 29.0)
         let names = picker.links(p)
-        v.text("about", if names.is_empty() { "NO FURTHER TAGS" } else { "GO TO TAG" }, pen(mut v, c.dim, MONO, 10.0))
+        v.text("about", if p.listing { "FILES YOU MOVED HERE" } else if names.is_empty() { "NO FURTHER TAGS" } else { "GO TO TAG" }, pen(mut v, c.dim, MONO, 10.0))
         for i in 0..names.len() {
             v.row("tag$i", ui.Box { gap: 8.0 }.with_pad_xy(3.0, 6.0)) { mut v =>
                 v.text("slot", "${i + 1}", pen(mut v, c.accent, STRONG, 12.0))

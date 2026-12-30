@@ -178,7 +178,8 @@ experimental, so use disposable catalogues.
 
 On the first device, name the tags. The review lists everything the file would
 contain, **including names a tag no longer uses**. The [desktop and terminal
-pickers](picker.md#carry-a-tag-to-another-device) can write this file too, one tag at a time.
+pickers](picker.md#carry-a-tag-to-another-device) can write this file too, one tag at a time,
+and can review and accept one on the other device.
 
 ```text
 $ ./build/fibril --share "$store" sea

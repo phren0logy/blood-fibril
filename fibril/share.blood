@@ -128,7 +128,7 @@ priv fn accept(path: str, text: str, approved: str) -> Publication needs { std.s
     defer std.sys.Fs.Lock.release(move lock)
     let .Some(c) = open_store(path) else { fail Refusal { reason: "missing or damaged catalogue" } }
     let r = received(c, text)?
-    if r.code != approved { fail Refusal { reason: "the file or your tags changed; review it again with --receive" } }
+    if r.code != approved { fail Refusal { reason: "the file or your tags changed; review it again" } }
     if r.after.revision == c.revision { return .Saved }
     publish(path, r.after)
 }
@@ -151,36 +151,77 @@ priv fn write_new(path: str, text: str) needs { std.sys.Fs } fails { Refusal } {
     }
 }
 
-// One tag picked on a screen. The screen shows `review` and `path`, and only a
-// separate approval of exactly that writes the file.
-pub struct Outgoing { pub review: str, pub path: str, tag: str, code: str }
+// A tag file on a screen, before it is written here or accepted from another
+// device. Only a separate approval of exactly this review goes ahead.
+pub struct TagFile { pub review: str, pub path: str, pub code: str, pub incoming: bool, tag: str }
 
-pub fn outgoing(mut b: Browser, folder: str, tag: str) -> Result<Outgoing, Results> needs { std.sys.Fs } {
+pub fn outgoing(mut b: Browser, folder: str, tag: str) -> Result<TagFile, Results> needs { std.sys.Fs } {
     if !current(mut b) { return .Err(changed(b)) }
     if !directory(folder) { return .Err(unwritten("Fibril has no folder to write to")) }
     match try parcel(b.catalogue, [tag.clone()]) {
         .Ok(p) => {
             let code = code(p.text)
-            .Ok(Outgoing { review: p.review.clone(), path: std.path.join(folder, "fibril-tags-$code.txt"), tag: tag.clone(), code })
+            .Ok(TagFile { review: p.review.clone(), path: std.path.join(folder, "$TAG_FILE$code.txt"), code, incoming: false, tag: tag.clone() })
         },
         .Err(refused) => .Err(unwritten(refused.reason)),
     }
 }
 
-pub fn write_outgoing(mut b: Browser, o: Outgoing) -> Results needs { std.sys.Fs } {
+priv const TAG_FILE: str = "fibril-tags-"
+
+// Names only. Nothing is opened until one is chosen.
+pub fn tag_files(folder: str) -> Results needs { std.sys.Fs } {
+    let names: Vec<str> = []
+    if directory(folder) {
+        for entry in std.sys.Fs.list(folder) ?? { [] } {
+            if entry.name.starts_with(TAG_FILE) && entry.name.ends_with(".txt") { names.push(entry.name.clone()) }
+        }
+    }
+    names.sort()
+    if names.is_empty() { return Results { status: "No tag files here", help: "Move one from your other device to ${tag_label(folder)}, keeping its $TAG_FILE… name, then look again." } }
+    Results { status: "Enter  Review a file · nothing is saved yet", rows: [Row { title: name.clone() } for name in names] }
+}
+
+priv fn tag_file(path: str) -> str needs { std.sys.Fs } {
+    (std.sys.Fs.read_regular_bounded_nofollow(path, PARCEL_LIMIT) ?? { std.bytes.Bytes.new() }).to_str() ?? ""
+}
+
+pub fn incoming(mut b: Browser, path: str) -> Result<TagFile, Results> needs { std.sys.Fs } {
+    if !current(mut b) { return .Err(changed(b)) }
+    match try received(b.catalogue, tag_file(path)) {
+        .Ok(r) => .Ok(TagFile { review: std.text.join(r.review, "\n"), path: path.clone(), code: r.code.clone(), incoming: true, tag: "" }),
+        .Err(refused) => .Err(unsaved(refused.reason)),
+    }
+}
+
+// Do what the review said, or nothing.
+pub fn approve(mut b: Browser, f: TagFile) -> Results needs { std.sys.Fs } {
     if !current(mut b) { return changed(b) }
     let done = try {
-        let p = parcel(b.catalogue, [o.tag.clone()])?
-        if code(p.text) != o.code { fail Refusal { reason: "the tag changed; review it again" } }
-        write_new(o.path, p.text)?
+        if f.incoming {
+            let saved = accept(std.path.join(b.dir, "catalogue.fibril"), tag_file(f.path), f.code)?
+            // The notes were granted for the tags as they were.
+            let same = current(mut b)
+            match saved {
+                .Saved => Results { status: "Tags saved", help: if same { "Nothing here had to change." } else { "Search again to browse them. Any open notes are closed." } },
+                .Refused => fail Refusal { reason: "Your catalogue is unchanged" },
+                .Uncertain => Results { status: "The save may not have finished", help: "Open the file again to check." },
+            }
+        } else {
+            let p = parcel(b.catalogue, [f.tag.clone()])?
+            if code(p.text) != f.code { fail Refusal { reason: "the tag changed; review it again" } }
+            write_new(f.path, p.text)?
+            Results { status: "Tag file written", help: "${tag_label(f.path)}\nMove it to your other device yourself, then review it there." }
+        }
     }
     match done {
-        .Ok(_) => Results { status: "Tag file written", help: "${tag_label(o.path)}\nMove it to your other device yourself, then review it there." },
-        .Err(refused) => unwritten(refused.reason),
+        .Ok(said) => said,
+        .Err(refused) => if f.incoming { unsaved(refused.reason) } else { unwritten(refused.reason) },
     }
 }
 
 priv fn unwritten(reason: str) -> Results { Results { status: "No file was written", help: reason.clone() } }
+priv fn unsaved(reason: str) -> Results { Results { status: "Nothing was saved", help: reason.clone() } }
 
 // Replies go to stdout. Refusals go to stderr with nothing on stdout.
 priv fn carry(args: Vec<str>) -> u8 needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError } {

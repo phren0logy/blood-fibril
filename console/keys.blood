@@ -43,8 +43,9 @@ priv fn action(p: picker.State, s: Screen, ev: terminal.Event) -> Option<picker.
     if chord(ev, terminal.KEY_F1 + 1) || chord(ev, 'l', ctrl | terminal.MOD_SHIFT) { return .Some(.LayoutAll) }
     let main = chord(ev, terminal.KEY_ENTER, ctrl)
     if choosing { return if main || chord(ev, 's', ctrl) { .Some(.Apply) } else { .None } }
-    if main || chord(ev, 'g', ctrl) { return .Some(if p.outgoing.is_some() { .Write } else { .Semantic }) }
+    if main || chord(ev, 'g', ctrl) { return .Some(if p.file.is_some() { .Approve } else { .Semantic }) }
     if chord(ev, 's', ctrl) { return .Some(.Carry) }
+    if chord(ev, 'o', ctrl) { return .Some(.Files) }
     if chord(ev, terminal.KEY_ENTER) { return .Some(.Accept) }
     if chord(ev, 'r', ctrl) { return .Some(.Revoke) }
     if chord(ev, 't', ctrl) { return .Some(.Method) }
@@ -94,7 +95,7 @@ priv fn handle(mut p: picker.State, mut s: Screen, ev: terminal.Event, input: [u
     // A held key acts once. A terminal that cannot report a held key sends the
     // same press again and again, so a send also needs a pause since the last.
     if kind == terminal.KEY_REPEAT && !moves(act) { return }
-    if act is .Semantic || act is .Write {
+    if act is .Semantic || act is .Approve {
         let held = s.send_ns != 0 && now - s.send_ns < 700000000
         s.send_ns = now
         if held { return }

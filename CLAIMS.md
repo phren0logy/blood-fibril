@@ -2330,6 +2330,25 @@ Screens were read at 920 by 520 and 540 by 420.
 2026-12-29 with the command. After a local edit the old code was refused. A fresh review said
 "nothing new", and accepting it kept the edit and changed no bytes.
 
-**Limits.** The picker cannot receive a file yet. The file always goes to the home folder. No Mac
+**Accepting.** After `d7163a6`, Ctrl+O lists the tag files in the home folder by name. Enter
+reviews one and the second key accepts it, through the function behind `--accept`.
+[Tests](picker/carry_tests.blood) check that nothing is saved when the review has not been
+painted, when Escape is pressed, when the file is swapped, when the catalogue changes or when
+the file is not exactly what Fibril writes. Other files in the folder are not listed. Accepting
+closes open notes and leaves the file alone. Ignoring the code made the swapped-file check
+fail. In the desktop trial a second window with its own catalogue accepts the file the first
+one wrote, and a new review by the command then says "nothing new". The terminal trial lists,
+reviews and goes back, but does not accept.
+
+**Installed.** On 2026-12-29 the `d7163a6` command and picker, which only write files, replaced
+the earlier ones, with backups.
+
+| Machine | CLI | Picker | Checked |
+| --- | --- | --- | --- |
+| beefmarchy | `9c2e3d5928c9` | `6c13e31bf432` | `install-check`, and Marrow's paired check |
+| Strix | `9c2e3d5928c9` | `7d9379c91968` | All 226 tests, `install-check` |
+| Mac | `779a70208aca` | `5c78828b959f`, `70d057ad0ed1` | All 226 tests, a terminal round trip. No window |
+
+**Limits.** Tag files are always written to and read from the home folder. No Mac
 window was opened. The trial sends one shortcut at a time, because its key tool delivers only
 the first Ctrl shortcut of a run.

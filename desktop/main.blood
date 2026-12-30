@@ -17,7 +17,7 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Stdio, std.sys.Env, std.sys
     }
     p.notes = browser is .Some(b) && fibril.has_notes(b)
     p.look = picker.open_look(args[0])
-    p.outbox = std.sys.Env.var("HOME") ?? ""
+    p.folder = std.sys.Env.var("HOME") ?? ""
     provide { ui.WindowHost } {
         let browsing = p.source.is_none()
         let width: f32 = if browsing { 920.0 } else { 540.0 }

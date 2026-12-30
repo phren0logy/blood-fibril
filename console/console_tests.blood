@@ -208,7 +208,7 @@ test "a tag file is written from the terminal only after its review shows" {
         let _ = drafts(["alpha", "beta"])?
         let browser = fibril.browser("/db", [])
         let service = picker.Service { worker: "/o", format: "rerank", url: "https://rank.example/v2/rerank", model: "m1", host: "rank.example" }
-        let p = picker.State { active: true, outbox: "/home", method: .Online, service: .Some(move service) }
+        let p = picker.State { active: true, folder: "/home", method: .Online, service: .Some(move service) }
         let s = screen(p)
         let app = tui.TestApp.new<picker.Act>(80, 24)
         feed(mut p, mut s, mut app, "\r$DOWN", mut browser)
@@ -216,7 +216,7 @@ test "a tag file is written from the terminal only after its review shows" {
         // Both keys in one read: the review was not on screen yet.
         feed(mut p, mut s, mut app, "\u{13}\u{7}", mut browser)
         assert app.contains("tag beta") && app.contains("Ctrl+G Write this file") && !app.contains("rank.example") && !p.running
-        let .Some(o) = p.outgoing.clone() else { assert false; return }
+        let .Some(o) = p.file.clone() else { assert false; return }
         assert !std.sys.Fs.exists(o.path)?
         app.now_ns += 1000000000
         feed(mut p, mut s, mut app, "\u{7}", mut browser)

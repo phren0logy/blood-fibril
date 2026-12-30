@@ -73,9 +73,9 @@ priv fn clicking(kind: u32, scene: ui.Scene<picker.Act>) -> bool {
     (kind == ui.engine.EV_DOWN || kind == ui.engine.EV_MOVE || kind == ui.engine.EV_UP) && scene.pressed() != ui.Id.none()
 }
 
-// Enter, S, T, L and the digits of tag links.
+// Enter, O, S, T, L and the digits of tag links.
 priv fn single(code: i32) -> bool {
-    code == 13 || code == 115 || code == 116 || code == 108 || code == 76 || (code >= 49 && code < 49 + picker.LINKS.to_i32())
+    code == 13 || code == 111 || code == 115 || code == 116 || code == 108 || code == 76 || (code >= 49 && code < 49 + picker.LINKS.to_i32())
 }
 
 priv fn field_id(p: picker.State) -> ui.Id {

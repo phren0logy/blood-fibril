@@ -108,9 +108,10 @@ retrying. Never replay the whole session. See
   it. `allow ID RELATIVE.md` allows one file. `revoke ID` ends that access and
   `revoke` ends all of it.
 - **[Use the desktop or terminal picker](docs/picker.md).** The picker chooses a
-  tag for a saved draft, or browses the catalogue without changing it. Check the
-  full tag name, then press **Ctrl+Enter** on Linux or **Command+Return** on
-  macOS to attach it. Plain Enter never attaches. [In a terminal](docs/picker.md#in-a-terminal)
+  tag for a saved draft, browses the catalogue, or [carries a tag to another
+  device](docs/picker.md#carry-a-tag-to-another-device). To
+  attach a tag, check its full name, then press **Ctrl+Enter** on Linux or
+  **Command+Return** on macOS. Plain Enter never attaches. [In a terminal](docs/picker.md#in-a-terminal)
   the key is **Ctrl+S**. A [phone version](docs/mobile.md) is an early trial.
 - **[Connect an editor](docs/editor-api.md).** Another program can register a
   saved draft and change its tags by exchanging JSON. If tagging fails,

@@ -44,6 +44,7 @@ beside the picker, run `patchelf --set-rpath '$ORIGIN/lib' build/fibril-picker`.
 | Run the chosen model or online search in a configured browse window | Ctrl+Enter | Command+Return |
 | Change between local, online and both, when both are set up | Ctrl+T | Command+T |
 | Review the highlighted tag for [another device](#carry-a-tag-to-another-device), then write its file | Ctrl+S, then Ctrl+Enter | Command+S, then Command+Return |
+| List tag files from another device. Enter reviews one, and the second key accepts it | Ctrl+O, then Ctrl+Enter | Command+O, then Command+Return |
 | Move this task to its next [layout](#layouts) | Ctrl+L | Command+L |
 | Use this layout for every task | Ctrl+Shift+L | Command+Shift+L |
 | Open a numbered tag link | Ctrl+1 to Ctrl+6 | Command+1 to Command+6 |
@@ -73,8 +74,8 @@ tag, and Escape returns to the row you left, or says that it is no longer
 listed. Layouts cannot change while an input method is composing.
 
 The choice is saved in `layouts.json` beside the catalogue, with an empty
-`.layouts.json.lock`. Apart from a tag file you confirm, these are the only files
-browse mode writes. They hold
+`.layouts.json.lock`. Apart from a [tag file](#carry-a-tag-to-another-device) you confirm or accept, these are
+the only changes browse mode makes to your files. They hold
 three layout names and never replicate. If the file cannot be read or saved,
 the new layout still shows, the window says **LAYOUT NOT SAVED**, and the file
 is left alone. Press Ctrl+L to try again.
@@ -150,9 +151,9 @@ on idle polls too. A changed source or catalogue clears the preview.
 After a changed note, search again to use the others. After a changed catalogue,
 search again to browse the new tags. All notes stay closed until you reopen.
 Revoke all note access with Ctrl+R or Command+R, even during composition.
-Reopen and choose files again to renew access. Browse mode writes nothing
-to the catalogue or standard output. It writes a [tag file](#carry-a-tag-to-another-device)
-only when you confirm one.
+Reopen and choose files again to renew access. Browse mode prints nothing on
+standard output. It writes a [tag file](#carry-a-tag-to-another-device), or adds the
+tags from one to the catalogue, only when you confirm a review.
 
 When nothing is listed, every picker says why and what to do next: no tags yet,
 no match, a tag nothing has, no notes open, changed tags or notes, or a failed
@@ -178,9 +179,22 @@ separate tag and does not go along. The catalogue does not change.
 An existing file is never replaced. If your tags change while you are looking, the
 review closes and you start again. The same happens if you leave the window.
 
-The picker cannot open a tag file yet. On the other device, [review and accept it from
-the command line](cli.md#carry-tags-to-another-device) with `--receive` and `--accept`.
-The phone cannot do either yet.
+On the other device:
+
+1. Move the file into your home folder. Keep its `fibril-tags-` name and `.txt` ending.
+2. Press Ctrl+O or Command+O, or click **Open tag file**. The picker lists the names of
+   the tag files there. It opens none until you choose one with Enter.
+3. Read what would change in this device's tags. **Nothing is saved yet.** Escape goes
+   back to the list.
+4. Press Ctrl+Enter or Command+Return, or click **ACCEPT TAGS**.
+
+If the file or your tags change while you are looking, nothing is saved and you review
+again. Accepting closes any open notes, because the tags they were opened for have
+changed. The tag file is left where it is. Delete it when you are done.
+
+The file is not signed and there is no undo, so accept only files you moved yourself. The
+[command line](cli.md#carry-tags-to-another-device) reads the same files, and can carry
+several tags at once. The phone cannot do either yet.
 
 ## In a terminal
 
@@ -199,6 +213,7 @@ blood build console.main --opt 1 -o build/fibril-tui
 | Run the chosen model or online search | Ctrl+G |
 | Change between local, online and both | Ctrl+T |
 | Review the highlighted tag for another device, then write its file | Ctrl+S, then Ctrl+G |
+| List tag files from another device. Enter reviews one, and the second key accepts it | Ctrl+O, then Ctrl+G |
 | Close all notes | Ctrl+R |
 | Next layout, or use this one for every task | Ctrl+L, F2 |
 | Open a numbered tag link in Sonar | Alt+1 to Alt+6 |
@@ -336,7 +351,7 @@ and [cancellation tests](../desktop/polling_tests.blood).
 ## What has been tested
 
 These were installed for testing on 2026-12-29. The command
-`fibril` is from `b2c72d1`. The picker is from `6cc2cc4`.
+`fibril` and the picker are both from `d7163a6`, which can write a tag file but not open one.
 
 | Machine | Installed | Checked | Not checked |
 | --- | --- | --- | --- |
@@ -344,8 +359,8 @@ These were installed for testing on 2026-12-29. The command
 | Strix, Linux | Two CLI copies and the picker | The same | The same, and opening it from Marrow |
 | Mac | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, refusal of bad arguments | Any window |
 
-Marrow reports that its paired check passed on beefmarchy with this picker, the
-`b2c72d1` command and a build of Marrow `7672404`, in a private window. It has since
+Marrow reports that its paired check passed on beefmarchy with these files and a build of
+Marrow `7672404`, in a private window. It has
 installed `7672404` on all three machines, beside the Fibril files listed here. The paired
 window check ran only on beefmarchy. It also reports that shared tag browsing
 in Marrow `82ffb0f` passed in isolation with the `5cc4d22` command. Strix last passed with the picker from `1b91b8e`. One run there failed for an

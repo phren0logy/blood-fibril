@@ -16,13 +16,13 @@ test "every layout names the file before a click or key can write it" {
                 let sh = ui.Window.headless(.Dark)
                 defer sh.close()
                 let scene = ui.Scene.new<picker.Act>(size.0, size.1)
-                let p = picker.State { active: true, pending: true, outbox: home.clone(), worker: "/w" }
+                let p = picker.State { active: true, pending: true, folder: home.clone(), worker: "/w" }
                 p.look.layouts = picker.Layouts { choose: look, browse: look, read: look }
                 assert picker.settle(mut p, mut browser)
                 present_picker(p, mut sh, mut scene)
                 assert displays(p, "Ctrl+S  Carry tag") || displays(p, "Cmd+S  Carry tag")
                 route_batch(mut p, mut sh, mut scene, [ask, write], mut browser)
-                let .Some(o) = p.outgoing.clone() else { assert false; return }
+                let .Some(o) = p.file.clone() else { assert false; return }
                 assert !std.sys.Fs.exists(o.path)? && !p.running
                 present_picker(p, mut sh, mut scene)
                 assert displays(p, "■ NOTHING WRITTEN YET") && std.text.join(texts(p), "\n").contains(o.path)
@@ -30,7 +30,13 @@ test "every layout names the file before a click or key can write it" {
                 assert std.sys.Fs.read_text(o.path)?.contains("home") && !std.sys.Fs.read_text(o.path)?.contains("urgent")
                 present_picker(p, mut sh, mut scene)
                 assert displays(p, "Tag file written") && !p.running
-                assert std.sys.Fs.read("/db/catalogue.fibril")? == store
+                // The same steps the other way. This file is our own, so it adds nothing.
+                route_batch(mut p, mut sh, mut scene, [key_event(ui.engine.EV_KEY, 111, 1), key_event(ui.engine.EV_KEY, 13), write], mut browser)
+                present_picker(p, mut sh, mut scene)
+                assert p.file is .Some(f) && f.incoming && displays(p, "■ NOTHING SAVED YET") && std.text.join(texts(p), "\n").contains("nothing new")
+                route_batch(mut p, mut sh, mut scene, [write], mut browser)
+                present_picker(p, mut sh, mut scene)
+                assert displays(p, "Tags saved") && std.sys.Fs.read("/db/catalogue.fibril")? == store
             }
         }
     }
