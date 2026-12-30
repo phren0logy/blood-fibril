@@ -2465,7 +2465,7 @@ three machines, with backups. All 244 tests and `install-check`, before and afte
 
 Both Linux builds used Clang 23.1.5. Strix also has 23.1.8, which gives the same source another CLI hash,
 `5657fde50a80`, so compare hashes only between equal compilers. All 244 tests passed with both. On the Mac,
-`b0711d1` opened a store after `c086200` had added a tag, so going back that far works. 
+`b0711d1` opened a store after `c086200` had added a tag, so going back that far works.
 
 **From Marrow.** Marrow `aa09650` passes the digest its user supplied, separately from the file, to
 Circulation `e950c90` and then to the installed `c086200` picker. Marrow reports 13 of 13 desktop tests on

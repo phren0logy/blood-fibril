@@ -1,6 +1,7 @@
 # Working on Fibril
 
 This Blood workspace lists its packages in [workspace.blood](workspace.blood).
+[HANDOFF.md](HANDOFF.md) says where the work stands. Update it at each handoff.
 Read the [Blood skill](.agents/skills/blood/SKILL.md) before planning,
 reviewing or editing. Prefer the installed compiler's guide if other advice
 differs. Run `blood guide` for syntax and laws, `blood guide list` for topics,
