@@ -36,7 +36,7 @@ before registering a saved draft.
 
 ```json
 {"version":1,"op":"capabilities"}
-{"version":1,"code":"ok","revision":0,"objects":[],"capabilities":["register","get","find","create_tag","assign","remove","resolve_tag"]}
+{"version":1,"code":"ok","revision":0,"objects":[],"capabilities":["register","get","lookup","find","create_tag","assign","remove","resolve_tag"]}
 ```
 
 Use a persistent, unique, opaque profile token for `account`. Marrow can
@@ -65,6 +65,20 @@ Read back the draft before deciding whether another edit is needed.
 {"version":1,"op":"get","id":"31:1"}
 {"version":1,"code":"ok","revision":2,"objects":[{"id":"31:1","kind":"draft","tags":[{"id":"31:2","name":"home/kitchen"}]}],"capabilities":[]}
 ```
+
+To show tags beside a list of drafts, look them up by the keys you registered.
+This never registers a draft or changes the store.
+
+```json
+{"version":1,"op":"lookup","app":"marrow","account":"profile-a","keys":["8","7"]}
+{"version":1,"code":"ok","revision":2,"objects":[{"id":"","kind":"draft","tags":[]},{"id":"31:1","kind":"draft","tags":[{"id":"31:2","name":"home/kitchen"}]}],"capabilities":[]}
+```
+
+The reply has one object per key, in the order you sent them. An empty `id`
+means that draft is not registered under that app and account. It is not a
+usable ID. Send at least one key and no repeats. The 16 KiB limit covers the
+whole request, so split a longer list. If the replies show different revisions,
+start again. Group drafts by tag ID, because names can change.
 
 Other request shapes, one per invocation, are
 

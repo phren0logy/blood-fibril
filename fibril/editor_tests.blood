@@ -49,6 +49,14 @@ test "editor rejects malformed unknown duplicate and content fields without echo
         r#"{"version":1,"op":"register","revision":0,"app":"app","account":"lib","key":"d7","body":"sensitive"}"#,
         r#"{"version":1,"op":"create_tag","revision":4294967296,"id":"40:1","name":"a"}"#,
         r#"{"version":1,"op":"find","name":"a//b"}"#,
+        r#"{"version":1,"op":"lookup","app":"app","account":"lib","keys":[]}"#,
+        r#"{"version":1,"op":"lookup","app":"app","account":"lib","keys":"sensitive"}"#,
+        r#"{"version":1,"op":"lookup","app":"app","account":"lib","keys":[7]}"#,
+        r#"{"version":1,"op":"lookup","app":"app","account":"lib","keys":["a","/sensitive"]}"#,
+        r#"{"version":1,"op":"lookup","app":"app","account":"lib","keys":["a","\u0061"]}"#,
+        r#"{"version":1,"op":"lookup","app":"app","account":"/sensitive","keys":["a"]}"#,
+        r#"{"version":1,"op":"lookup","app":"app","account":"lib","keys":["a"],"revision":0}"#,
+        r#"{"version":1,"op":"lookup","app":"app","keys":["a"]}"#,
         r#"{"version":2,"op":"capabilities"}"#
     ] {
         let reply = request(mut c, raw)
@@ -133,4 +141,28 @@ test "lost creation cannot retarget a renamed or merged tag through its former s
     let snapshot = other.clone()
     assert request(mut other, create).code == "stale" && other == snapshot
     assert other.objects[1].tags.is_empty()
+}
+
+test "lookup answers each draft key in order without writing or naming other accounts" {
+    let c = offline(31)
+    for (i, account, key) in [(0u32, "mine", "7"), (1, "other", "8"), (2, "mine", "9")] {
+        assert request(mut c, "{\"version\":1,\"op\":\"register\",\"revision\":$i,\"app\":\"marrow\",\"account\":\"$account\",\"key\":\"$key\"}").code == "ok"
+    }
+    assert request(mut c, r#"{"version":1,"op":"create_tag","revision":3,"id":"31:1","name":"home/kitchen"}"#).code == "ok"
+    assert request(mut c, r#"{"version":1,"op":"create_tag","revision":4,"id":"31:2","name":"hidden"}"#).code == "ok"
+    let before = c.clone()
+    let look = r#"{"version":1,"op":"lookup","app":"marrow","account":"mine","keys":["9","8","7"]}"#
+    assert std.json.encode(request(mut c, look)) == r#"{"version":1,"code":"ok","revision":5,"objects":[{"id":"31:3","kind":"draft","tags":[]},{"id":"","kind":"draft","tags":[]},{"id":"31:1","kind":"draft","tags":[{"id":"31:4","name":"home/kitchen"}]}],"capabilities":[]}"#
+    // Another app or account finds nothing, and an empty ID leads nowhere.
+    for other in [look.replace("mine", "nobody"), look.replace("marrow", "editor")] {
+        let reply = request(mut c, other)
+        assert reply.objects.len() == 3
+        for obj in reply.objects { assert obj.id.is_empty() && obj.tags.is_empty() }
+    }
+    assert request(mut c, r#"{"version":1,"op":"get","id":""}"#).code == "invalid_request"
+    assert c == before
+    // The same tag keeps its ID through a rename, at a new revision.
+    let _ = command(mut c, "rename 5 home/kitchen home/galley")
+    let renamed = request(mut c, look)
+    assert renamed.revision == 6 && renamed.objects[2].tags[0].id == "31:4" && renamed.objects[2].tags[0].name == "home/galley"
 }

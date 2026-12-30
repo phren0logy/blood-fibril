@@ -29,5 +29,9 @@ priv fn editor_drill() -> bool needs { std.sys.Fs, std.sys.Env, std.sys.Process 
     if api(dir, r#"{"version":1,"op":"get","body":"private"}"#, 1)? != error_reply("invalid_request", 0) { return false }
     let read = api(dir, "{\"version\":1,\"op\":\"get\",\"id\":\"$id\"}")?
     let tag = id.replace(":1", ":2")
+    let store = std.sys.Fs.read("$dir/catalogue.fibril")?
+    let found = api(dir, r#"{"version":1,"op":"lookup","app":"marrow","account":"profile-a","keys":["opaque-8","opaque-7"]}"#)?
+    if found != "{\"version\":1,\"code\":\"ok\",\"revision\":2,\"objects\":[{\"id\":\"\",\"kind\":\"draft\",\"tags\":[]},{\"id\":\"$id\",\"kind\":\"draft\",\"tags\":[{\"id\":\"$tag\",\"name\":\"project\"}]}],\"capabilities\":[]}\n" { return false }
+    if std.sys.Fs.read("$dir/catalogue.fibril")? != store { return false }
     read == "{\"version\":1,\"code\":\"ok\",\"revision\":2,\"objects\":[{\"id\":\"$id\",\"kind\":\"draft\",\"tags\":[{\"id\":\"$tag\",\"name\":\"project\"}]}],\"capabilities\":[]}\n"
 }

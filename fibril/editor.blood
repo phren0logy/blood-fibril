@@ -7,6 +7,7 @@ priv struct EditorRequest {
     app: str = ""
     account: str = ""
     key: str = ""
+    keys: Vec<str> = []
     id: str = ""
     tag: str = ""
     name: str = ""
@@ -82,6 +83,14 @@ priv fn editor_request(raw: str) -> Option<EditorRequest> fails { std.json.Bad }
             if !valid_id(req.tag) { return .None }
             expected += 1
         }
+    } else if op == "lookup" {
+        req.app = doc.field("app")?.as_str()?
+        req.account = doc.field("account")?.as_str()?
+        req.keys = doc.field("keys")?.decode<Vec<str>>()?
+        if !token(req.app) || !token(req.account) || req.keys.is_empty() { return .None }
+        let seen: Set<str> = Set.new()
+        for key in req.keys { if !token(key) || !seen.insert(key.clone()) { return .None } }
+        expected += 3
     } else if op != "find" && op != "resolve_tag" && op != "capabilities" { return .None }
     if op == "find" || op == "resolve_tag" || op == "create_tag" {
         req.name = doc.field("name")?.as_str()?
@@ -102,12 +111,30 @@ priv fn reference(c: Catalogue, i: u64) -> Reference {
     Reference { id: obj.id.clone(), kind: obj.kind.clone(), tags: move tags }
 }
 
+// One reference per key, in order. A draft that is not registered has no ID.
+priv fn drafts(c: Catalogue, req: EditorRequest) -> Vec<Reference> {
+    let place: Map<str, u64> = Map.new()
+    let out: Vec<Reference> = []
+    for key in req.keys {
+        place.insert(key.clone(), out.len())
+        out.push(Reference { id: "", kind: "draft", tags: [] })
+    }
+    for i in 0..c.objects.len() {
+        let .Some(b) = c.objects[i].binding else { continue }
+        if b.kind != "draft" || b.owner != req.app || b.account != req.account { continue }
+        let slot = place.get(b.key) ?? { continue }
+        out[slot] = reference(c, i)
+    }
+    out
+}
+
 priv fn editor(mut c: Catalogue, req: EditorRequest) -> Reply {
     let result = Reply { code: "ok", revision: c.revision }
     if req.op == "capabilities" {
-        result.capabilities = ["register", "get", "find", "create_tag", "assign", "remove", "resolve_tag"]
+        result.capabilities = ["register", "get", "lookup", "find", "create_tag", "assign", "remove", "resolve_tag"]
         return result
     }
+    if req.op == "lookup" { result.objects = drafts(c, req); return result }
     if req.op == "resolve_tag" {
         let .Some(t) = resolve(c, req.name) else { return Reply { code: "unknown_tag", revision: c.revision } }
         result.tag = .Some(Label { id: c.tags[t].ids[0].clone(), name: c.tags[t].name.clone() })

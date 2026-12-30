@@ -2070,3 +2070,20 @@ controls, one detaching the worker and one waiting longer, each fail at the matc
 **Checks.** The full workflow and the private terminal trial passed. Bandage reported
 nothing new in either workspace. The optimized command line build is identical to the
 installed one, and no desktop code changed, so no machine needed a new install.
+
+## Looking up an app's own drafts
+
+Blood 0.0.26, after `999117b`. Marrow lists shared tags for the drafts it shows, and keeps
+only its own draft keys. The editor API gained [`lookup`](docs/editor-api.md), which
+answers up to one 16 KiB request of keys from one read of the store.
+
+**Rule.** The reply has one object per key, in order. A key with no draft under that app
+and account has an empty ID and no tags. Lookup never writes, and never returns another
+account's drafts or tags.
+
+**Evidence.** A [test](fibril/editor_tests.blood) mixes registered, unregistered and
+another account's keys, tries another app and account, and follows a tag through a rename.
+Eight malformed requests are refused without repeating their content. The two-process
+[drill](workflow/editor.blood) checks the exact reply and that the store file is unchanged.
+Removing the account check, or putting results in the wrong place, fails the test. These
+are examples, not a proof. The caller is still trusted with the whole store.
