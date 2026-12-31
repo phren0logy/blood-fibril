@@ -7,17 +7,19 @@ items even when the originals are unavailable.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/fibril.png">
-  <img src="docs/media/fibril.gif" width="960" alt="Searching for the radio tag finds a checklist and a draft in their original locations.">
+  <img src="docs/media/fibril.gif" width="960" alt="A radio tag finds two notes. Closing access hides the checklist passage and leaves both notes listed.">
 </picture>
 
-[Open the silent GIF (16 seconds, 0.32 MiB)](docs/media/fibril.gif?raw=true)
+[Open the silent GIF (16 seconds, 111 KiB)](docs/media/fibril.gif?raw=true)
+· [Silent MP4](docs/media/fibril.mp4?raw=true) · [Animated WebP](docs/media/fibril.webp?raw=true)
 
-Give a radio checklist and a saved draft the tag `radio`. Search for that
-tag and Fibril lists both together. The checklist stays in its folder and
-the draft stays in your mail app. Your editor or app supplies the references.
+Tag a checklist and a studio plan with `radio`. In the
+[picker](docs/picker.md#browse-without-writing), search for `#radio` to
+find both notes where you saved them. **A tag never grants read access.**
 
-**A tag never grants read access.** You choose which Markdown files Fibril
-may search, one at a time.
+Allow Fibril to read the checklist and search for `#radio batteries`.
+You can now see the matching passage. Close access and run the same
+search again. Both notes stay listed, but the passage disappears.
 
 **Use invented data and private disposable folders only.** Start with the
 command line program. The desktop window is for testing. A
