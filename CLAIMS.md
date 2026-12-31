@@ -2470,7 +2470,12 @@ once, but it happens every time: Blood gives the app the touch and its lift, and
 in a [synthetic test](mobile/touch_tests.blood), Open opened the first row's tag and Attach **saved it to the draft**. A tap after the list had
 settled used the second row. Now a touch on a row that chooses nothing drops the earlier choice. Open, Attach, the tag links and Return do nothing until
 a row is tapped, and the screen says so. Scrolling alone keeps the choice. Removing any part of this fails a test. Blood 0.0.27 has no
-glide on the phone, so the fault could not be reached there. The fix has not been run in the simulator yet.
+glide on the phone, so the fault could not be reached there. 
+**In the simulator.** The Mac helper ran `35f9276` and `48f535f` with Blood 0.0.28 on a new iPhone 18 Pro simulator, iOS 27.3, five runs a case.
+The tap came 0.5 s after the finger lifted. Before the fix the earlier tag opened in 5 of 5 runs. After it, nothing opened in 5 of 5,
+the message showed, and tapping the row again opened the right tag. A tap after the list stopped, and Open after scrolling
+alone, worked in both. Attach was not run there, because the trial app cannot open a draft. A tap near the end of a glide was not
+tried again. Only the upright Sonar layout was used.
 
 The likely cause of the stretch is that Blood
 draws at the new size while iOS is still animating the old one. That is not confirmed. No physical iPhone was used.
@@ -2500,7 +2505,7 @@ and 420 pixels and the terminal at 80 and 50 columns.
 
 **Installed.** On 2026-12-30 `35f9276` replaced `c086200` on beefmarchy, with a backup: CLI `d7d92a1b7857`, picker
 `c65787b2ab63`, Clang 23.1.5. `install-check` passed before and after, then the desktop trial. Strix was too busy
-twice and keeps `c086200`. The Mac has CLI `3e936ec6de61` and pickers `c0c1c13ca82a` and `341d0a9d72f1`, with 245 tests, `install-check`
+three times and keeps `c086200`. The Mac has CLI `3e936ec6de61` and pickers `c0c1c13ca82a` and `341d0a9d72f1`, with 245 tests, `install-check`
 before and after, and all three refusals from the installed command. It used a file made by the saved `d06b58d` command.
 
 **Limits.** Versions installed before this one still say damaged. A later change to what the files hold must also
