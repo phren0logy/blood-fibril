@@ -18,6 +18,14 @@ evidence. Update this page at each handoff and remove what is finished.
   has `c086200`, because other work filled the machine on 2026-12-30. Retry when its coordinator says it is quiet.
   The general release is on hold until the user lifts it.
 
+## Stopped on 2026-12-30 so beefmarchy could restart
+
+- **Simulator check of `718a638`** (a missed tap on a phone list). It runs on the Mac without beefmarchy and saves
+  `REPORT.md` in `~/.local/state/blood-fibril/ios-attach-718a638` there. Read it, then update
+  [the claim](CLAIMS.md#nested-commands-and-a-trial-of-blood-0028). Do not call the fix confirmed before that.
+- **Independent review of the same guard.** Cancelled before it reported. Start it again: look for other touch
+  sequences that leave an earlier choice active, or that wrongly drop a good one.
+
 ## Finished most recently
 
 - **Clearer refusals.** A tag file from another version is no longer [called damaged](CLAIMS.md#tag-files-from-another-version) when Fibril can tell.
