@@ -216,6 +216,8 @@ saved
   code changes nothing.
 - To send changes back, do the same in the other direction. Accepting a file
   twice does no harm. The second review says `nothing new`.
+- If the file was made by a different version of Fibril, the refusal often says so and what to do.
+  Use the same version on both devices and make the file again. Fibril does not convert old files.
 - A refusal exits 5, says why on stderr and prints nothing else. If a save may not
   have finished, run `--receive` again. It says `nothing new` if it did.
 

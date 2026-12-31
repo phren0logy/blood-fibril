@@ -18,6 +18,7 @@ evidence. Update this page at each handoff and remove what is finished.
 
 ## Finished most recently
 
+- **Clearer refusals.** A tag file from another version is no longer [called damaged](CLAIMS.md#tag-files-from-another-version) when Fibril can tell.
 - **Revision proof on Blood 0.0.27.** [Oath 0.7.5](CLAIMS.md#revision-rule--proved-by-blood-oath) proved the rule and refuted the wrong version.
 - **Blood 0.0.28 tried in a copy.** [Everything passed](CLAIMS.md#nested-commands-and-a-trial-of-blood-0028) and nothing was adopted.
 - **Blood 0.0.27.** Its silent changes were [checked](CLAIMS.md#blood-0027). Coag did not
@@ -58,5 +59,4 @@ evidence. Update this page at each handoff and remove what is finished.
 ## Possible next work
 
 - Carry and accept tags on the phone.
-- Say "made by a different version" when a tag file is refused, instead of "damaged".
 - Port a saved Mac test that drives the real picker without showing a window.

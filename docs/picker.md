@@ -214,6 +214,9 @@ If the file or your tags change while you are looking, nothing is saved and you 
 again. Accepting closes any open notes, because the tags they were opened for have
 changed. It never opens a note. The tag file is left where it is. Delete it when you are done.
 
+If the picker says the file names items, or is marked as another version, it is probably from a
+different version of Fibril. Put the same version on both devices and make the file again.
+
 If you already know which file it is, open it directly. It can have any name and be in
 any folder, and the picker starts on its review:
 

@@ -2457,6 +2457,30 @@ adopted or installed.
 
 The Linux window code changed only in scrolling, so [#11641](docs/wayland-keyboard-loss.md) is still not fixed.
 
+## Tag files from another version
+
+Checked on 2026-12-30 with Blood 0.0.27, after `3dd90d2`. The first line of a tag file gives a format number.
+It did not explain the [one real refusal](#a-tag-file-from-the-picker) between versions, because `eb8a709` stopped
+accepting files that name items and kept the number 1. Fibril called those files damaged.
+
+| File | Refusal |
+| --- | --- |
+| Marked 1, a sound history that also names an item | It names items. Update the other device and make the file again |
+| Marked with another number | It is marked as another version of the format |
+| Anything else | It is not a tag file, or it is damaged |
+
+The first is known only after the whole file has been validated. The second trusts nothing: a damaged digit looks
+the same as another version, so the words say only how the file is marked. Neither repeats anything from the file.
+A digest is still checked first. No file is newly accepted, and the exit codes and format are the same.
+
+[File](fibril/share_tests.blood) and [picker](picker/carry_tests.blood) tests cover each case and leave the catalogue
+unchanged. Removing either check fails two tests. A file made by the saved `7499e3d` command from invented tags got the first
+message, the same file renumbered got the second, and a cut one the third. Both new messages fit in the desktop window at 920
+and 420 pixels and the terminal at 80 and 50 columns.
+
+**Limits.** Versions installed before this one still say damaged. A later change to what the files hold must also
+change the number, or this confusion returns.
+
 ## A released file swapped before review
 
 Checked on 2026-12-29 with Blood 0.0.27, after `b0711d1`. Circulation can check a file before releasing it, but

@@ -2,6 +2,8 @@ namespace fibril
 
 // One person carries a file between two catalogues. It holds only the history
 // of the tags they name. Each side reviews first and confirms with a code.
+// Change the number whenever the files Fibril writes or accepts change.
+// Other versions can then say why they refuse, instead of calling it damage.
 priv const PARCEL: str = "fibril-tags-1"
 priv const PARCEL_LIMIT: u64 = 1048576
 
@@ -52,21 +54,33 @@ priv fn parcel(c: Catalogue, names: Vec<str>) -> Parcel fails { Refusal } {
     Parcel { review: std.text.join(lines, "\n"), text }
 }
 
+// The first line is only a label. A damaged digit looks the same as another
+// version, so this chooses the words of a refusal and nothing else.
+priv fn other_format(text: str) -> bool {
+    let rest = text.strip_prefix(TAG_FILE) ?? { return false }
+    let line = rest.split_once("\n") ?? { return false }
+    let number = line.before
+    number != "1" && !number.is_empty() && number.len() <= 4 && std.bytes.of_str(number).all({ b => b >= 48 && b <= 57 })
+}
+
 // Tags only, from a file this version would have written itself. A clock near
 // its limit would leave the receiver unable to save its next edit.
-priv fn opened(text: str) -> Option<Catalogue> {
-    if text.len() > PARCEL_LIMIT || !text.starts_with("$PARCEL\n") || !text.ends_with("\n") { return .None }
+priv fn opened(text: str) -> Catalogue fails { Refusal } {
+    let damaged = Refusal { reason: "this is not a Fibril tag file, or it is damaged" }
+    if other_format(text) { fail Refusal { reason: "this file is marked as another version of the Fibril tag format. Use the same version of Fibril on both devices, then make the file again" } }
+    if text.len() > PARCEL_LIMIT || !text.starts_with("$PARCEL\n") || !text.ends_with("\n") { fail damaged }
     let start = PARCEL.len() + 1
-    if start + 1 >= text.len() { return .None }
+    if start + 1 >= text.len() { fail damaged }
     let body = text[start..text.len()-1].clone()
-    let clock = try { std.json.Cursor.new(body).field("clock")?.as_u64()? } catch { std.json.Bad { .. } => { return .None } }
-    if clock > std.u32.MAX.to_u64() { return .None }
-    let replica = circulation.Replica.restore(body) ?? { return .None }
-    if replica.writer_id() != 0 || replica.entry_count() == 0 || replica.snapshot() != body { return .None }
+    let clock = try { std.json.Cursor.new(body).field("clock")?.as_u64()? } catch { std.json.Bad { .. } => fail damaged }
+    if clock > std.u32.MAX.to_u64() { fail damaged }
+    let replica = circulation.Replica.restore(body) ?? { fail damaged }
+    if replica.writer_id() != 0 || replica.entry_count() == 0 || replica.snapshot() != body { fail damaged }
     let c = Catalogue { journal: Journal { replica: move replica } }
-    let .Some(ops) = history(c) else { return .None }
-    for op in ops { if !about_tags(op) { return .None } }
-    .Some(move c)
+    let .Some(ops) = history(c) else { fail damaged }
+    // Sound, so not damage. Earlier versions wrote files like this.
+    if !ops.all({ op => about_tags(op) }) { fail Refusal { reason: "this file names items as well as tags, which Fibril does not accept. Update Fibril on the other device, then make the file again" } }
+    c
 }
 
 priv fn known_ids(tag: Tag) -> Vec<str> {
@@ -115,7 +129,7 @@ priv fn effects(before: Catalogue, after: Catalogue) -> Vec<str> {
 priv struct Received { review: Vec<str>, code: str, after: Catalogue }
 
 priv fn received(c: Catalogue, text: str) -> Received fails { Refusal } {
-    let .Some(theirs) = opened(text) else { fail Refusal { reason: "this is not a Fibril tag file, or it is damaged" } }
+    let theirs = opened(text)?
     let conflict = Refusal { reason: "this file conflicts with your catalogue" }
     let batches = theirs.journal.replica.batches_for(c.journal.replica, theirs.journal.replica.entry_count()) ?? { fail conflict }
     let after = c.clone()

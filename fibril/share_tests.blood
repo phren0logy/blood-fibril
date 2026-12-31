@@ -133,7 +133,7 @@ test "a file with anything but a sound tag history is refused" {
         for ids in [["11:1", "11:2"], ["11:2", "11:4"]] {
             let copy = circulation.Replica.new(0)
             if select_ops(a, [id.clone() for id in ids]) is .Some(batch) { assert copy.apply(batch)? == 2 }
-            assert run("--receive /b", "$PARCEL\n${copy.snapshot()}\n", 5)?.contains("not a Fibril tag file")
+            assert run("--receive /b", "$PARCEL\n${copy.snapshot()}\n", 5)?.contains("names items as well as tags")
         }
         // A forged entry from this device, and a clock that would block its next save.
         let forged = good.replace("11", "22")
@@ -144,6 +144,28 @@ test "a file with anything but a sound tag history is refused" {
             assert run("--receive /b", bad, 5)?.contains("not a Fibril tag file")
         }
         assert std.sys.Fs.read("/b/catalogue.fibril")? == before
+    }
+}
+
+test "a file marked as another version is refused in those words, and damage is not" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed } {
+        device("/a", 11, ["create 0 file local - one", "create-tag 1 0 home"])?
+        device("/b", 22, ["create 0 file local - two"])?
+        let before = std.sys.Fs.read("/b/catalogue.fibril")?
+        let good = sent("/a", "home")?
+        let body = good["fibril-tags-1\n".len()..].clone()
+        // The rest is never read, so it cannot matter and is never repeated.
+        for marked in ["fibril-tags-2\n$body", "fibril-tags-10\nho\u{1b}[2Jme", "fibril-tags-0\n"] {
+            let said = run("--receive /b", marked, 5)?
+            assert said.contains("marked as another version") && !said.contains("damaged") && !said.contains("home") && !said.contains("\u{1b}")
+            assert run("--accept /b 000000000000", marked, 5)? == said
+        }
+        for bad in ["fibril-tags-2", "fibril-tags-\n$body", "fibril-tags-2 \n$body", "fibril-tags-2\r\n$body", "fibril-tags--2\n$body",
+            "fibril-tags-12345\n$body", "fibril-tags-2x\n$body", " fibril-tags-2\n$body", "other-tags-2\n$body", "fibril-tags-1\n{", "fibril-tags-1\n2$body"] {
+            assert run("--receive /b", bad, 5)? == "this is not a Fibril tag file, or it is damaged\n"
+        }
+        assert std.sys.Fs.read("/b/catalogue.fibril")? == before
+        assert run("--receive /b", good)?.contains("new tag home")
     }
 }
 
@@ -168,7 +190,7 @@ test "a carried file never says which item a tag was made for" {
         let copy = circulation.Replica.new(0)
         if select_ops(store("/a"), ["33:2"]) is .Some(batch) { assert copy.apply(batch)? == 1 }
         device("/b", 22, ["create 0 file local - two"])?
-        assert run("--receive /b", "$PARCEL\n${copy.snapshot()}\n", 5)?.contains("not a Fibril tag file")
+        assert run("--receive /b", "$PARCEL\n${copy.snapshot()}\n", 5)?.contains("names items as well as tags")
         assert std.sys.Fs.read("/a/catalogue.fibril")? == before
     }
 }

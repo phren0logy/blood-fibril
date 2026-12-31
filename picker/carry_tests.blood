@@ -398,6 +398,13 @@ test "a file swapped before the picker first reads it is never offered for revie
             assert notice(p) is .Some((none, why)) && none == "Nothing was saved" && why.contains("not the file that was released")
             step(mut p, if again { .Approve } else { .Accept }, mut b)
         }
+        // A released file is checked against its digest before its label is read.
+        std.sys.write_text(file, sent.replace("fibril-tags-1\n", "fibril-tags-2\n"))?
+        step(mut p, .Accept, mut b)
+        assert notice(p) is .Some((_, why)) && why.contains("not the file that was released")
+        let .Some(newer) = opened(["/db", "--receive", file.clone()], mut b) else { assert false; return }
+        assert newer.preview.is_none() && notice(newer) is .Some((none, why)) && none == "Nothing was saved" && why.contains("marked as another version")
+        std.sys.write_text(file, other)?
         // Without a digest the same file can be reviewed by hand.
         let .Some(manual) = opened(["/db", "--receive", file.clone()], mut b) else { assert false; return }
         assert (manual.preview ?? "").contains("new tag radio/other\n")
