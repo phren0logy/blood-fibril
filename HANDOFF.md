@@ -21,7 +21,7 @@ evidence. Update this page at each handoff and remove what is finished.
 
 - **Clearer refusals.** A tag file from another version is no longer [called damaged](CLAIMS.md#tag-files-from-another-version) when Fibril can tell.
 - **Revision proof on Blood 0.0.27.** [Oath 0.7.5](CLAIMS.md#revision-rule--proved-by-blood-oath) proved the rule and refuted the wrong version.
-- **Blood 0.0.28 tried in a copy.** [Everything passed](CLAIMS.md#nested-commands-and-a-trial-of-blood-0028) and nothing was adopted.
+- **Blood 0.0.28 tried in a copy.** [The tests and Linux trials passed](CLAIMS.md#nested-commands-and-a-trial-of-blood-0028) and nothing was adopted.
 - **Blood 0.0.27.** Its silent changes were [checked](CLAIMS.md#blood-0027). Coag did not
   compile, so Blood's own seeded tests replaced it.
 - **Released tag files.** `fibril-picker DIR --receive FILE [BLAKE3]` shows and accepts only the
@@ -44,7 +44,8 @@ evidence. Update this page at each handoff and remove what is finished.
 
 ## Waiting on the user
 
-- **Whether to move to Blood 0.0.28.** An upgrade needs an explicit request.
+- **Whether to move to Blood 0.0.28.** It adds the glide and leaves the stretch. Not recommended until a tap
+  during a glide [cannot leave the wrong tag selected](CLAIMS.md#nested-commands-and-a-trial-of-blood-0028).
 - **A short trial on a real iPhone**, with invented notes. Recommended now, because touch and the
   on-screen keyboard have never been tested on a phone.
 - **A test of Gemini or Perplexity search** with a real key. Only Cohere has been checked.

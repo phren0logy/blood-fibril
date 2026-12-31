@@ -2450,10 +2450,24 @@ adopted or installed.
 
 | Changed in 0.0.28 | In Fibril |
 | --- | --- |
-| Phone screens glide after a flick and should not stretch on resize | Both are [recorded faults](#one-picker-on-three-kinds-of-screen-on-17cc838-plus-this-change). A simulator comparison is running |
+| Phone screens glide after a flick and should not stretch on resize | Both are [recorded faults](#one-picker-on-three-kinds-of-screen-on-17cc838-plus-this-change). The glide works. The stretch remains, as shown below |
 | Double-click and word delete stop at Unicode punctuation | Should apply to the search field. Not tried separately |
 | Mouse wheel scrolling is smoothed | Should apply to the tag list. Not tried with a wheel |
 | OpenSSL replaced by AWS-LC | Not used. The online worker uses Blood's own TLS |
+
+**On the phone.** The Mac helper compared 9361523 on 0.0.27 and 0.0.28 on one iPhone 18 Pro simulator, iOS 27.3, with the
+same scripted touches, three runs of each move and each flick speed. Tests on 0.0.28 passed 244 of 244 once both lock files were updated.
+
+| Check | 0.0.27 | 0.0.28 |
+| --- | --- | --- |
+| Screen stretched while the keyboard moves | 223 to 333 ms, text up to 2.16 times too tall | 230 to 313 ms, up to 2.16 times |
+| List movement from a 300 point flick | 300 points | 660 to 1,101 points, over about 2 seconds more |
+| Tap up to 1.73 s after a flick | Selects the row | Stops the list and selects nothing |
+| Back sideways with the keyboard open, selected row in sight on return | Hold | Hold |
+
+**Before upgrading.** After such a tap the earlier selection stays, so Open then opens the earlier tag. This happened in one run.
+Settle that in Fibril and test it as part of the upgrade. The likely cause of the stretch is that Blood
+draws at the new size while iOS is still animating the old one. That is not confirmed. No physical iPhone was used.
 
 The Linux window code changed only in scrolling, so [#11641](docs/wayland-keyboard-loss.md) is still not fixed.
 
