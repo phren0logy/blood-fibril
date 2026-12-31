@@ -107,15 +107,15 @@ All five copies must match byte for byte. If one differs, agree on the text
 with the other maintainers and update every copy verbatim.
 
 Run focused native tests while iterating. Run `blood check` and `blood test`
-after edits. Both auto-sync disk. Test observable behavior against independent
+after implementation edits. Both auto-sync disk. Test observable behavior against independent
 expectations. Include boundaries, invalid inputs and unchanged state after
 rejected or cancelled edits. Add a named regression for each defect.
 
 When working in parallel, agree on interfaces and file ownership first.
-After integrating changes, run `blood run workflow.main -- verify` from the
+After integrating implementation changes, run `blood run workflow.main -- verify` from the
 workspace root on a stable checkout. It checks locked dependencies, runs
 uncached tests, finite proofs and seeded VM histories, lints, builds and
-exercises two CLI processes. Repeat after any subsequent edits.
+exercises two CLI processes. Repeat after subsequent implementation edits.
 
 At milestones and before release, run `bandage --fail-on never` and
 `bandage complexity --fail-on never` in the root and in `lab`. The results are
@@ -185,3 +185,12 @@ Record each machine's result or blocker in
 - For performance claims, match machine, workload and compiler across
   `blood bench` and `blood profile` runs. Distinguish cumulative allocation,
   peak process memory and retained data.
+
+## Documentation and skills
+
+For ordinary prose and skill instructions alone, skip implementation
+checks, clean builds and test suites. Review changed commands, paths and
+claims against their sources. Keep documentation-specific checks.
+Treat executable examples, generated inputs, dependencies and changes
+to how checks run according to the behavior they affect. For mixed edits,
+apply the implementation rules to the affected code.
