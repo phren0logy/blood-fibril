@@ -104,12 +104,12 @@ token. The token repeats the failure, and passes once the fault is off. See
 
 ## Revision rule — proved by Blood Oath
 
-On 71d2b10 plus this change, [the Oath workflow](workflow/oath.blood) proved
+On 2026-12-30 at 9361523, [the Oath workflow](workflow/oath.blood) proved
 and replayed the [revision equality rule](fibril/revision.blood) for every pair
 of 32-bit revisions, with none excluded and no added axioms. It used Blood Oath
-0.7.4 on Linux x86-64 (beefmarchy), with embedded Blood 0.0.26 at `5e39bf1`,
-the commit of the 0.0.26 release, BIR v32 and model `oath-bir-v4`. **Gap:** Oath has no
-release for Blood 0.0.27, so the proof has not been repeated on it.
+0.7.5 on Linux x86-64 (beefmarchy), with embedded Blood 0.0.27 at `635fdfc`,
+the commit of the 0.0.27 release, BIR v33 and model `oath-bir-v4`. The first proof, on
+71d2b10, used Oath 0.7.4 and Blood 0.0.26.
 [Catalogue edits](fibril/catalogue.blood) and the
 [editor service](fibril/editor.blood) both call this function.
 
@@ -124,7 +124,7 @@ search are correct. The proof is about Blood's compiled intermediate code and
 not the machine code Clang produces. Oath is experimental software and is
 trusted here together with its embedded compiler.
 
-Oath's embedded compiler (`#ab760444`) and the installed one (`#9278c48e`) are
+Oath's embedded compiler (`#9c5f3ea9`) and the installed one (`#b574eb11`) are
 different builds of the same release. The proof covers what Oath's copy
 produced. Blood does not report its BIR version, so the workflow compares the
 release version only.
@@ -2432,7 +2432,30 @@ it again only when the compositor did not forward it. This used a simulated inpu
 **Not adopted.** Native alerts would add a second way to confirm. The text length limit belongs to the
 window library and nothing in Fibril limits typed text by characters. Neither improves a current task.
 
-**Gap.** Blood Oath has no release for 0.0.27.
+The revision proof was [repeated with Oath 0.7.5](#revision-rule--proved-by-blood-oath) on 2026-12-30.
+
+## Nested commands and a trial of Blood 0.0.28
+
+Checked on 2026-12-30 at 9361523 on beefmarchy, where both workspaces pin 0.0.27 and the default is 0.0.28.
+
+**Nested commands.** `blood run` and `blood test` start the pinned compiler, but any `blood` they start
+is the default one. A small Blood program that ran `blood --version` printed 0.0.28 this way, and 0.0.27 with
+the pinned version first on `PATH`. Without that, `verify` and `campaign` stopped at the package lock before
+running a test, and 8 of 53 desktop tests failed on their inner build. Nothing passed on the wrong
+compiler, so no earlier result changes. The [README](README.md#verification) gives the setting. With it, `verify` passed 244 tests.
+
+**Blood 0.0.28 in a disposable copy.** Only the pin and lock changed. `verify` passed 244 tests, and the
+desktop trial, three pointer layouts, `install-check` and the Oath proof (0.7.6) passed with a picker built there. Nothing was
+adopted or installed.
+
+| Changed in 0.0.28 | In Fibril |
+| --- | --- |
+| Phone screens glide after a flick and should not stretch on resize | Both are [recorded faults](#one-picker-on-three-kinds-of-screen-on-17cc838-plus-this-change). A simulator comparison is running |
+| Double-click and word delete stop at Unicode punctuation | Should apply to the search field. Not tried separately |
+| Mouse wheel scrolling is smoothed | Should apply to the tag list. Not tried with a wheel |
+| OpenSSL replaced by AWS-LC | Not used. The online worker uses Blood's own TLS |
+
+The Linux window code changed only in scrolling, so [#11641](docs/wayland-keyboard-loss.md) is still not fixed.
 
 ## A released file swapped before review
 

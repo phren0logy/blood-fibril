@@ -2,7 +2,7 @@
 
 Read the installed compiler skill and the [Fibril development guide](.agents/skills/fibril-blood/SKILL.md) as described in [AGENTS.md](AGENTS.md).
 
-Where the work stands on 2026-12-29. Read [AGENTS.md](AGENTS.md) for the rules,
+Where the work stands on 2026-12-30. Read [AGENTS.md](AGENTS.md) for the rules,
 [DESIGN.md](DESIGN.md) for how it fits together and [CLAIMS.md](CLAIMS.md) for the
 evidence. Update this page at each handoff and remove what is finished.
 
@@ -12,21 +12,14 @@ evidence. Update this page at each handoff and remove what is finished.
 - The code in the test builds is `c086200`. Later commits change documentation and one test.
 - It uses Blood 0.0.27, Avidity `92f407c`, Affinity `26dbdc8` (in `lab`) and Circulation
   `969b4e2`. The root and `lab` both pin Blood 0.0.27.
-- `verify` last passed with 244 tests. `campaign` passed 512 random histories.
+- `verify` last passed on 2026-12-30 with 244 tests. `campaign` passed 512 random histories at `c086200`.
 - `c086200` is [installed for testing](docs/picker.md#what-has-been-tested) on beefmarchy, Strix and
   the Mac. The general release is on hold until the user lifts it.
 
-## Restart after the shutdown of beefmarchy
-
-Work stopped cleanly on 2026-12-29. Nothing is half done, no build or install is running, and no
-helper is active on Strix or the Mac.
-
-1. Run `git fetch` and `git status`. `main` should match `origin/main`.
-2. Follow [Before the next change](#before-the-next-change). Nothing needs reinstalling.
-3. The first Linux picker build is slower, because its temporary build cache is lost.
-
 ## Finished most recently
 
+- **Revision proof on Blood 0.0.27.** [Oath 0.7.5](CLAIMS.md#revision-rule--proved-by-blood-oath) proved the rule and refuted the wrong version.
+- **Blood 0.0.28 tried in a copy.** [Everything passed](CLAIMS.md#nested-commands-and-a-trial-of-blood-0028) and nothing was adopted.
 - **Blood 0.0.27.** Its silent changes were [checked](CLAIMS.md#blood-0027). Coag did not
   compile, so Blood's own seeded tests replaced it.
 - **Released tag files.** `fibril-picker DIR --receive FILE [BLAKE3]` shows and accepts only the
@@ -37,7 +30,8 @@ helper is active on Strix or the Mac.
 
 ## Before the next change
 
-1. Confirm `blood --version` matches each workspace pin as described in [AGENTS.md](AGENTS.md).
+1. Put the pinned Blood first on [`PATH`](README.md#verification), then confirm `blood --version`
+   matches each workspace pin. Otherwise the commands below stop with a package lock error.
 2. Run `blood pkg fetch --frozen`, then `blood run workflow.main -- verify`.
 3. For a test install, build with `--opt 1` after `verify`, because `verify` leaves a slower
    command in `build/`. Then follow [Test installs](AGENTS.md#test-installs).
@@ -48,6 +42,7 @@ helper is active on Strix or the Mac.
 
 ## Waiting on the user
 
+- **Whether to move to Blood 0.0.28.** An upgrade needs an explicit request.
 - **A short trial on a real iPhone**, with invented notes. Recommended now, because touch and the
   on-screen keyboard have never been tested on a phone.
 - **A test of Gemini or Perplexity search** with a real key. Only Cohere has been checked.
@@ -56,7 +51,6 @@ helper is active on Strix or the Mac.
 
 ## Open gaps
 
-- Blood Oath has no release for 0.0.27, so the revision proof has not been repeated.
 - Blood [#11641](docs/wayland-keyboard-loss.md) is still open. The Linux window can miss the loss of a keyboard.
 - No Mac picker window, live desktop, real graphics card or hand-operated input method has been tested.
 - Outside the picker, `fibril --accept` checks a 48-bit code and takes no digest. Programs should use the picker.

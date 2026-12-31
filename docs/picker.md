@@ -442,6 +442,7 @@ apps, a visible window, physical keys or an input method. General release is on 
 
 ## Linux process checks
 
+If your default Blood is not the pinned version, set [`PATH`](../README.md#verification) first.
 After the normal verification workflow builds the CLI, run
 `blood run workflow.main -- desktop "$PWD/build/fibril-picker"` on Linux with
 Sway, wtype, Foot and the renderer available. The trial creates a private

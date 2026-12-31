@@ -176,6 +176,14 @@ Run from the workspace root. The [workflow](workflow/main.blood) uses
 disposable data. The [claims ledger](CLAIMS.md) records what each check covers
 and what remains open.
 
+These commands, and some tests, start `blood` again. If your default Blood is
+another version, the inner command picks that one and stops with a package lock
+error. Put the pinned version first for the whole terminal session:
+
+```sh
+export PATH="$HOME/.blood/toolchains/v0.0.27:$PATH"
+```
+
 | Command | Scope |
 | --- | --- |
 | `blood run workflow.main -- verify` | Everything needed before a change is finished: locked downloads, checks, all tests, small proofs, random edit histories, style, builds, and recovery tests of the real programs |
@@ -188,9 +196,9 @@ quotes, because it contains spaces. Replay it before changing anything, then add
 test with the shortest version and an answer worked out independently.
 
 The optional Oath command needs [Blood Oath](https://github.com/komplexkonjugat/blood-oath),
-a proof checker, on your path. Use [version 0.7.4](https://github.com/komplexkonjugat/blood-oath/releases/tag/v0.7.4),
-which contains Blood 0.0.26. The command fails if your installed Blood is another
-version, so it cannot run with 0.0.27 until Oath catches up. It proves [one comparison](CLAIMS.md#revision-rule--proved-by-blood-oath),
+a proof checker, on your path. Use [version 0.7.5](https://github.com/komplexkonjugat/blood-oath/releases/tag/v0.7.5),
+which contains Blood 0.0.27. The command fails if Oath and the `blood` on your path are
+different versions, so set the path above first. It proves [one comparison](CLAIMS.md#revision-rule--proved-by-blood-oath),
 runs separately and uses a disposable folder.
 
 See [the design](DESIGN.md) for storage assumptions and open work.

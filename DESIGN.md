@@ -15,8 +15,8 @@ ephemeral. Use [local storage](docs/cli.md#reopen-a-local-catalogue) to reopen o
   explicitly selected batches and deterministic replay. Live transport remains open.
 - [Verification](CLAIMS.md) covers eight finite models, seeded VM
   runs and process recovery. The longer random run sampled 512 histories.
-  Blood Oath 0.7.4 proved the revision equality rule on Blood 0.0.26
-  and nothing wider. It has no release for 0.0.27 yet. Blood also warns about loop vectorization in Clang 23.1.5.
+  Blood Oath 0.7.5 proved the revision equality rule on Blood 0.0.27
+  and nothing wider. Blood also warns about loop vectorization in Clang 23.1.5.
   Use Clang 23.1.8 or newer when available.
 
 **Scoped search uses the published Avidity library.** Run `kitchen` to
@@ -437,7 +437,8 @@ with a compatible compiler, replay proofs and check negative examples. Use
 Blood's seeded tests for longer random histories. Reduce failures to
 named tests with a fixed history.
 
-Run from the repository root before handing off work.
+Run from the repository root before handing off work. Set
+[`PATH`](README.md#verification) first if your default Blood is another version.
 
 ```sh
 blood check
