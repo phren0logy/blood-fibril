@@ -28,6 +28,11 @@ priv struct Model {
     height: f32 = 0.0
     // The selected row may be out of sight after the next frame.
     reveal: bool = false
+    // A finger is down on a row. Lifting it should choose one.
+    pressed: bool = false
+    // It chose nothing, for example because it only stopped a gliding list. The
+    // earlier choice is not what the person meant, so nothing may act on it.
+    missed: bool = false
 }
 
 // Takes the window picker's arguments without its search workers: DIR, DIR
@@ -87,11 +92,26 @@ pub fn Touch.event(mut t: Touch, ev: ui.engine.HostEvent, text: [u8]) needs { st
         // Return searches. It never attaches.
         if ev.a == ui.engine.HOST_KEY_ENTER && typing(t) && t.model.p.source.is_none() { t.model.taps.push(.Act(.Accept)) }
     } else {
+        if ev.kind == ui.engine.EV_DOWN { t.model.pressed = on_row(t, ev.a.to_f32() / 16.0, ev.b.to_f32() / 16.0) }
         ui.ios.route_with(mut t.surface.window, mut t.model, ev, draw) { mut m, move tap, move cmds => m.taps.push(move tap); cmds }
+        // The phone sends no lift after a drag, so scrolling keeps the choice.
+        if ev.kind == ui.engine.EV_UP && t.model.pressed && t.model.taps.is_empty() { t.model.missed = true }
     }
     let taps = std.mem.take(mut t.model.taps)
     for tap in taps { if t.model.done.is_empty() { apply(mut t.model, tap.clone()) } }
     t.surface.window.invalidate()
+}
+
+priv fn on_row(t: Touch, x: f32, y: f32) -> bool {
+    let rows = ui.key("picker").child("rows")
+    let .Some(view) = t.surface.window.rect_of(rows) else { return false }
+    if y < view.y || y >= view.y + view.h { return false }
+    let start = t.model.p.cursor / ROWS * ROWS
+    for j in start..start+ROWS {
+        let .Some(r) = t.surface.window.rect_of(rows.child("row$j")) else { return false }
+        if x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h { return true }
+    }
+    false
 }
 
 priv fn apply(mut m: Model, move tap: Tap) needs { std.sys.Fs } {
@@ -108,10 +128,12 @@ priv fn apply(mut m: Model, move tap: Tap) needs { std.sys.Fs } {
         .Act(act) => {
             let leaving = act is .Dismiss
             if m.refused.is_some() && !leaving && !(act is .Layout) && !(act is .LayoutAll) { return }
+            if m.missed && (act is .Accept || act is .Apply || act is .Follow(_)) { return }
+            if !(act is .Layout) && !(act is .LayoutAll) { m.missed = false }
             let before = m.p.query.clone()
             let typed = act is .Changed(_)
-            // A tapped row is already in sight.
-            if !(act is .Pick(_)) { m.reveal = true }
+            // A tapped row is already in sight, and after a missed one there is none to show.
+            if !(act is .Pick(_)) && !m.missed { m.reveal = true }
             let _ = picker.act(mut m.p, move act)
             if !picker.settle(mut m.p, mut m.browser) { m.done = "closed"; return }
             if !typed && before != m.p.query { m.rev += 1 }

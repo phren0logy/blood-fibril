@@ -2465,8 +2465,14 @@ same scripted touches, three runs of each move and each flick speed. Tests on 0.
 | Tap up to 1.73 s after a flick | Selects the row | Stops the list and selects nothing |
 | Back sideways with the keyboard open, selected row in sight on return | Hold | Hold |
 
-**Before upgrading.** After such a tap the earlier selection stays, so Open then opens the earlier tag. This happened in one run.
-Settle that in Fibril and test it as part of the upgrade. The likely cause of the stretch is that Blood
+**The wrong tag, now fixed.** After such a tap the earlier selection stayed, so Open went to the earlier tag. The simulator showed it
+once, but it happens every time: Blood gives the app the touch and its lift, and withholds the choice. With the same events and two rows
+in a [synthetic test](mobile/touch_tests.blood), Open opened the first row's tag and Attach **saved it to the draft**. A tap after the list had
+settled used the second row. Now a touch on a row that chooses nothing drops the earlier choice. Open, Attach, the tag links and Return do nothing until
+a row is tapped, and the screen says so. Scrolling alone keeps the choice. Removing any part of this fails a test. Blood 0.0.27 has no
+glide on the phone, so the fault could not be reached there. The fix has not been run in the simulator yet.
+
+The likely cause of the stretch is that Blood
 draws at the new size while iOS is still animating the old one. That is not confirmed. No physical iPhone was used.
 
 The Linux window code changed only in scrolling, so [#11641](docs/wayland-keyboard-loss.md) is still not fixed.
@@ -2494,7 +2500,8 @@ and 420 pixels and the terminal at 80 and 50 columns.
 
 **Installed.** On 2026-12-30 `35f9276` replaced `c086200` on beefmarchy, with a backup: CLI `d7d92a1b7857`, picker
 `c65787b2ab63`, Clang 23.1.5. `install-check` passed before and after, then the desktop trial. Strix was too busy
-to try and keeps `c086200`. The Mac is still to do.
+twice and keeps `c086200`. The Mac has CLI `3e936ec6de61` and pickers `c0c1c13ca82a` and `341d0a9d72f1`, with 245 tests, `install-check`
+before and after, and all three refusals from the installed command. It used a file made by the saved `d06b58d` command.
 
 **Limits.** Versions installed before this one still say damaged. A later change to what the files hold must also
 change the number, or this confusion returns.

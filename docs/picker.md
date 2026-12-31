@@ -426,7 +426,7 @@ from the same commit on each machine.
 | Machine | Commit | Installed | Checked | Not checked |
 | --- | --- | --- | --- | --- |
 | beefmarchy, Linux | `35f9276` | CLI and picker | CLI. The picker passed the private desktop trial. | Your live desktop, a real GPU |
-| Mac | `c086200` | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, the terminal picker with a [swapped file](#from-another-program) | Any window |
+| Mac | `35f9276` | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, the terminal picker with a [swapped file](#from-another-program) | Any window |
 | Strix, Linux | `c086200` | Two CLI copies and the picker | CLI, the private desktop trial and, in a terminal picker built for the check, a [swapped file](#from-another-program) | Your live desktop, a real GPU, opening it from Marrow |
 
 Marrow reports that its paired check on beefmarchy passed with the earlier `c086200` files and

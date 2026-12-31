@@ -152,6 +152,16 @@ test "browsing by touch opens, follows, returns, reads and hides notes" {
         assert t.model.p.query.is_empty()
         tap(mut t, ["actions", "main"])
         assert t.model.p.query == "#home"
+        // The buttons that follow a tag belong to the selected row too.
+        t.model.missed = true
+        t.surface.window.invalidate()
+        t.frame(0)
+        assert spot(t, ["link0"]).is_none()
+        apply(mut t.model, .Act(.Follow(0)))
+        assert t.model.p.query == "#home"
+        t.model.missed = false
+        t.surface.window.invalidate()
+        t.frame(0)
         tap(mut t, ["link0"])
         assert t.model.p.query == "#urgent"
         tap(mut t, ["actions", "back"])
@@ -264,6 +274,74 @@ test "every button stays in sight above the keyboard on a sideways phone" {
                 u.event(wire(ui.engine.EV_RESIZE, size.0, size.1), [])
                 type_line(mut u, "b")
                 assert spot(u, back).is_some() && spot(u, main).is_none()
+            }
+        }
+    }
+}
+
+priv fn point(mut t: Touch, kind: u32, x: f32, y: f32, t_ns: u64, mods: u32 = 0) needs { std.sys.Fs, ui.WindowHost } {
+    t.event(ui.engine.HostEvent { kind, mods, a: (x * 16.0).to_i32(), b: (y * 16.0).to_i32(), t_ns }, [])
+    t.frame(0)
+}
+
+// What the phone sends for a flick. The list is still gliding afterwards.
+priv fn flick(mut t: Touch) needs { std.sys.Fs, ui.WindowHost } {
+    let .Some(r) = spot(t, ["rows"]) else { assert false; return }
+    let (x, y) = (r.x + r.w * 0.5, r.y + r.h * 0.5)
+    point(mut t, ui.engine.EV_DOWN, x, y, 1000)
+    point(mut t, ui.engine.EV_BLUR, x, y, 2000)
+    for (finger, glide, by) in [(ui.ScrollPhase.Began, ui.ScrollPhase.None, -40.0f32), (.Ended, .None, 0.0), (.None, .Began, -90.0), (.None, .Changed, -90.0)] {
+        point(mut t, ui.engine.EV_SCROLL, 0.0, by, 3000, ui.engine.pack_wheel_mods(ui.Mods {}, finger, glide, true))
+    }
+}
+
+priv fn glide_ends(mut t: Touch, how: ui.ScrollPhase, t_ns: u64) needs { std.sys.Fs, ui.WindowHost } {
+    point(mut t, ui.engine.EV_SCROLL, 0.0, 0.0, t_ns, ui.engine.pack_wheel_mods(ui.Mods {}, .None, how, true))
+}
+
+// The touch that stops a gliding list chooses nothing. Open or Attach used to go
+// ahead with the row chosen before it.
+test "a tap that only stops a gliding list leaves nothing to open or attach" {
+    for attaching in [false, true] {
+        for gliding in [false, true] {
+            provide { std.sys.MemFs, ui.WindowHost } {
+                let id = draft(["tag${i + 10}" for i in 0..30])?
+                let store = std.sys.Fs.read("/db/catalogue.fibril")?
+                let args: Vec<str> = ["/db"]
+                if attaching { args.push(id.clone()) }
+                let t = open(args)?
+                tap(mut t, ["rows", "row1"])
+                flick(mut t)
+                // Scrolling alone keeps the choice.
+                assert !in_list(t, "row1") && in_list(t, "row8") && spot(t, ["actions", "main"]).is_some()
+                let .Some(r) = spot(t, ["rows", "row8"]) else { assert false; return }
+                let .Some(main) = spot(t, ["actions", "main"]) else { assert false; return }
+                let (x, y) = (r.x + r.w * 0.5, r.y + r.h * 0.5)
+                glide_ends(mut t, if gliding { .Cancelled } else { .Ended }, 9000)
+                // The phone stamps the stop and the touch with one time.
+                let at: u64 = if gliding { 9000 } else { 9000000 }
+                point(mut t, ui.engine.EV_DOWN, x, y, at)
+                point(mut t, ui.engine.EV_UP, x, y, at + 1000)
+                assert t.model.missed == gliding && spot(t, ["actions", "main"]).is_none() == gliding
+                if gliding {
+                    // Where the button was, and Return, do nothing either.
+                    point(mut t, ui.engine.EV_DOWN, main.x + 20.0, main.y + 20.0, 20000000)
+                    point(mut t, ui.engine.EV_UP, main.x + 20.0, main.y + 20.0, 21000000)
+                    tap(mut t, ["entry", "query"])
+                    t.event(wire(ui.engine.EV_KEY, 0.0, 0.0, ui.engine.HOST_KEY_ENTER), [])
+                    tap(mut t, ["head", "looks", "layout"])
+                    assert t.model.missed && t.model.p.query.is_empty() && t.result().is_empty()
+                    assert std.sys.Fs.read("/db/catalogue.fibril")? == store
+                    assert in_list(t, "row8")
+                    tap(mut t, ["rows", "row8"])
+                }
+                assert t.model.p.cursor == 8 && !t.model.missed
+                tap(mut t, ["actions", "main"])
+                if attaching {
+                    assert t.result() == "attached" && cli("--store", "get 0\nquit\n")?.contains("[tag18]")
+                } else {
+                    assert t.model.p.query == "#tag18" && std.sys.Fs.read("/db/catalogue.fibril")? == store
+                }
             }
         }
     }
