@@ -1,31 +1,26 @@
 # Fibril
 
+Fibril is an experimental local tag catalogue written in [Blood](https://github.com/anomalyco/blood).
+Its library lets an editor or command line tool group files, web addresses
+and saved drafts under one tag. It stores references so you can find related
+items even when the originals are unavailable.
+
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/fibril.png">
-  <img src="docs/media/fibril.webp" width="960" alt="A tour of Fibril with an invented radio checklist. Attach the tag radio/field to a saved draft, then search for that tag and the words spare batteries. The checklist and the draft appear together. Read the matching passage, then close the notes. The same search still lists both tagged items, but no text from the checklist. Then open the picker on that one draft's tag. It shows what the file will hold before writing it. The person moves the file from the desk to the laptop. There the picker opens that one file and shows what would change before accepting it. The laptop then has the tag. A laptop note given the tag still shows no text, because accepting a tag opens no notes. Notes, drafts, what was tagged and a second tag, rations, stay on the desk.">
+  <img src="docs/media/fibril.gif" width="900" alt="A radio checklist and a draft share a tag. Only the tag travels to the laptop.">
 </picture>
 
-One tag finds a radio checklist and a saved draft. Close the notes and both keep
-their tag, but the checklist's text is hidden. Then the picker opens on that draft's
-tag, writes it to one file, and opens that file on the other device for review.
-You [move the file yourself](docs/picker.md#carry-a-tag-to-another-device).
-**Accepting a tag gives no access to any note.**
-These are real screens with invented notes. Two catalogues on one computer stand
-in for the desk and the laptop.
+[Open the silent GIF (31 seconds, 4.3 MiB)](docs/media/fibril.gif?raw=true)
 
-[Download the tour with sound (MP4, 31 seconds, 6.6 MB)](docs/media/fibril.mp4?raw=true)
+In the tour, search for `#radio/field spare batteries` to find a
+checklist passage alongside a tagged draft. Close the notes and both items
+stay listed, but the passage disappears. **A tag never grants read access.**
+You choose which Markdown files Fibril may search, one at a time.
 
-Fibril is a local catalogue of tags. Tag a file, a web address or a saved
-draft, then find everything under that tag in one place. The entry stays
-even when the original is unavailable. Fibril stores a reference, not a copy.
-
-It can also search inside Markdown notes, but only in files you allow one by
-one. **A tag never lets Fibril read a file.** Taking access away leaves the
-tags in place.
-
-Fibril is an experiment for people comfortable with a command line, and for
-developers who want to add shared tags to an editor. It is written in
-[Blood](https://github.com/anomalyco/blood), an early-stage programming language.
+To [carry a tag to another device](docs/picker.md#carry-a-tag-to-another-device),
+you move the file yourself and review it before accepting it. The notes,
+drafts and list of tagged items stay behind. The tour uses invented notes
+and two catalogues on one computer to show both devices.
 
 **Use invented data and private disposable folders only.** Start with the
 command line program. The desktop window is for testing. A
