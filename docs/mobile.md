@@ -15,7 +15,8 @@ for what has and has not been checked on Apple systems. Android is untested.
 | Touch | Result |
 | --- | --- |
 | A row | Selects it. Nothing is attached or opened. |
-| A row, while the list is still gliding | Only stops the list. Nothing is selected any more, and the action buttons are hidden until you tap a row. |
+| The list, while it is still gliding | Only stops the list. Nothing is selected any more, and the action buttons are hidden until you tap a row. |
+| The space between two rows | Selects nothing and drops the earlier selection, in the same way |
 | **Attach** | Attaches the selected tag. It appears only after you select one. |
 | **Open** or **Search** | Opens the selected tag or passage, or runs the word search |
 | **Back**, **Close** or **Cancel** | Goes back one step, or leaves without attaching |

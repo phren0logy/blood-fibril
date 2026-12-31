@@ -2468,14 +2468,23 @@ same scripted touches, three runs of each move and each flick speed. Tests on 0.
 **The wrong tag, now fixed.** After such a tap the earlier selection stayed, so Open went to the earlier tag. The simulator showed it
 once, but it happens every time: Blood gives the app the touch and its lift, and withholds the choice. With the same events and two rows
 in a [synthetic test](mobile/touch_tests.blood), Open opened the first row's tag and Attach **saved it to the draft**. A tap after the list had
-settled used the second row. Now a touch on a row that chooses nothing drops the earlier choice. Open, Attach, the tag links and Return do nothing until
+settled used the second row. Now a touch anywhere on the list that chooses nothing drops the earlier choice. Open, Attach, the tag links and Return do nothing until
 a row is tapped, and the screen says so. Scrolling alone keeps the choice. Removing any part of this fails a test. Blood 0.0.27 has no
-glide on the phone, so the fault could not be reached there. 
+glide on the phone, so the fault could not be reached there.
 **In the simulator.** The Mac helper ran `35f9276` and `48f535f` with Blood 0.0.28 on a new iPhone 18 Pro simulator, iOS 27.3, five runs a case.
 The tap came 0.5 s after the finger lifted. Before the fix the earlier tag opened in 5 of 5 runs. After it, nothing opened in 5 of 5,
 the message showed, and tapping the row again opened the right tag. A tap after the list stopped, and Open after scrolling
-alone, worked in both. Attach was not run there, because the trial app cannot open a draft. A tap near the end of a glide was not
-tried again. Only the upright Sonar layout was used.
+alone, worked in both.
+
+**Attach, and a hole in the first fix.** A disposable harness pointed the controller's `blood_ios_open` at the exported `fibril_open`, so the
+unmodified library opened an invented draft. Tags were read back with the command. On `35f9276` the earlier tag was saved in 5 of 5 runs.
+On `48f535f` it was still saved in 1 of 5, because the tap landed in the 2 point gap between rows and that fix looked only at rows. Aimed at the
+gap or a row's lower edge, it was saved in 6 of 6, and on a row in 0 of 8. The check now covers the whole list, and the synthetic test
+taps a row, its edge and the gap for both Open and Attach. It failed on the gap before the change. Tapping the row again, tapping after the list
+stopped, and a catalogue changed before Attach all gave the right result: only the new tag, only the new tag, and a refusal with no tag saved.
+The earlier Open runs all landed on rows, so they could not show the hole.
+
+**Not covered.** A tap near the end of a glide was not tried again. Only upright Sonar and Relay were used, and no physical phone.
 
 The likely cause of the stretch is that Blood
 draws at the new size while iOS is still animating the old one. That is not confirmed. No physical iPhone was used.

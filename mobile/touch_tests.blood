@@ -303,7 +303,8 @@ priv fn glide_ends(mut t: Touch, how: ui.ScrollPhase, t_ns: u64) needs { std.sys
 // ahead with the row chosen before it.
 test "a tap that only stops a gliding list leaves nothing to open or attach" {
     for attaching in [false, true] {
-        for gliding in [false, true] {
+        // On the row, on its lower edge, between two rows, and on a list at rest.
+        for (gliding, below) in [(true, -20.0f32), (true, 0.0), (true, 1.0), (false, -20.0)] {
             provide { std.sys.MemFs, ui.WindowHost } {
                 let id = draft(["tag${i + 10}" for i in 0..30])?
                 let store = std.sys.Fs.read("/db/catalogue.fibril")?
@@ -316,7 +317,7 @@ test "a tap that only stops a gliding list leaves nothing to open or attach" {
                 assert !in_list(t, "row1") && in_list(t, "row8") && spot(t, ["actions", "main"]).is_some()
                 let .Some(r) = spot(t, ["rows", "row8"]) else { assert false; return }
                 let .Some(main) = spot(t, ["actions", "main"]) else { assert false; return }
-                let (x, y) = (r.x + r.w * 0.5, r.y + r.h * 0.5)
+                let (x, y) = (r.x + r.w * 0.5, r.y + r.h + below)
                 glide_ends(mut t, if gliding { .Cancelled } else { .Ended }, 9000)
                 // The phone stamps the stop and the touch with one time.
                 let at: u64 = if gliding { 9000 } else { 9000000 }
@@ -343,6 +344,21 @@ test "a tap that only stops a gliding list leaves nothing to open or attach" {
                     assert t.model.p.query == "#tag18" && std.sys.Fs.read("/db/catalogue.fibril")? == store
                 }
             }
+        }
+    }
+}
+
+test "a tap beside the rows never hides the way to search" {
+    provide { std.sys.MemFs, ui.WindowHost } {
+        let _ = draft(["alpha"])?
+        let t = open(["/db"])?
+        type_line(mut t, "nothing")
+        for searched in [false, true] {
+            if searched { tap(mut t, ["actions", "main"]) }
+            let .Some(r) = spot(t, ["rows"]) else { assert false; return }
+            point(mut t, ui.engine.EV_DOWN, r.x + 20.0, r.y + r.h - 20.0, 9000000)
+            point(mut t, ui.engine.EV_UP, r.x + 20.0, r.y + r.h - 20.0, 9001000)
+            assert !t.model.missed && spot(t, ["actions", "main"]).is_some()
         }
     }
 }

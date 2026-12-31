@@ -46,7 +46,8 @@ evidence. Update this page at each handoff and remove what is finished.
 ## Waiting on the user
 
 - **Whether to move to Blood 0.0.28.** It adds the glide and leaves the stretch. A tap during a glide could use the wrong tag.
-  That is [fixed and checked in the simulator](CLAIMS.md#nested-commands-and-a-trial-of-blood-0028).
+  The [first fix missed the gaps between rows](CLAIMS.md#nested-commands-and-a-trial-of-blood-0028). The second is
+  tested here and still needs its simulator run.
 - **A short trial on a real iPhone**, with invented notes. Recommended now, because touch and the
   on-screen keyboard have never been tested on a phone.
 - **A test of Gemini or Perplexity search** with a real key. Only Cohere has been checked.
