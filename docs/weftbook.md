@@ -45,7 +45,7 @@ edit, move, scope change or revocation. Reopen and select again.
 ## Commands and callers
 
 Use an invented, disposable copy for these checks. From the workspace root
-run the following with the newest Blood release.
+run the following with the pinned Blood release.
 
 ```sh
 blood test -k Weftbook

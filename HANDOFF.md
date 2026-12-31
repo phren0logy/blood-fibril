@@ -11,7 +11,7 @@ evidence. Update this page at each handoff and remove what is finished.
 - All work is on `main`. There are no open branches or pull requests.
 - The code in the test builds is `c086200`. Later commits change documentation and one test.
 - It uses Blood 0.0.27, Avidity `92f407c`, Affinity `26dbdc8` (in `lab`) and Circulation
-  `969b4e2`. There are no holds or version pins on Blood.
+  `969b4e2`. The root and `lab` both pin Blood 0.0.27.
 - `verify` last passed with 244 tests. `campaign` passed 512 random histories.
 - `c086200` is [installed for testing](docs/picker.md#what-has-been-tested) on beefmarchy, Strix and
   the Mac. The general release is on hold until the user lifts it.
@@ -37,7 +37,7 @@ helper is active on Strix or the Mac.
 
 ## Before the next change
 
-1. Run `blood update --check` and compare with the published releases.
+1. Confirm `blood --version` matches each workspace pin as described in [AGENTS.md](AGENTS.md).
 2. Run `blood pkg fetch --frozen`, then `blood run workflow.main -- verify`.
 3. For a test install, build with `--opt 1` after `verify`, because `verify` leaves a slower
    command in `build/`. Then follow [Test installs](AGENTS.md#test-installs).

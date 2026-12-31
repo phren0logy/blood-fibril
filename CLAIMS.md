@@ -4,7 +4,7 @@ Evidence recorded on the working tree based on `90baa57` with the accompanying
 source and dependency lock. Re-run on the checked-out revision before relying
 on these results.
 
-Run `blood run workflow.main -- verify` from the workspace root with the newest
+Run `blood run workflow.main -- verify` from the workspace root with the pinned
 Blood release. Versions named below are the ones each result ran on. The
 workflow checks locked dependencies, runs uncached tests and lint,
 builds the executable and exercises it across child processes. The models call

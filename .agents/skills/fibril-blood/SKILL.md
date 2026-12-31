@@ -11,5 +11,7 @@ source files. If a revision changes after preview, leave the source alone,
 show the conflict and prepare a fresh preview. Never widen the selected
 directory to work around a refusal.
 
-Follow [project instructions](../../../AGENTS.md) for the installed Blood
-skill and verification steps. This guide grants no access.
+Use the root or `lab` workspace pin and its matching installed release skill.
+Follow [project instructions](../../../AGENTS.md) for setup and verification.
+Upgrade only on explicit request. Leave overrides unset and the host default
+unchanged. This guide grants no access.

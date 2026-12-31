@@ -21,7 +21,7 @@ macOS. If you are new to Fibril, start with the [command line](../README.md#quic
 
 ## Build and use the window
 
-For Linux, build from the workspace root with current Blood, Blood UI's native
+For Linux, build from the workspace root with the pinned Blood release, Blood UI's native
 headers, wgpu-native and a Wayland renderer. Set `DIR` to the absolute
 catalogue directory. Choose one mode per launch.
 

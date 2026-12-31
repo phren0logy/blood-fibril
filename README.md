@@ -39,9 +39,9 @@ notes, no model and no other project installed.
 
 You need Blood and the Clang C compiler, version 16 or later, to build Fibril,
 but not to run the finished program. Follow Blood's
-[setup steps](https://github.com/anomalyco/blood#get-started) and check
-`blood --version`. Use the newest [release](https://github.com/anomalyco/blood/releases),
-including prereleases. This version was tested with Blood 0.0.27. The first
+[setup steps](https://github.com/anomalyco/blood#get-started). Both workspaces pin
+Blood 0.0.27. On POSIX, install it with `blood toolchain install 0.0.27`
+and check `blood --version` inside the checkout. The first
 `blood` command downloads the packages Fibril uses. Each step runs only if the
 one before it worked, so a change reported by `git diff` stops the build.
 

@@ -1,15 +1,21 @@
-At task start and after a handoff, run `blood --version` in the target
-workspace. Read the matching release's `share/skill/SKILL.md` first.
-For managed installs use `~/.blood/toolchains/v<version>/share/skill/`.
-For standalone installs use the release directory. Check the skill's
-`.version` before relying on it, including under `~/.blood/default`.
-If missing or mismatched, report the gap and consult the active compiler's
-`blood guide` and `blood guide std`. Keep only project guidance here.
+Use the `toolchain` in the target workspace's `workspace.blood`. At task
+start and after a handoff, run `blood --version` there and confirm it matches.
+On a trusted POSIX checkout, install a missing pin before offline checks
+with `blood toolchain install X.Y.Z` (substitute the manifest version) or
+run `BLOOD_TOOLCHAIN_AUTO=1 blood --version` once in that workspace.
+Do not override selection with `BLOOD_TOOLCHAIN` or change the host default.
+For workflows that launch Blood again, put the matching release directory
+first on the command’s `PATH` if a child picks up the host default. For
+example, after confirming the manifest version, use
+`PATH="$HOME/.blood/toolchains/vX.Y.Z:$PATH" blood run workflow.main -- verify`.
 
-Record the effective compiler with verification results. One coordinator
-per host handles upgrades. Parallel agents leave the default alone.
-If the build changes during a task, reload its skill and repeat affected
-checks before handing off. Never copy release files into a project skill.
+Read the selected release's `share/skill/SKILL.md` before project guidance.
+Check its sibling `.version` against the effective compiler first. Use
+`~/.blood/toolchains/v<version>/share/skill/` for managed installs or the
+matching standalone release directory. If missing or mismatched, report
+the gap and consult `blood guide` and `blood guide std`. Keep language
+guidance upstream. Record the compiler with verification results. If the
+build changes, reload its skill and rerun affected checks.
 For this workspace read [the project guidance](.agents/skills/fibril-blood/SKILL.md).
 
 # Working on Fibril
@@ -40,15 +46,10 @@ when measured gains do not justify the added complexity.
   Fibril's control. In a fresh checkout run `blood pkg fetch`, verify the tracked
   lock is unchanged, then run `blood pkg fetch --frozen` and `blood check --offline`
   after dependency changes.
-- Use the newest published Blood release, including prereleases, as soon as it
-  is out. The upgrade coordinator runs `blood update --check` and compares with the
-  [releases](https://github.com/anomalyco/blood/releases), because a paused rollout
-  also reports up to date. Do not set `toolchain:` or `BLOOD_TOOLCHAIN`, and do not
-  use branch snapshots. If a release cannot be used, record the hold here with
-  its reason and the condition that ends it. There are no holds now.
-- To upgrade, read `blood guide upgrading` and the release's `UPGRADE.md`, then
-  run `blood update` and `blood pkg update` in the root and `lab`. Recheck
-  dependencies, proofs, replay and builds, and record the new version in CLAIMS.
+- Upgrade only on explicit request. Read `blood guide upgrading` and the
+  release’s `UPGRADE.md`. Install the requested version, change both root
+  and `lab` workspace pins, then run `blood pkg update` in each workspace.
+  Recheck dependencies, proofs, replay and builds, and record the version in CLAIMS.
 - Name programs without the `blood-` prefix. That prefix is for repository names
   and URLs only. The command is `fibril`. Build into `build/`, because a source
   folder is also called `fibril`. Leave data folders that already use the prefix.
