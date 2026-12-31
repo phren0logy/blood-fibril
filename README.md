@@ -7,20 +7,17 @@ items even when the originals are unavailable.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/fibril.png">
-  <img src="docs/media/fibril.gif" width="900" alt="A radio checklist and a draft share a tag. Only the tag travels to the laptop.">
+  <img src="docs/media/fibril.gif" width="960" alt="Searching for the radio tag finds a checklist and a draft in their original locations.">
 </picture>
 
-[Open the silent GIF (31 seconds, 4.3 MiB)](docs/media/fibril.gif?raw=true)
+[Open the silent GIF (16 seconds, 0.32 MiB)](docs/media/fibril.gif?raw=true)
 
-In the tour, search for `#radio/field spare batteries` to find a
-checklist passage alongside a tagged draft. Close the notes and both items
-stay listed, but the passage disappears. **A tag never grants read access.**
-You choose which Markdown files Fibril may search, one at a time.
+Give a radio checklist and a saved draft the tag `radio`. Search for that
+tag and Fibril lists both together. The checklist stays in its folder and
+the draft stays in your mail app. Your editor or app supplies the references.
 
-To [carry a tag to another device](docs/picker.md#carry-a-tag-to-another-device),
-you move the file yourself and review it before accepting it. The notes,
-drafts and list of tagged items stay behind. The tour uses invented notes
-and two catalogues on one computer to show both devices.
+**A tag never grants read access.** You choose which Markdown files Fibril
+may search, one at a time.
 
 **Use invented data and private disposable folders only.** Start with the
 command line program. The desktop window is for testing. A
