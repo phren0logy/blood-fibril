@@ -9,12 +9,13 @@ evidence. Update this page at each handoff and remove what is finished.
 ## State
 
 - All work is on `main`. There are no open branches or pull requests.
-- The code in the test builds is `c086200`. Later commits change documentation and one test.
+- The newest verified code is `35f9276`. It changes only two refusal messages since `c086200`.
 - It uses Blood 0.0.27, Avidity `92f407c`, Affinity `26dbdc8` (in `lab`) and Circulation
   `969b4e2`. The root and `lab` both pin Blood 0.0.27.
-- `verify` last passed on 2026-12-30 with 244 tests. `campaign` passed 512 random histories at `c086200`.
-- `c086200` is [installed for testing](docs/picker.md#what-has-been-tested) on beefmarchy, Strix and
-  the Mac. The general release is on hold until the user lifts it.
+- `verify` last passed on 2026-12-30 with 245 tests. `campaign` passed 512 random histories.
+- `35f9276` is [installed for testing](docs/picker.md#what-has-been-tested) on beefmarchy. The Mac install is
+  queued. Strix still has `c086200`, because other work filled the machine on 2026-12-30. Retry when its load is
+  below about 32. The general release is on hold until the user lifts it.
 
 ## Finished most recently
 

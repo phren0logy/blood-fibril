@@ -2478,6 +2478,10 @@ unchanged. Removing either check fails two tests. A file made by the saved `7499
 message, the same file renumbered got the second, and a cut one the third. Both new messages fit in the desktop window at 920
 and 420 pixels and the terminal at 80 and 50 columns.
 
+**Installed.** On 2026-12-30 `35f9276` replaced `c086200` on beefmarchy, with a backup: CLI `d7d92a1b7857`, picker
+`c65787b2ab63`, Clang 23.1.5. `install-check` passed before and after, then the desktop trial. Strix was too busy
+to try and keeps `c086200`. The Mac is still to do.
+
 **Limits.** Versions installed before this one still say damaged. A later change to what the files hold must also
 change the number, or this confusion returns.
 

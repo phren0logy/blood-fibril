@@ -420,16 +420,16 @@ and [cancellation tests](../desktop/polling_tests.blood).
 
 ## What has been tested
 
-These test builds were installed on 2026-12-29. The command `fibril` and the picker come
+The `c086200` builds were installed on 2026-12-29 and `35f9276` on 2026-12-30. The command `fibril` and the picker come
 from the same commit on each machine.
 
 | Machine | Commit | Installed | Checked | Not checked |
 | --- | --- | --- | --- | --- |
-| beefmarchy, Linux | `c086200` | CLI and picker | CLI. The picker passed the private desktop trial. | Your live desktop, a real GPU |
+| beefmarchy, Linux | `35f9276` | CLI and picker | CLI. The picker passed the private desktop trial. | Your live desktop, a real GPU |
 | Mac | `c086200` | Two CLI copies and two picker copies | CLI, launchers in a sandbox, linked libraries, the terminal picker with a [swapped file](#from-another-program) | Any window |
 | Strix, Linux | `c086200` | Two CLI copies and the picker | CLI, the private desktop trial and, in a terminal picker built for the check, a [swapped file](#from-another-program) | Your live desktop, a real GPU, opening it from Marrow |
 
-Marrow reports that its paired check on beefmarchy passed with the installed `c086200` files and
+Marrow reports that its paired check on beefmarchy passed with the earlier `c086200` files and
 its own `aa09650`, in a private window. That includes opening a released tag file with its digest. It also includes [typing with an input method](../CLAIMS.md#blood-0027),
 which failed with `eb8a709`.
 It also reports that shared tag browsing
